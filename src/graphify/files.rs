@@ -1,8 +1,8 @@
 //! Capture, verify and exclusively publish observation bundles.
 
 use super::{
-    GraphifyOptions, IMPORTER, ImportReport, RAW, VERSION, compact_observations, decode,
-    import_report, observations_schema, observe_graphify,
+    GraphifyOptions, IMPORTER, ImportReport, RAW, SCHEMA_V1_PROFILE, VERSION, compact_observations,
+    decode, import_report, observations_schema, observe_graphify, version_issue,
 };
 use crate::bundle::{read_regular, resolve_local};
 use crate::model::canonical::comparison_number;
@@ -229,16 +229,16 @@ fn assess_index(index: &Value, raw: &[u8]) -> io::Result<ImportReport> {
         );
     }
     let same = same_projection(&expected, index);
-    let current = importer["version"] == VERSION;
+    let native_depth_handling = matches!(importer["version"].as_str(), Some("0.1.2" | VERSION));
     let deep = report
         .checks
         .iter()
         .any(|c| c.check_id == "graphify.depth" && c.result == Unknown);
-    let issue = if deep && (same || !current) {
+    let issue = if deep && (same || !native_depth_handling) {
         Some(Issue(Unknown, "FORMAT_UNSUPPORTED", "Raw JSON exceeds supported projection depth; producer records are not verified, including historical full indexes.".into()))
     } else if !same
         && same_projection(&compact_observations(&expected), index)
-        && (current || legacy_numeric_limit(raw))
+        && (native_depth_handling || legacy_numeric_limit(raw))
     {
         Some(Issue(Unknown, "FORMAT_UNSUPPORTED", "Only the compact byte-identity envelope is present; producer records are not asserted.".into()))
     } else if !same {
@@ -282,7 +282,7 @@ fn load_index(manifest: &Path, decoded: Result<Value, Issue>) -> io::Result<Load
     if index["importer"]["name"] != IMPORTER
         || !matches!(
             index["importer"]["version"].as_str(),
-            Some("0.1.0" | "0.1.1" | VERSION)
+            Some("0.1.0" | "0.1.1" | "0.1.2" | VERSION)
         )
     {
         return Ok(Issue(
@@ -339,19 +339,24 @@ fn manifest_report(
                 .check("profile"),
             );
         }
-        if producer_version.is_some_and(|v| {
-            v != "0.9.75"
-                || index["input_claims"]["producer_version"]
-                    .as_str()
-                    .is_some_and(|recorded| v != recorded)
-        }) {
-            report.checks.push(Issue(Unknown, "FORMAT_UNSUPPORTED", "Requested producer version is unsupported or conflicts with the recorded claim.".into()).check("version"));
+        if let Some(requested) = producer_version {
+            let recorded = index["input_claims"]["producer_version"].as_str();
+            let declared = index["producer_claims"]
+                .as_object()
+                .expect("validated claims");
+            let recorded_profile = index["importer"]["profile"].as_str().unwrap_or_default();
+            if recorded.is_some_and(|v| v != requested)
+                || version_issue(recorded_profile, Some(requested), declared).is_some()
+            {
+                report.checks.push(Issue(Unknown, "FORMAT_UNSUPPORTED", "Requested producer version is unsupported or conflicts with the recorded claim.".into()).check("version"));
+            }
         }
     }
     report
 }
 
-/// Verify a bundle or interpret a captured raw file with the selected profile.
+/// Verify a bundle or interpret a raw file. With no override, bundles use their
+/// recorded profile and raw files use the persisted schema-1 profile.
 pub fn verify_graphify(
     path: &Path,
     profile: Option<&str>,
@@ -381,7 +386,7 @@ pub fn verify_graphify(
     let (_, report) = observe_graphify(
         &bytes,
         GraphifyOptions {
-            profile,
+            profile: Some(profile.unwrap_or(SCHEMA_V1_PROFILE)),
             producer_version,
             locator: &file_uri(&path)?,
             ..Default::default()

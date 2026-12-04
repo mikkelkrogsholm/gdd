@@ -1,6 +1,6 @@
 use gdd::graphify::{
-    AST_PROFILE, GraphifyOptions, ImportReport, NODE_LINK_PROFILE, compact_observations,
-    observe_graphify,
+    AST_PROFILE, GraphifyOptions, ImportReport, NODE_LINK_PROFILE, SCHEMA_V1_PROFILE,
+    compact_observations, observe_graphify,
 };
 use gdd::report::CheckResult;
 use serde_json::{Value, json};
@@ -50,22 +50,107 @@ fn actual_ast_projection_matches_archived_observations_and_checks() {
         },
     )
     .unwrap();
-    // The archive predates the adapter's depth handling in 0.1.2.
-    archived["importer"]["version"] = "0.1.2".into();
+    archived["importer"]["version"] = index["importer"]["version"].clone();
     assert_eq!(index, archived);
+    let report_json = serde_json::to_value(&report).unwrap();
     let mut expected: Value = serde_json::from_slice(include_bytes!(
         "../examples/graphify/observations/import.report.json"
     ))
     .unwrap();
-    expected["tool"]["version"] = "0.1.2".into();
+    expected["tool"]["version"] = report_json["tool"]["version"].clone();
     expected["checks"].as_array_mut().unwrap().retain(|c| {
         !matches!(
             c["check_id"].as_str(),
             Some("graphify.integrity" | "graphify.projection")
         )
     });
-    assert_eq!(serde_json::to_value(&report).unwrap(), expected);
+    assert_eq!(report_json, expected);
     assert_eq!(report.exit_code(), 0);
+}
+
+#[test]
+fn schema_one_follows_exported_arc_order_across_producer_releases() {
+    let raw = include_bytes!("../examples/graphify/export.schema-v1.json");
+    let graph: Value = serde_json::from_slice(raw).unwrap();
+    assert_eq!(graph["directed"], false);
+    for (bytes, version) in [
+        (raw.to_vec(), "0.9.126"),
+        (
+            {
+                let mut upgraded = graph.clone();
+                upgraded["graph"]["graphify_version"] = "1.5.0".into();
+                upgraded["graph"]["extension"] = json!({"new": true});
+                upgraded["links"][0]["extra"] = json!(["added", 3]);
+                serde_json::to_vec(&upgraded).unwrap()
+            },
+            "1.5.0",
+        ),
+    ] {
+        let (index, report) = observe(&bytes, SCHEMA_V1_PROFILE);
+        assert_eq!(report.exit_code(), 0, "{report:?}");
+        assert_eq!(index["producer_claims"]["/graph/graphify_version"], version);
+        assert_eq!(index["producer_claims"]["/graph/schema_version"], 1);
+        let edge = &index["edges"][0];
+        assert_eq!(edge["direction"]["value"], "source_to_target");
+        assert_eq!(
+            edge["direction"]["basis"],
+            format!("profile:{SCHEMA_V1_PROFILE}")
+        );
+        let resolve = |field: &str| {
+            index["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|node| node["id"] == edge[field])
+                .unwrap()
+        };
+        assert_eq!(edge["raw"]["relation"], "calls");
+        assert_eq!(resolve("source_observation")["raw"]["label"], "reserve()");
+        assert_eq!(resolve("target_observation")["raw"]["label"], "Reservation");
+        let exact: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(edge["raw"], exact["links"][0]);
+    }
+}
+
+#[test]
+fn schema_and_version_conflicts_leave_only_byte_identity_and_claims() {
+    let graph: Value =
+        serde_json::from_slice(include_bytes!("../examples/graphify/export.schema-v1.json"))
+            .unwrap();
+    for (pointer, value, diagnostic_pointer) in [
+        ("/graph/schema_version", json!(2), "/graph/schema_version"),
+        ("/graph/schema_version", json!("1"), "/graph/schema_version"),
+        (
+            "/graph/schema_version",
+            Value::Null,
+            "/graph/schema_version",
+        ),
+        ("/schema_version", json!(2), "/schema_version"),
+        (
+            "/graph/graphify_version",
+            json!(52),
+            "/graph/graphify_version",
+        ),
+        (
+            "/graphify_version",
+            json!("1.3.0"),
+            "/graph/graphify_version",
+        ),
+    ] {
+        let mut incompatible = graph.clone();
+        if let Some((parent, key)) = pointer.rsplit_once('/') {
+            incompatible.pointer_mut(parent).unwrap()[key] = value;
+        }
+        let (index, report) = observe(
+            &serde_json::to_vec(&incompatible).unwrap(),
+            SCHEMA_V1_PROFILE,
+        );
+        assert_eq!(report.exit_code(), 2, "{report:?}");
+        assert_eq!(index["nodes"], json!([]));
+        assert_eq!(index["edges"], json!([]));
+        assert!(report.checks.iter().flat_map(|c| &c.diagnostics).any(|d|
+            d.code == "FORMAT_UNSUPPORTED" && d.location.pointer == diagnostic_pointer));
+    }
 }
 
 #[test]

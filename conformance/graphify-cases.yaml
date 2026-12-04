@@ -18,6 +18,28 @@ cases:
   assertions:
     nodes: 3
     edges: 5
+- id: case.graphify.schema_1_export
+  base: ../examples/graphify/export.schema-v1.json
+  profile: graphify-node-link-v1
+  expected:
+    result: PASS
+    diagnostic: null
+  assertions:
+    nodes: 3
+    edges: 3
+- id: case.graphify.incompatible_export_schema
+  base: ../examples/graphify/export.schema-v1.json
+  profile: graphify-node-link-v1
+  expected:
+    result: UNKNOWN
+    diagnostic: FORMAT_UNSUPPORTED
+  patches:
+  - op: replace
+    path: /graph/schema_version
+    value: 2
+  assertions:
+    nodes: 0
+    edges: 0
 - id: case.graphify.undirected_bytes
   base: ../examples/graphify/export.undirected.json
   profile: graphify-0.9.75-node-link

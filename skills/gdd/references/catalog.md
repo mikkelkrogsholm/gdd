@@ -84,6 +84,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `conformance/graphify-cases.yaml`
 - `crates/viewer/README.md`
 - `docs/consumer-input-limits.md`
+- `docs/gaps.md`
 - `docs/python-imports.md`
 - `docs/rust-migration.md`
 - `docs/tutorial.md`
@@ -98,6 +99,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `examples/concert-0.3.gddview`
 - `examples/concert.gdd.yaml`
 - `examples/graphify/README.md`
+- `examples/graphify/export.schema-v1.json`
 - `examples/graphify/producer-evidence.json`
 - `examples/knowledge/model.gdd.json`
 - `examples/knowledge/wiki/requests.md`

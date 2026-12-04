@@ -52,7 +52,8 @@ The installed Graphify 0.9.75 was investigated. Its [build_from_json route](http
 
 Fuzzy symbol matching can suggest mappings. It cannot establish verified bindings by itself. A missing observed edge does not prove the absence of a code dependency. Promotion to intent must be recorded as a visible source_promotion/model_change decision within the project's policy.
 
-This chapter specifies the requirements. The [Graphify adapter](../GRAPHIFY.md) now implements two explicit profiles for the investigated 0.9.75 baseline; other layouts/versions produce UNKNOWN. This is not support for all Graphify versions.
+The [Graphify adapter](../GRAPHIFY.md) documents the supported persisted schema,
+historical 0.9.75 profiles, and procedure for checking an upgraded producer.
 
 ## 5. Derived visualizations
 

@@ -1,3 +1,5 @@
+pub(super) mod live;
+
 use anyhow::{Context, Result, ensure};
 use gdd::graphify::{GraphifyOptions, decode_json, import_graphify, load_observations};
 use gdd::input;
@@ -299,7 +301,7 @@ mod tests {
             .filter(|case| case["matched"] == false)
             .collect();
         assert!(mismatches.is_empty(), "{mismatches:#?}");
-        assert_eq!(run.total, 18);
+        assert_eq!(run.total, 20);
         assert_eq!(run.matched, run.total);
 
         // Bind the native precision expectation to the exact historical input bytes.

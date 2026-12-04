@@ -4,7 +4,17 @@ The Graphify adapter preserves the received artifact's bytes and indexes its nod
 
 ## Native CLI
 
-Run these commands from the Rust checkout. The example mapping identifies records in this exact AST snapshot.
+Import the persisted `graphify-out/graph.json` produced by a standard
+`graphify update .`. The current profile is the default.
+
+```sh
+gdd graphify import graphify-out/graph.json --output observations
+gdd graphify validate observations
+gdd graphify export observations --output recovered.graph.json
+```
+
+For the historical AST example, select the legacy profile. The example mapping
+identifies records in this exact snapshot.
 
 ```sh
 cargo run --bin gdd -- graphify import examples/graphify/raw.ast.json \
@@ -32,16 +42,29 @@ An observation record's canonical identity is `(artifact_revision, JSON Pointer)
 
 Two identical relations each receive their own record. A `multigraph:false` flag is never used as a reason to deduplicate a raw array. Communities, `community=0`, top-level/nested hyperedges, and unknown metadata are preserved. Hyperedges are not expanded into a clique.
 
-## Explicitly supported profiles
+## Supported profiles
 
 | Profile | Input contract |
 | --- | --- |
+| graphify-node-link-v1 (default) | Persisted `graph.json` with integer `graph.schema_version` equal to 1, `nodes`, `links`, boolean `directed`/`multigraph`, and object `graph`. Link order follows Graphify's serialized arcs. |
 | graphify-0.9.75-ast | `nodes` and `edges` from the examined extractor. Nodes have id, label, file_type, and source_file; edges have source, target, relation, confidence, and source_file. A confidence score is optional. Raw source→target order has the direction declared by the AST profile when no directed flag contradicts it. |
 | graphify-0.9.75-node-link | `nodes`, `links`, boolean directed/multigraph, and object graph from the JSON export. Hyperedges, communities, norm_label, extra fields, and commit claims are preserved. |
 
-The profiles are based on the actually installed **Graphify 0.9.75** and its source hashes in [producer-evidence.json](examples/graphify/producer-evidence.json). They do not promise support for all Graphify versions or all upstream routes. [The examined exporter](https://github.com/Graphify-Labs/graphify/blob/48d7c0e832cd2d67d86850e716ddea16df6238ea/graphify/export.py) and [builder](https://github.com/Graphify-Labs/graphify/blob/48d7c0e832cd2d67d86850e716ddea16df6238ea/graphify/build.py) explain `original_links` and simple graph storage.
+The current profile follows the persisted file schema and has been exercised
+with Graphify **0.9.103** and **0.9.126**. New producer releases that emit the
+same schema and satisfy its layout are accepted. Additional producer fields
+remain in the original bytes. An unknown schema produces UNKNOWN at its
+declared location before GDD projects records. The tested
+[schema-1 export](examples/graphify/export.schema-v1.json) comes from Graphify
+0.9.126. See the [upstream serializer](https://github.com/Graphify-Labs/graphify/blob/v0.9.126/graphify/export.py).
 
-The examined exporter does not itself write a Graphify/schema version. The layout profile must therefore be selected explicitly; it invents no verified producer version. Optional `--producer-version 0.9.75` and `--code-revision ...` are stored as **unverified caller claims**. Known producer claims are read both at the top level and under graph with their actual JSON Pointers. Unknown/conflicting version or revision claims yield UNKNOWN. Inputs containing both edges and links are not interpreted by silently choosing one array.
+The unversioned legacy profiles retain the Graphify 0.9.75 contracts. Select
+one explicitly for its corresponding fixture or capture. The producer source
+hashes are retained in [producer-evidence.json](examples/graphify/producer-evidence.json).
+Optional `--producer-version` and `--code-revision` values are
+**unverified caller claims**. GDD records embedded producer claims at their
+actual top-level or nested JSON Pointers. Conflicting claims or presence of
+both `edges` and `links` yield UNKNOWN.
 
 Strings, integers, and safely preserved finite numeric identities are supported without string coercion; `1` and `"1"` are different. Bool/null/object identities are invalid. In the Python adapter, numbers that the JSON projection would round to a different decimal value or cannot convert yield UNKNOWN before reference resolution; original bytes are preserved and can still be exported. The JSON constants NaN/Infinity are invalid and yield FAIL.
 
@@ -51,7 +74,11 @@ The raw projection supports JSON container depth up to 256: the root object/arra
 
 The report keeps raw integrity, layout, nodes/references, direction, code candidates, and projection separate. Intact original bytes can have PASS while direction is UNKNOWN. FAIL takes precedence in the aggregate, but unresolved checks are retained.
 
-With `directed:false` in a node-link export, stored source/target order is preserved. Without intact `_src`/`_tgt`, this profile cannot determine the original direction and reports UNKNOWN. Markers can recover direction in undirected storage; contradictory markers in an explicitly directed graph are rejected. No synthetic reverse edges are created.
+The schema-1 exporter restores source-to-target order before serialization,
+including on graphs with `directed:false` in NetworkX. GDD uses that order as a
+producer assertion. For legacy node-link files with `directed:false`, direction
+is UNKNOWN unless valid `_src`/`_tgt` markers supply it. The importer validates
+marker completeness, endpoint agreement and consistency with `directed:true`.
 
 Exit 0 means the requested import checks passed. Exit 2 means the input is preserved but a required property cannot be determined, such as direction or layout. Exit 1 means a known failure, such as ambiguous endpoints, corrupt bytes, or a modified index. Export can reconstruct intact bytes from input with an unknown/invalid layout; the accompanying report retains the original semantic result. A corrupt index/original hash cannot be exported through this operation.
 
@@ -89,11 +116,32 @@ cargo run --bin gdd -- validate examples/concert.gdd.yaml --profile model \
   --profile import.graphify --graphify examples/graphify/observations
 ```
 
-For raw JSON, select the layout with `--graphify-profile` and supply an optional
-version claim with `--graphify-producer-version`. A combined report uses the
+For raw JSON, the validator uses the current persisted profile by default.
+Select an alternative with `--graphify-profile` and supply an optional version
+claim with `--graphify-producer-version`. A combined report uses the
 model's scope and snapshot revision. Observation checks retain their own
 diagnostics. Establishing a link to an implementation requires revision-bound
 bindings and actual checkers.
+
+## After a Graphify update
+
+Run `graphify update .` to refresh the producer graph. Import that file to a new
+observation directory and keep the previous capture. Each bundle retains the
+bytes and record identities of its own snapshot. Compare the new and previous
+captures against the same reviewed mapping. See the
+[alignment workflow](docs/alignment.md#review-a-refactor).
+
+Run the local producer check when evaluating a Graphify upgrade. It runs the
+chosen executable against the small reservation fixture, edits the fixture and
+checks the next export, expected calls, and byte recovery. It uses a temporary
+directory and Graphify's code-only update.
+
+```sh
+cargo run --locked -p gdd-conformance -- graphify-live
+# Supply both executables to exercise a version upgrade on the same graph.
+cargo run --locked -p gdd-conformance -- graphify-live \
+  --previous-producer /path/to/old/graphify --producer /path/to/new/graphify
+```
 
 ## Library API and verification
 
@@ -114,7 +162,7 @@ cargo run --locked -p gdd-conformance -- graphify
 ```
 
 The 58 standard cases include the two original import conditions. The
-[18 adapter cases](conformance/graphify-cases.yaml) check projection and
+[adapter cases](conformance/graphify-cases.yaml) check projection and
 byte recovery, including reference, precision, direction and integrity failures.
 The [historical Graphify review](evidence/graphify-review.md) records the checks
 executed on its original revision.

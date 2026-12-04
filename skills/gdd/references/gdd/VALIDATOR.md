@@ -75,7 +75,7 @@ unavailable (UNKNOWN). See [consumer input limits](docs/consumer-input-limits.md
 | records | Project/ID/supersession checks; current check plans, immutable check hash, scope, revision matching, bindings, environment, and host-verified evidence; authorization against separately trusted host input |
 | context | Candidate package compared with authoritative closure, including edge IDs, sources/lineage, questions, and extensions; structural readiness also runs |
 | parallel | Separate plan assessment of completeness declarations, base, locked contracts, read/write files, declared isolation, integration owner/checks, and serialization |
-| import.graphify | [The Graphify adapter](GRAPHIFY.md) validates explicit AST/node-link profiles, raw integrity, multiedges, references, direction, and observation projection. Unknown versions/directions are UNKNOWN |
+| import.graphify | [The Graphify adapter](GRAPHIFY.md) validates the persisted graph schema or a selected historical profile, raw integrity, multiedges, references, direction, and observation projection. Unsupported schemas and unclear direction yield UNKNOWN |
 | visualization | [Offline renderer](VIEWER.md); `--view FILE` checks the exact artifact/profile against the current model revision. Without input/with an unknown profile: UNKNOWN |
 | check-code | [Static Python import observation](docs/python-imports.md) from current implementation-specific bindings and explicit forbid constraints; separate observation envelope, no project code execution |
 

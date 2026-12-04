@@ -1,4 +1,4 @@
-use super::{Fail, GraphifyOptions, ImportReport, Pass, Unknown, issue};
+use super::{Fail, GraphifyOptions, ImportReport, Layout, Pass, Unknown, issue};
 use crate::report::{Diagnostic, quoted};
 use num_bigint::BigInt;
 use serde_json::{Map, Value, json};
@@ -92,7 +92,7 @@ type Identities = BTreeMap<Identity, NodeMatch>;
 pub(super) fn project(
     data: &Value,
     revision: &str,
-    edge_key: &str,
+    layout: Layout,
     options: GraphifyOptions<'_>,
     revisions: &Map<String, Value>,
     index: &mut Value,
@@ -105,7 +105,7 @@ pub(super) fn project(
     let mut errors = Vec::new();
     let mut code = 0;
     let mut unknown = 0;
-    let ast = edge_key == "edges";
+    let ast = layout == Layout::LegacyAst;
     for (number, node) in data["nodes"].as_array().unwrap().iter().enumerate() {
         let path = format!("/nodes/{number}");
         let mut item = record("node", revision, &path, node);
@@ -188,7 +188,7 @@ pub(super) fn project(
         errors,
     );
 
-    let edges = observe_edges(data, revision, edge_key, &nodes, &identities, report);
+    let edges = observe_edges(data, revision, layout, &nodes, &identities, report);
     for field in ["hyperedges", "communities"] {
         for (container, prefix) in [(data, ""), (&data["graph"], "/graph")] {
             if let Some(value) = container.get(field) {
@@ -215,12 +215,13 @@ pub(super) fn project(
 fn observe_edges(
     data: &Value,
     revision: &str,
-    edge_key: &str,
+    layout: Layout,
     nodes: &[Value],
     identities: &Identities,
     report: &mut ImportReport,
 ) -> Vec<Value> {
-    let ast = edge_key == "edges";
+    let ast = layout == Layout::LegacyAst;
+    let edge_key = layout.edge_key();
     let mut edges = Vec::new();
     let mut errors = Vec::new();
     let mut unknown_direction = Vec::new();
@@ -257,7 +258,7 @@ fn observe_edges(
             data,
             edge,
             &path,
-            ast,
+            layout,
             &mut item,
             &mut errors,
             &mut unknown_direction,
@@ -298,7 +299,7 @@ fn endpoints(
     data: &Value,
     edge: &Value,
     path: &str,
-    ast: bool,
+    layout: Layout,
     item: &mut Value,
     errors: &mut Vec<Diagnostic>,
     unknown: &mut Vec<Diagnostic>,
@@ -333,7 +334,11 @@ fn endpoints(
         format!("{path}/_src")
     } else if directed {
         "/directed".into()
-    } else if ast && data.get("directed").is_none() {
+    } else if layout == Layout::NodeLinkV1 {
+        // Graphify's schema-1 exporter restores arc order before writing, even
+        // when the in-memory NetworkX graph is undirected.
+        format!("profile:{}", super::SCHEMA_V1_PROFILE)
+    } else if layout == Layout::LegacyAst && data.get("directed").is_none() {
         format!("profile:{}", super::AST_PROFILE)
     } else {
         unknown.push(issue("GRAPHIFY_DIRECTION_UNKNOWN", Unknown, "Stored endpoint order is preserved, but original direction is not established by this export.", path));

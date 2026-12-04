@@ -21,8 +21,8 @@
     {
       "path": "references/gdd/GRAPHIFY.md",
       "source": "GRAPHIFY.md",
-      "sha256": "6c64256500a1e9836303e7a3efc79400fca9a3531f6c35da54d087aef2dfe629",
-      "bytes": 11959
+      "sha256": "c2f172cba685e021413243c17ae213b4b65e53e7398859bad844f01f11a1d553",
+      "bytes": 13506
     },
     {
       "path": "references/gdd/HOST.md",
@@ -39,14 +39,14 @@
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "ab75c8b22535f7c2b7782fb276d7fad28d9e66ec9a2d7d79d659030ca64d7931",
-      "bytes": 18192
+      "sha256": "2a14365f1c57d5c66de1215cf5de30f871dd1574127549b84a676783b780dff6",
+      "bytes": 18236
     },
     {
       "path": "references/gdd/VIEWER.md",
       "source": "VIEWER.md",
-      "sha256": "6e18654e52764d35f30d311f64a0974dfd50452127606610000228210949b62d",
-      "bytes": 24743
+      "sha256": "630181f4e1b8f2d5cfbc5c07d9ea5555d1eacb91135d520cafa1abadb1bb15be",
+      "bytes": 24862
     },
     {
       "path": "references/gdd/WORKFLOW.md",
@@ -285,8 +285,8 @@
     {
       "path": "references/gdd/standard/INTEGRATIONS.md",
       "source": "standard/INTEGRATIONS.md",
-      "sha256": "de5e3b38e0c080eb8a5f6e77d639da4876f54291dfd891d45427756ff956dae2",
-      "bytes": 8454
+      "sha256": "cc3aa25adeb93a51222e8880b6c3a7c36235aae93bad51aafff2bcb6a72f1191",
+      "bytes": 8370
     },
     {
       "path": "references/gdd/standard/MIGRATION.md",
@@ -318,6 +318,12 @@
       "from": "GRAPHIFY.md",
       "href": "docs/rust-migration.md#observe-graphify-json-in-memory",
       "source_target": "docs/rust-migration.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "GRAPHIFY.md",
+      "href": "examples/graphify/export.schema-v1.json",
+      "source_target": "examples/graphify/export.schema-v1.json",
       "role": "optional-repository-reference"
     },
     {
@@ -456,6 +462,12 @@
       "from": "VIEWER.md",
       "href": "crates/viewer/README.md",
       "source_target": "crates/viewer/README.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "VIEWER.md",
+      "href": "docs/gaps.md",
+      "source_target": "docs/gaps.md",
       "role": "optional-repository-reference"
     },
     {

@@ -22,9 +22,27 @@ use std::{io, sync::OnceLock};
 
 pub const AST_PROFILE: &str = "graphify-0.9.75-ast";
 pub const NODE_LINK_PROFILE: &str = "graphify-0.9.75-node-link";
+/// Persisted Graphify graph.json with numeric graph.schema_version 1.
+pub const SCHEMA_V1_PROFILE: &str = "graphify-node-link-v1";
 const RAW: &str = "graphify.raw.json";
 pub(crate) const IMPORTER: &str = "gdd-graphify";
-pub(crate) const VERSION: &str = "0.1.2";
+pub(crate) const VERSION: &str = "0.1.3";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    LegacyAst,
+    LegacyNodeLink,
+    NodeLinkV1,
+}
+
+impl Layout {
+    fn edge_key(self) -> &'static str {
+        match self {
+            Self::LegacyAst => "edges",
+            Self::LegacyNodeLink | Self::NodeLinkV1 => "links",
+        }
+    }
+}
 
 /// Decode a producer JSON value, preserving field order, arbitrary keys and exact numbers.
 /// Duplicate keys, invalid syntax and values deeper than the projection limit are errors.
@@ -206,7 +224,7 @@ fn project(
     report: &mut ImportReport,
 ) {
     let mut revisions = Map::new();
-    let mut unsupported_version = options.producer_version.is_some_and(|v| v != "0.9.75");
+    let mut claims = Map::new();
     for (container, prefix) in [(data, ""), (&data["graph"], "/graph")] {
         for field in [
             "graphify_version",
@@ -218,22 +236,19 @@ fn project(
         ] {
             if let Some(value) = container.get(field) {
                 let pointer = format!("{prefix}/{field}");
-                match field {
-                    "graphify_version" | "producer_version" => {
-                        unsupported_version |= value != "0.9.75"
-                    }
-                    "schema_version" | "format" => unsupported_version = true,
-                    _ => {
-                        revisions.insert(pointer.clone(), value.clone());
-                    }
+                if matches!(field, "built_at_commit" | "code_revision") {
+                    revisions.insert(pointer.clone(), value.clone());
                 }
-                index["producer_claims"][pointer] = value.clone();
+                claims.insert(pointer, value.clone());
             }
         }
     }
-    let edge_key = match profile {
-        AST_PROFILE => "edges",
-        NODE_LINK_PROFILE => "links",
+    index["producer_claims"] = Value::Object(claims);
+    let claims = index["producer_claims"].as_object().unwrap();
+    let layout = match profile {
+        AST_PROFILE => Layout::LegacyAst,
+        NODE_LINK_PROFILE => Layout::LegacyNodeLink,
+        SCHEMA_V1_PROFILE => Layout::NodeLinkV1,
         _ => {
             report.result(
                 "layout",
@@ -244,12 +259,14 @@ fn project(
             return;
         }
     };
-    if unsupported_version {
-        report.result(
+    if let Some((pointer, message)) = schema_issue(layout, claims)
+        .or_else(|| version_issue(profile, options.producer_version, claims))
+    {
+        report.check(
             "layout",
             Unknown,
-            "Declared producer/schema version or format is outside the inspected profiles.",
-            Some("FORMAT_UNSUPPORTED"),
+            message,
+            vec![issue("FORMAT_UNSUPPORTED", Unknown, message, pointer)],
         );
         return;
     }
@@ -263,6 +280,7 @@ fn project(
         return;
     }
     let mut errors = Vec::new();
+    let edge_key = layout.edge_key();
     if !data["nodes"].is_array() || !data[edge_key].is_array() {
         errors.push(issue(
             "SCHEMA_INVALID",
@@ -271,7 +289,7 @@ fn project(
             "",
         ));
     }
-    if profile == NODE_LINK_PROFILE {
+    if layout != Layout::LegacyAst {
         if !data["directed"].is_boolean()
             || !data["multigraph"].is_boolean()
             || !data["graph"].is_object()
@@ -295,8 +313,13 @@ fn project(
         report.check("layout", Fail, "Invalid selected Graphify layout.", errors);
         return;
     }
-    report.result("layout", Pass, format!("Explicit profile {profile} matches the supplied collection layout; unknown fields preserved in original bytes."), None);
-    records::project(data, revision, edge_key, options, &revisions, index, report);
+    let basis = if layout == Layout::NodeLinkV1 {
+        "Schema"
+    } else {
+        "Explicit"
+    };
+    report.result("layout", Pass, format!("{basis} profile {profile} matches the supplied collection layout; unknown fields preserved in original bytes."), None);
+    records::project(data, revision, layout, options, &revisions, index, report);
     let mut known = options.code_revision;
     let mut conflict = known == Some("");
     for claim in revisions.values().filter(|claim| !claim.is_null()) {
@@ -307,4 +330,79 @@ fn project(
     if conflict {
         report.result("revision", Unknown, "Code revision claims conflict or are malformed; artifact revision is not code revision.", Some("REVISION_UNRESOLVED"));
     }
+}
+
+fn schema_issue(
+    layout: Layout,
+    claims: &Map<String, Value>,
+) -> Option<(&'static str, &'static str)> {
+    if layout == Layout::NodeLinkV1 {
+        let nested = "/graph/schema_version";
+        match claims.get(nested) {
+            None => {
+                return Some((
+                    nested,
+                    "Missing Graphify graph.schema_version. Use a standard Graphify graph.json export or select a supported legacy profile.",
+                ));
+            }
+            Some(version) if version.as_u64() == Some(1) => {}
+            Some(_) => {
+                return Some((
+                    nested,
+                    "Unsupported Graphify graph.schema_version. This profile supports integer version 1. Upgrade GDD for a newer schema.",
+                ));
+            }
+        }
+        return claims
+            .get("/schema_version")
+            .filter(|value| value.as_u64() != Some(1))
+            .map(|_| {
+                (
+                    "/schema_version",
+                    "Conflicting Graphify schema version claims.",
+                )
+            });
+    }
+    ["/schema_version", "/graph/schema_version", "/format", "/graph/format"]
+        .into_iter()
+        .find(|key| claims.contains_key(*key))
+        .map(|pointer| (pointer, "The selected 0.9.75 profile requires an unversioned Graphify artifact. Use the schema profile for current graph.json exports."))
+}
+
+fn version_issue(
+    profile: &str,
+    expected: Option<&str>,
+    claims: &Map<String, Value>,
+) -> Option<(&'static str, &'static str)> {
+    let valid = |v: &str| {
+        if profile == SCHEMA_V1_PROFILE {
+            !v.is_empty() && v.trim() == v
+        } else {
+            v == "0.9.75"
+        }
+    };
+    if expected.is_some_and(|v| !valid(v)) {
+        return Some((
+            "",
+            "Caller-supplied Graphify version is invalid for this profile.",
+        ));
+    }
+    let mut known = expected;
+    for pointer in [
+        "/graphify_version",
+        "/producer_version",
+        "/graph/graphify_version",
+        "/graph/producer_version",
+    ] {
+        if let Some(value) = claims.get(pointer) {
+            let Some(version) = value.as_str().filter(|v| valid(v)) else {
+                return Some((pointer, "Malformed or unsupported Graphify version claim."));
+            };
+            if known.is_some_and(|old| old != version) {
+                return Some((pointer, "Conflicting Graphify producer version claims."));
+            }
+            known = Some(version);
+        }
+    }
+    None
 }

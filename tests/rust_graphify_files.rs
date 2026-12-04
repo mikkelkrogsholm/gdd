@@ -4,8 +4,8 @@ use std::process::Command;
 use std::sync::Barrier;
 
 use gdd::graphify::{
-    AST_PROFILE, GraphifyOptions, ImportReport, NODE_LINK_PROFILE, compact_observations,
-    export_graphify, import_graphify, load_observations, verify_graphify,
+    AST_PROFILE, GraphifyOptions, ImportReport, NODE_LINK_PROFILE, SCHEMA_V1_PROFILE,
+    compact_observations, export_graphify, import_graphify, load_observations, verify_graphify,
 };
 use gdd::report::CheckResult::{self, Fail, Pass, Unknown};
 use serde_json::{Value, json};
@@ -85,6 +85,64 @@ fn archived_bundles_and_alternate_names_use_the_recorded_claims() {
         ),
         Unknown
     );
+}
+
+#[test]
+fn current_graphify_files_work_through_both_cli_validation_paths() {
+    let dir = tempdir().unwrap();
+    let raw = dir.path().join("graph.json");
+    let bytes = include_bytes!("../examples/graphify/export.schema-v1.json");
+    fs::write(&raw, bytes).unwrap();
+    let path = raw.to_str().unwrap();
+    let bundle = dir.path().join("bundle");
+    let captured = bundle.to_str().unwrap();
+    for args in [
+        &["graphify", "validate", path][..],
+        &["validate", path, "--profile", "import.graphify"],
+        &["graphify", "import", path, "--output", captured],
+        &[
+            "graphify",
+            "validate",
+            captured,
+            "--producer-version",
+            "0.9.126",
+        ],
+    ] {
+        let output = run_cli(args);
+        assert!(
+            output.status.success(),
+            "{args:?}\n{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let projection = index(&bundle);
+    assert_eq!(projection["importer"]["profile"], SCHEMA_V1_PROFILE);
+    assert!(projection["input_claims"]["producer_version"].is_null());
+    assert_eq!(fs::read(bundle.join(RAW)).unwrap(), bytes);
+    let conflict = verify_graphify(&bundle, None, Some("0.9.999")).unwrap();
+    assert_eq!(check(&conflict, "graphify.version"), Unknown);
+
+    let mut next_schema: Value = serde_json::from_slice(bytes).unwrap();
+    next_schema["graph"]["schema_version"] = 2.into();
+    let changed = serde_json::to_vec(&next_schema).unwrap();
+    fs::write(&raw, &changed).unwrap();
+    let second = dir.path().join("next-schema");
+    let second_arg = second.to_str().unwrap();
+    let import = run_cli(&["graphify", "import", path, "--output", second_arg]);
+    assert_eq!(import.status.code(), Some(2));
+    assert_eq!(index(&second)["nodes"], json!([]));
+    let recovered = dir.path().join("recovered.json");
+    let export = run_cli(&[
+        "graphify",
+        "export",
+        second_arg,
+        "--output",
+        recovered.to_str().unwrap(),
+    ]);
+    assert_eq!(export.status.code(), Some(2));
+    assert_eq!(fs::read(recovered).unwrap(), changed);
+    assert_eq!(fs::read(bundle.join(RAW)).unwrap(), bytes);
 }
 
 #[test]

@@ -108,6 +108,14 @@ enum Command {
         #[arg(long, value_name = "PATH")]
         output: Option<PathBuf>,
     },
+    /// Check an installed Graphify by generating and updating a temporary code graph.
+    GraphifyLive {
+        #[arg(long, default_value = "graphify", value_name = "EXECUTABLE")]
+        producer: PathBuf,
+        /// Use this Graphify executable to create the graph before the update.
+        #[arg(long, value_name = "EXECUTABLE")]
+        previous_producer: Option<PathBuf>,
+    },
     /// Verify named native view artifact cases and print or save the JSON receipt.
     Visualization {
         #[arg(long, value_name = "PATH")]
@@ -192,6 +200,12 @@ fn main() -> Result<ExitCode> {
         Command::Standard { output } => (standard::command, output),
         Command::Workflow { output } => (workflow::command, output),
         Command::Graphify { output } => (graphify::command, output),
+        Command::GraphifyLive {
+            producer,
+            previous_producer,
+        } => {
+            return graphify::live::check(&producer, previous_producer.as_deref());
+        }
         Command::Visualization { output } => (visualization::command, output),
     };
     run(&suite_directory(cli.checkout.as_deref())?, output)

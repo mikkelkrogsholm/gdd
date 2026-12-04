@@ -1,6 +1,7 @@
 # Existing code → Graphify → GDD proposal
 
-[code/reservation.py](code/reservation.py) is a small code fixture, not a concert application. It was actually extracted by installed Graphify 0.9.75 without an LLM pipeline.
+[code/reservation.py](code/reservation.py) is a small source fixture. Graphify
+produced the captures from this file using local code extraction.
 
 | Artifact | Nodes | Edges | Production |
 | --- | ---: | ---: | --- |
@@ -8,8 +9,19 @@
 | [export.directed.json](export.directed.json) | 3 | 5 | directed build + to_json(original_links) |
 | [export.undirected.json](export.undirected.json) | 3 | 5 | undirected build + to_json(original_links) |
 | [export.collapsed.json](export.collapsed.json) | 3 | 3 | simple graph + to_json without original_links |
+| [export.schema-v1.json](export.schema-v1.json) | 3 | 3 | Graphify 0.9.126 `graphify update` in a temporary directory containing only `reservation.py` |
 
-The three parallel reserve→Reservation records are parameter_type-reference, return_type-reference, and calls. The last export demonstrates loss before the adapter's input; the adapter cannot invent the missing records. [producer-evidence.json](producer-evidence.json) records actual input/artifact hashes, package versions, and producer source hashes. There is no known Git code revision or performed business verification.
+The three parallel reserve→Reservation records in the 0.9.75 AST are
+parameter_type-reference, return_type-reference, and calls. The collapsed
+export demonstrates loss before the adapter's input.
+[producer-evidence.json](producer-evidence.json) describes the historical
+0.9.75 captures and their input and producer hashes.
+
+The schema-1 capture has SHA-256
+`bda4f7a9f0074c75649f6de6878b543fc884ff6e46cfc14ad6cc6dcef7af3f6d`.
+It records serialized caller-to-callee order despite `directed:false`.
+Reproduce the process with the
+[local producer check](../../GRAPHIFY.md#after-a-graphify-update).
 
 [The observation bundle](observations/observations.json) is the importer's actual output from raw.ast.json. [mapping.json](mapping.json) is an explicit, informative interpretation of the module, reserve, and the constructor. It is used for the [unaccepted proposal](observations/proposal.json), which contains GDD sketches and open contract questions. It is not an automatically generated accepted standard model.
 

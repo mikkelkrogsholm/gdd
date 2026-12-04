@@ -106,7 +106,7 @@ Synthetic receipts in case patches are test inputs to the representation schema.
 
 ## Graphify adapter
 
-Run the 18 named adapter cases with Cargo. Omit `--output` to print the
+Run the named adapter cases with Cargo. Omit `--output` to print the
 summary alone on a successful run.
 
 ```sh
@@ -128,6 +128,10 @@ The precision case uses the literal endpoint `9007199254740993.0` and node ID
 `FORMAT_UNSUPPORTED` at its numeric projection limit. The native receipt
 records the Rust expectation. Producer fixtures and their hashes
 are documented in [examples/graphify](../examples/graphify/README.md).
+
+For an installed producer, run the [live upgrade check](../GRAPHIFY.md#after-a-graphify-update).
+It exercises initial extraction and incremental update in an isolated temporary
+directory. The named suite remains offline and uses captured fixtures.
 
 ## Visualization
 

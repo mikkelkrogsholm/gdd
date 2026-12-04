@@ -80,7 +80,7 @@ HTML implementations. Update the relevant row when its contract changes.
 | Code observations and Python observer | `gdd-code-observation/0.1`, `python-imports/0.1` | Observation structure or analysis interpretation changes independently |
 | Boundaries and design review | `gdd-boundaries/0.3`, `gdd-design-review/0.3`, `gdd-design-review-status/0.3` | The affected design contract changes |
 | Graphify observations and proposals | `gdd-observations/0.2`, `gdd-graphify-proposal/0.2` | The affected adapter output contract changes |
-| Graphify input profiles | `graphify-0.9.75-ast`, `graphify-0.9.75-node-link` | A new source dialect or interpretation needs an explicit profile |
+| Graphify input profiles | `graphify-node-link-v1`, `graphify-0.9.75-ast`, `graphify-0.9.75-node-link` | A change to the producer schema or its interpretation needs a new profile |
 | Tagged Python viewer | Renderer 0.4.0; `gdd-viewer-html/0.1`; `gdd-view/0.3`, `gdd-view-state/0.3` | Renderer implementation, verification profile or serialized projection changes independently |
 | Native viewer | Generator `gdd-viewer` 0.1.0, profile `gdd-viewer-native/0.1`, format `gdd-native-view/0.1` | Changes to the generator, interpretation profile and portable file contract are versioned independently. See the [artifact contract](VIEWER.md#share-a-native-view). |
 

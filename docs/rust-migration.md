@@ -476,17 +476,18 @@ question, so its model passes and its structural readiness fails.
 
 ## Observe Graphify JSON in memory
 
-The Rust library projects the original bytes of a Graphify 0.9.75 AST or
-node-link export. The index follows `gdd-observations/0.2` and the report
+The Rust library projects the original bytes of a current Graphify schema-1
+export or a historical 0.9.75 artifact. The index follows
+`gdd-observations/0.2` and the report
 follows `gdd-report/0.2`. Caller-supplied source locators, producer versions
 and code revisions are recorded as unverified claims.
 
 ```rust
-use gdd::graphify::{AST_PROFILE, GraphifyOptions, observe_graphify};
+use gdd::graphify::{GraphifyOptions, SCHEMA_V1_PROFILE, observe_graphify};
 
 fn inspect(raw: &[u8]) -> std::io::Result<()> {
     let options = GraphifyOptions {
-        profile: Some(AST_PROFILE),
+        profile: Some(SCHEMA_V1_PROFILE),
         locator: "graphify-out/graph.json",
         ..Default::default()
     };
@@ -499,7 +500,8 @@ fn inspect(raw: &[u8]) -> std::io::Result<()> {
 }
 ```
 
-Use `NODE_LINK_PROFILE` for node-link exports. With no profile the report
+Use `AST_PROFILE` and `NODE_LINK_PROFILE` for the historical Graphify 0.9.75
+AST and node-link exports. With no profile `observe_graphify`
 records the byte identity and returns UNKNOWN. With an explicit profile the
 adapter validates strict UTF-8 JSON, including duplicate object keys, and
 checks the layout, references, edge directions and code classifications.
@@ -542,15 +544,16 @@ unavailable original.
 
 Use `gdd::graphify::import_graphify(input, output, options)` with
 `GraphifyOptions`. File import derives the locator from the resolved input
-path. The CLI requires an explicit `--profile` and accepts `--source-id`,
-`--producer-version` and `--code-revision` as unverified claims.
+path. CLI import defaults to `graphify-node-link-v1` and accepts
+`--source-id`, `--producer-version` and `--code-revision` as unverified claims.
 `verify_graphify(path, profile, producer_version)` accepts a bundle directory,
-an observations index, or raw JSON. A raw file named `observations.json`
+an observations index, or raw JSON. By default it uses the profile recorded
+by the bundle or the schema-1 profile for raw files. A raw file named `observations.json`
 requires an explicit profile. `load_observations(path)` returns the index,
 original bytes and report together. `export_graphify(path, output)` performs
 verification and writes the captured bytes.
 
-Verification recognizes importer versions 0.1.0 through 0.1.2. It recomputes
+Verification recognizes importer versions 0.1.0 through 0.1.3. It recomputes
 the projection using the recorded claims and checks the original's length and
 SHA-256. A historical compact index for a number such as `1e-4000` can be
 recovered with an UNKNOWN projection. Fresh native imports project that number

@@ -9,18 +9,19 @@ Use the [shared wiki](gdd/docs/knowledge.md) for the observed business behavior,
 
 If Graphify data already exists, preserve that file. If it must be produced, use
 an available Graphify tool with known provenance; this skill installs no extractor
-and assumes no implicit extraction route. Choose the profile for the actual
-received layout, not a guessed upstream version:
+and assumes no implicit extraction route. For a standard versioned Graphify
+export, use the default profile.
 
 ```sh
-gdd graphify import graph.json --profile graphify-0.9.75-node-link --output observations
+gdd graphify import graphify-out/graph.json --output observations
 gdd validate observations --profile import.graphify
 gdd graphify export observations --output recovered.graph.json
 ```
 
-Use `graphify-0.9.75-ast` for its supported nodes/edges layout. Compare recovered
-bytes to the preserved original; record the hashes and actual result. An unknown
-version/layout/direction remains UNKNOWN even when raw-byte integrity passes.
+Use `graphify-0.9.75-ast` or `graphify-0.9.75-node-link` for the corresponding
+legacy layouts. Compare recovered bytes to the preserved original and record the
+hashes and actual result. An unsupported schema or unclear direction remains
+UNKNOWN even when raw-byte integrity passes.
 Producer revision/path/type claims are unverified observations, not source hashes,
 GDD stable IDs, authority, or implemented contracts. The importer cannot recover
 information lost before export.

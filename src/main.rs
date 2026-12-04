@@ -105,7 +105,8 @@ enum GraphifyCommand {
         path: PathBuf,
         #[arg(long, allow_negative_numbers = true)]
         output: PathBuf,
-        #[arg(long, allow_negative_numbers = true)]
+        /// Input profile. The default reads versioned Graphify graph.json files.
+        #[arg(long, default_value = gdd::graphify::SCHEMA_V1_PROFILE, allow_negative_numbers = true)]
         profile: String,
         #[arg(long, allow_negative_numbers = true)]
         producer_version: Option<String>,
