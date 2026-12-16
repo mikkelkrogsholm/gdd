@@ -56,6 +56,10 @@ mandate; imports and proposals do not change accepted requirements. Materialize
 adjust that locator. Retain the observation source as non-normative provenance.
 Verify source existence/code bytes independently before registering bindings.
 
+Apply [PDD](gdd/docs/pdd.md) when turning observations into contracts.
+Distinguish obligations to preserve, defects to correct, assumptions about
+unseen paths and the evidence needed to check each decision.
+
 Validate and show the proposed graph, resolve its scoped contract questions using
 actual requirements and code, and refine a bounded implementation target through
 [the new-project route](new-project.md). Report observation integrity separately

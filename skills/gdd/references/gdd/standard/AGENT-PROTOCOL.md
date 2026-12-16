@@ -45,6 +45,22 @@ The agent implements only within the task. It MUST NOT weaken requirements, remo
 
 Before implementing, the agent MUST assess whether the planned change fits the relevant component responsibilities and boundary rationales. It MUST use public action contracts for cross-component calls. It MUST consider KISS, DRY, separation of concerns and modularity through the concrete questions in [DESIGN-PRINCIPLES](DESIGN-PRINCIPLES.md). Work packets MUST preserve these review topics and relevant principle rules as advisory context.
 
+### Proof-Driven Development
+
+For each implementation scope, the agent MUST identify the claims it intends
+to establish, assumptions it relies on, methods for checking those claims
+and any behavior those methods leave open. Use the existing action contracts,
+blocking rules, scenarios and immutable check plans. A work package can cite
+this information by revision and ID. No additional serialized field or
+specific language, prover or checker is required. See the [PDD guide](../docs/pdd.md).
+
+A change to the statement, input domain, assumptions, entry points or
+expected failure MUST be reviewed against the original intent. Preserve an
+independent way to challenge the implementation, such as a known defect for
+a negative control. When formal verification is applicable, identify the
+exact proposition and trusted boundary. A test, analysis or review MUST NOT
+be presented as a mathematical proof.
+
 ## 5. Parallel development
 
 Two packages can be planned in parallel when they have compatible model/contract revisions, resolved prerequisites, non-overlapping write ownership or explicitly serialized overlap, and a plan for shared rules and integration. The absence of edges is not a declaration of independence.
@@ -59,6 +75,6 @@ After integration, the combined change MUST be assessed against shared contracts
 
 If the model, policy or boundary contract changes, the agent MUST reconcile the change before delivery. Authorization can still apply; reconciliation does not automatically create a new approval round. Old results retain their historical meaning but must not be shown as current without a relevant revision match.
 
-The deliverable MUST identify scope, base/result revisions, changed IDs, bindings, executed checks, raw evidence, open questions and any exceptions. Planned checks and proposals must be marked as such. Completion must be bounded to the agreed task; the protocol does not authorize future or unattended work.
+Reconcile each original claim with the checks that ran on the integrated revision and identify unresolved boundaries. The deliverable MUST identify scope, base/result revisions, changed IDs, bindings, executed checks, raw evidence, open questions and any exceptions. Planned checks and proposals must be marked as such. Completion must be bounded to the agreed task; the protocol does not authorize future or unattended work.
 
 Before delivery, the agent MUST record a concrete advisory assessment of all four principles for the combined change, including justified not-applicable or unknown assessments. Findings identify graph IDs, actual code locations, consequences and proportionate recommendations. Review, actual implementation checks and acceptance remain separate. Changed boundaries or contracts follow the existing model-change mandate; review does not create an additional universal manual approval gate.

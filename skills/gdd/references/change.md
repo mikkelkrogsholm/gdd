@@ -29,6 +29,26 @@ should demonstrate the old defect, execute it against the old code and retain th
 actual red result; then implement and retain green results. Do not fabricate red
 results for tests that already pass or alter expected values to make them green.
 
+Inspect [PDD obligations](gdd/docs/pdd.md) before editing. Compare the
+result on the integrated revision against the original claims, explicitly
+tracking any changed preconditions, trusted code, missing routes and open checks.
+
+Save `gdd pdd MODEL --scope ID --format text` before implementation. This
+plans checks and can exit successfully with unresolved evidence. After the
+host records its checks, run the strict assessment on the integrated code.
+
+```sh
+gdd pdd MODEL --scope ID --host-context HOST.json --code-root SOURCE_ROOT \
+  --file PATH --require-evidence --format text
+```
+
+Repeat `--file` for the entire snapshot input set relative to `SOURCE_ROOT`.
+Use the trusted caller's host context. The command inspects recorded checks
+and recomputes the selected revision. It runs no verifier. In strict mode
+exit 0 means PASS, 1 means FAIL and 2 means UNKNOWN for an assessed gate.
+Retain both reports. If a promise changed, review the change independently
+and issue fresh plans and evidence for the new revision.
+
 Refine and validate the chosen slice. A work request follows
 [workflow.schema.json](gdd/schemas/workflow.schema.json), with concrete scope,
 implementation identity, actual base code revision, read/write resources,

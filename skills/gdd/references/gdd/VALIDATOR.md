@@ -22,6 +22,17 @@ The five validations yield model-PASS, backend-readiness-PASS, screen-readiness-
 
 Repeat `--scope` and `--profile` for multiple selections. `--output report.json` saves the report in a new file; existing files are not overwritten. Validation exit 0 means all reported requested checks are PASS/GRANTED; 1 means at least one FAIL/DENIED; 2 means UNKNOWN/UNRESOLVED without a known failure. In Rust, `report.result("readiness")` aggregates the readiness checks with FAIL before UNKNOWN before PASS.
 
+## Inspect proof obligations
+
+`gdd pdd MODEL --scope ID [--format json|text] [--output FILE]` derives a
+language-neutral plan. Add `--host-context FILE` for trusted evidence and
+`--code-root DIR --file PATH` for a fresh snapshot. Repeat `--file` as needed.
+Planning mode reports gaps without failing a valid planning request.
+`--require-evidence` also requires mapped target postconditions, declared
+methods, scoped readiness and current passing checks. This extra project
+gate leaves `validate` unchanged. See [PDD](docs/pdd.md) for the annotation,
+API example and exit codes.
+
 ## Read status and potential change consequences
 
 ```sh

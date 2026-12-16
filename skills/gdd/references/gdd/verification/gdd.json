@@ -1,0 +1,896 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd",
+    "title": "GDD decision checks",
+    "goal": "Verify the decisions GDD makes about changes to its own code.",
+    "scope": "Decision functions and the routes that supply their inputs. Graph reachability is checked on finite examples."
+  },
+  "nodes": {
+    "component.decisions": {
+      "kind": "component",
+      "description": "GDD validation and workflow decisions.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.gate",
+        "action.evidence",
+        "action.authority",
+        "action.conflict",
+        "action.impact"
+      ],
+      "boundary": {
+        "responsibility": "Interpret observed facts under the validation standard.",
+        "rationale": "The CLI and the model assessor must share one interpretation of the verdicts.",
+        "excludes": [
+          "Trust in external tools, file systems and the source of host assertions."
+        ]
+      }
+    },
+    "action.gate": {
+      "kind": "action",
+      "description": "Combine verdicts for a selected implementation and return a process status.",
+      "maturity": "specified",
+      "behavior": "At least one required method must be present. Every required result, the model and readiness must pass, with no gaps, for strict success. A known failure dominates uncertainty. A planning run can succeed before evidence exists.",
+      "contract": {
+        "input": {
+          "model": {
+            "type": "string"
+          },
+          "readiness": {
+            "type": "string"
+          },
+          "mapping_gap": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "string"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "No empty set, unresolved result or mapping gap can produce strict success.",
+          "An observed failure dominates open work. Strict exit codes are 0 for pass, 1 for failure and 2 for unknown."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A failing method and an unknown method in either order must give failure. An empty set must give unknown.",
+            "scenarios": [
+              "scenario.gate"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.decisions",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "GDD decision contracts / Strict evidence gate"
+          }
+        }
+      ]
+    },
+    "scenario.gate": {
+      "kind": "scenario",
+      "description": "A failing method and an unknown method in either order must give failure. An empty set must give unknown.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A failing method and an unknown method in either order must give failure. An empty set must give unknown.",
+        "when": "Combine verdicts for a selected implementation and return a process status.",
+        "then": "No empty set, unresolved result or mapping gap can produce strict success."
+      }
+    },
+    "scenario.normal.gate": {
+      "kind": "scenario",
+      "description": "A ready model with one mapped passing method and no gaps.",
+      "scenario": {
+        "category": "normal",
+        "given": "A ready model with one mapped passing method and no gaps.",
+        "when": "Combine verdicts for a selected implementation and return a process status.",
+        "then": "The strict result is PASS and the exit code is zero."
+      }
+    },
+    "action.evidence": {
+      "kind": "action",
+      "description": "Decide whether an observed result applies to this implementation.",
+      "maturity": "specified",
+      "behavior": "Check the selected plan, model, implementation, code revision, provenance and coverage. Only applicable results can affect the decision. Unresolved identity blocks a positive result.",
+      "contract": {
+        "input": {
+          "recorded": {
+            "type": "string"
+          },
+          "current_model": {
+            "type": "boolean"
+          },
+          "current_plan": {
+            "type": "boolean"
+          },
+          "current_code": {
+            "type": "boolean"
+          },
+          "same_implementation": {
+            "type": "boolean"
+          },
+          "trusted": {
+            "type": "boolean"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "unambiguous": {
+            "type": "boolean"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "string"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "An inapplicable result is unknown. A pass requires an applicable positive result with unambiguous context."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Reusing a successful receipt after changing the implementation or immutable check plan must give unknown.",
+            "scenarios": [
+              "scenario.evidence"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.decisions",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "GDD decision contracts / Current evidence"
+          }
+        }
+      ]
+    },
+    "scenario.evidence": {
+      "kind": "scenario",
+      "description": "Reusing a successful receipt after changing the implementation or immutable check plan must give unknown.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Reusing a successful receipt after changing the implementation or immutable check plan must give unknown.",
+        "when": "Decide whether an observed result applies to this implementation.",
+        "then": "An inapplicable result is unknown. A pass requires an applicable positive result with unambiguous context."
+      }
+    },
+    "scenario.normal.evidence": {
+      "kind": "scenario",
+      "description": "A trusted passing result for the exact revision with full coverage.",
+      "scenario": {
+        "category": "normal",
+        "given": "A trusted passing result for the exact revision with full coverage.",
+        "when": "Decide whether an observed result applies to this implementation.",
+        "then": "The observation contributes PASS."
+      }
+    },
+    "action.authority": {
+      "kind": "action",
+      "description": "Resolve applicability, explicit rejection and approval for a known request.",
+      "maturity": "specified",
+      "behavior": "Deny host prohibitions, applicable scope violations and applicable rejections. An ambiguous identity cannot gain authority. In explicit mode there must be exactly one applicable approval.",
+      "contract": {
+        "input": {
+          "policy_current": {
+            "type": "boolean"
+          },
+          "denied": {
+            "type": "boolean"
+          },
+          "host_scope": {
+            "type": "boolean"
+          },
+          "gate_scope": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "rejected": {
+            "type": "boolean"
+          },
+          "explicit": {
+            "type": "boolean"
+          },
+          "approvals": {
+            "type": "integer"
+          },
+          "ambiguous": {
+            "type": "boolean"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "string"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A grant requires a current policy, allowed scope, eligible actor, complete request, unambiguous identity, no applicable rejection and the required approval."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "Host prohibitions take precedence.",
+            "scenarios": [
+              "scenario.authority"
+            ]
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "An applicable rejection must prevent a grant even with an approval and a standing mandate.",
+            "scenarios": [
+              "scenario.authority"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.decisions",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "GDD decision contracts / Authorization"
+          }
+        }
+      ]
+    },
+    "scenario.authority": {
+      "kind": "scenario",
+      "description": "An applicable rejection must prevent a grant even with an approval and a standing mandate.",
+      "scenario": {
+        "category": "boundary",
+        "given": "An applicable rejection must prevent a grant even with an approval and a standing mandate.",
+        "when": "Resolve applicability, explicit rejection and approval for a known request.",
+        "then": "A grant requires a current policy, allowed scope, eligible actor, complete request, unambiguous identity, no applicable rejection and the required approval."
+      }
+    },
+    "scenario.normal.authority": {
+      "kind": "scenario",
+      "description": "A current standing mandate with permitted scope and actor and no rejection.",
+      "scenario": {
+        "category": "normal",
+        "given": "A current standing mandate with permitted scope and actor and no rejection.",
+        "when": "Resolve applicability, explicit rejection and approval for a known request.",
+        "then": "The result is GRANTED."
+      }
+    },
+    "action.conflict": {
+      "kind": "action",
+      "description": "Classify a pair of write declarations.",
+      "maturity": "specified",
+      "behavior": "Distinct, unordered packages conflict when they overlap on a write resource or share a workspace. Serialization in either direction prevents this specific conflict.",
+      "contract": {
+        "input": {
+          "overlap": {
+            "type": "boolean"
+          },
+          "shared_workspace": {
+            "type": "boolean"
+          },
+          "same_package": {
+            "type": "boolean"
+          },
+          "ordered": {
+            "type": "boolean"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "boolean"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Report a conflict exactly for distinct unordered writers with overlapping resources or the same workspace."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Two unordered writers in one workspace conflict even if they declare different files.",
+            "scenarios": [
+              "scenario.conflict"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.decisions",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "GDD decision contracts / Parallel writes"
+          }
+        }
+      ]
+    },
+    "scenario.conflict": {
+      "kind": "scenario",
+      "description": "Two unordered writers in one workspace conflict even if they declare different files.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Two unordered writers in one workspace conflict even if they declare different files.",
+        "when": "Classify a pair of write declarations.",
+        "then": "Report a conflict exactly for distinct unordered writers with overlapping resources or the same workspace."
+      }
+    },
+    "scenario.normal.conflict": {
+      "kind": "scenario",
+      "description": "Two distinct writers with separate workspaces and disjoint resources.",
+      "scenario": {
+        "category": "normal",
+        "given": "Two distinct writers with separate workspaces and disjoint resources.",
+        "when": "Classify a pair of write declarations.",
+        "then": "There is no declared conflict."
+      }
+    },
+    "action.impact": {
+      "kind": "action",
+      "description": "Trace declared callers and the dependencies needed to read a change.",
+      "maturity": "specified",
+      "behavior": "Follow calls forward for context and in reverse for potential consumers. A cycle must terminate. Check the observed sets independently on small graphs.",
+      "contract": {
+        "input": {
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "For a graph of calls the forward context includes all reachable actions and the reverse impact includes all transitive callers."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A three-action chain with a back edge must preserve the transitive caller and terminate.",
+            "scenarios": [
+              "scenario.impact"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.decisions",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "GDD decision contracts / Dependency checks"
+          }
+        }
+      ]
+    },
+    "scenario.impact": {
+      "kind": "scenario",
+      "description": "A three-action chain with a back edge must preserve the transitive caller and terminate.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A three-action chain with a back edge must preserve the transitive caller and terminate.",
+        "when": "Trace declared callers and the dependencies needed to read a change.",
+        "then": "For a graph of calls the forward context includes all reachable actions and the reverse impact includes all transitive callers."
+      }
+    },
+    "scenario.normal.impact": {
+      "kind": "scenario",
+      "description": "One action calls a second action.",
+      "scenario": {
+        "category": "normal",
+        "given": "One action calls a second action.",
+        "when": "Trace declared callers and the dependencies needed to read a change.",
+        "then": "The second action is in forward context and the first is its potential consumer."
+      }
+    },
+    "rule.kernel": {
+      "kind": "rule",
+      "maturity": "specified",
+      "description": "Decision functions obey their contracts for all typed inputs.",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Decision functions obey their contracts for all typed inputs.",
+        "blocking": true,
+        "verification": [
+          "verus"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "verus": {
+            "kind": "proof",
+            "claims": {
+              "action.gate": [
+                0,
+                1
+              ],
+              "action.evidence": [
+                0
+              ],
+              "action.authority": [
+                0
+              ],
+              "action.conflict": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The host supplies truthful facts and complete lists.",
+              "The selected Verus installation and its standard library are trusted."
+            ],
+            "outside": [
+              "Input parsing, graph traversal, host authentication, native compilation and file access."
+            ]
+          }
+        }
+      }
+    },
+    "rule.routes": {
+      "kind": "rule",
+      "maturity": "specified",
+      "description": "Independent expectations must agree with the integrated Rust decisions and their callers.",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Independent expectations must agree with the integrated Rust decisions and their callers.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.gate": [
+                0,
+                1
+              ],
+              "action.evidence": [
+                0
+              ],
+              "action.authority": [
+                0
+              ],
+              "action.conflict": [
+                0
+              ],
+              "action.impact": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixed tests exercise the selected source revision on the local host."
+            ],
+            "outside": [
+              "Test cases do not prove all possible graphs or deployment environments."
+            ]
+          }
+        }
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.normal.gate",
+      "from": "scenario.normal.gate",
+      "to": "action.gate",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.owner.gate",
+      "from": "action.gate",
+      "to": "component.decisions",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.exercise.gate",
+      "from": "scenario.gate",
+      "to": "action.gate",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.normal.evidence",
+      "from": "scenario.normal.evidence",
+      "to": "action.evidence",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.owner.evidence",
+      "from": "action.evidence",
+      "to": "component.decisions",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.exercise.evidence",
+      "from": "scenario.evidence",
+      "to": "action.evidence",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.normal.authority",
+      "from": "scenario.normal.authority",
+      "to": "action.authority",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.owner.authority",
+      "from": "action.authority",
+      "to": "component.decisions",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.exercise.authority",
+      "from": "scenario.authority",
+      "to": "action.authority",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.normal.conflict",
+      "from": "scenario.normal.conflict",
+      "to": "action.conflict",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.owner.conflict",
+      "from": "action.conflict",
+      "to": "component.decisions",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.exercise.conflict",
+      "from": "scenario.conflict",
+      "to": "action.conflict",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.normal.impact",
+      "from": "scenario.normal.impact",
+      "to": "action.impact",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.owner.impact",
+      "from": "action.impact",
+      "to": "component.decisions",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.exercise.impact",
+      "from": "scenario.impact",
+      "to": "action.impact",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.assess",
+      "from": "action.gate",
+      "to": "action.evidence",
+      "relation": "calls"
+    },
+    {
+      "id": "edge.kernel.gate",
+      "from": "rule.kernel",
+      "to": "action.gate",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.kernel.gate",
+      "from": "scenario.normal.gate",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.kernel.gate",
+      "from": "scenario.gate",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.kernel.evidence",
+      "from": "rule.kernel",
+      "to": "action.evidence",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.kernel.evidence",
+      "from": "scenario.normal.evidence",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.kernel.evidence",
+      "from": "scenario.evidence",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.kernel.authority",
+      "from": "rule.kernel",
+      "to": "action.authority",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.kernel.authority",
+      "from": "scenario.normal.authority",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.kernel.authority",
+      "from": "scenario.authority",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.kernel.conflict",
+      "from": "rule.kernel",
+      "to": "action.conflict",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.kernel.conflict",
+      "from": "scenario.normal.conflict",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.kernel.conflict",
+      "from": "scenario.conflict",
+      "to": "rule.kernel",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.routes.gate",
+      "from": "rule.routes",
+      "to": "action.gate",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.routes.gate",
+      "from": "scenario.normal.gate",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.routes.gate",
+      "from": "scenario.gate",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.routes.evidence",
+      "from": "rule.routes",
+      "to": "action.evidence",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.routes.evidence",
+      "from": "scenario.normal.evidence",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.routes.evidence",
+      "from": "scenario.evidence",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.routes.authority",
+      "from": "rule.routes",
+      "to": "action.authority",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.routes.authority",
+      "from": "scenario.normal.authority",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.routes.authority",
+      "from": "scenario.authority",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.routes.conflict",
+      "from": "rule.routes",
+      "to": "action.conflict",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.routes.conflict",
+      "from": "scenario.normal.conflict",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.routes.conflict",
+      "from": "scenario.conflict",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.routes.impact",
+      "from": "rule.routes",
+      "to": "action.impact",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.normal.routes.impact",
+      "from": "scenario.normal.impact",
+      "to": "rule.routes",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.check.routes.impact",
+      "from": "scenario.impact",
+      "to": "rule.routes",
+      "relation": "verifies"
+    }
+  ],
+  "sources": {
+    "source.decisions": {
+      "role": "knowledge",
+      "title": "GDD decision contracts",
+      "uri": "wiki/decisions.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "c4c0fbe19e0ce756355a56e0d0ba25025e2dc4a097e5c46c228bfd1624349a41"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

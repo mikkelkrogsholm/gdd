@@ -1,4 +1,4 @@
 interface:
   display_name: "Graph-Driven Development"
-  short_description: "Plan and verify software changes through GDD graphs"
-  default_prompt: "Use $gdd to turn this brief or existing code into a graph and a verified development scope."
+  short_description: "Plan GDD changes and verify claims with PDD"
+  default_prompt: "Use $gdd to map the intended behavior, plan PDD checks and negative controls before coding, then report what the evidence establishes for the authorized revision and what remains open."

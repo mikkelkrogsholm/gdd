@@ -5,6 +5,12 @@ The routed GDD guidance, normative chapters, role guides, and schemas below
 are exact copies of the authoritative repository files. All are available
 when this skill folder is installed alone. Read only the relevant material.
 
+Two read-only examples include models and check plans. Inspect the
+[matching example](gdd/examples/pdd/model.gdd.json) or
+[GDD's own decisions](gdd/verification/README.md) with the Rust CLI.
+Running the checks requires the corresponding code and trusted host in
+the source checkout.
+
 The source index records per-file SHA-256 and byte sizes. It also records the
 source repository and Git base when known; the hashes identify actual copied
 working-tree bytes, including changes after that base. This is provenance and

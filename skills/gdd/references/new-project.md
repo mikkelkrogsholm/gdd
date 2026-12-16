@@ -60,6 +60,10 @@ postconditions, explicit effects/dependencies, risk/error coverage, normal and
 relevant negative/boundary scenarios, component public contracts, and necessary
 design sources. Explain why each boundary exists and what it excludes.
 
+Prepare the [PDD plan](gdd/docs/pdd.md) with the contracts. Choose the
+method, assumptions, independent control and follow-up checks for each
+material claim. A planning deliverable can still have unknown evidence.
+
 Deliver input/sources, questions, manifest, view, actual reports, and a scoped plan
 with write resources, dependencies, deliverables, and meaningful planned checks.
 An unready draft can be a successful planning deliverable when the open questions

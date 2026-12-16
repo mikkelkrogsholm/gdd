@@ -2,7 +2,7 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "ea7d752",
+    "git_base_revision": "400b816a467cec31afca494491a301d7068f76e8",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
@@ -15,8 +15,8 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "26494eb2e1a3c04212d061bfd1184a98393d57f55b028fac926ab5ad68821a32",
-      "bytes": 3585
+      "sha256": "c9d06f0cf160c5b04a4590668a1a388272146a76609ab1cb502042db5da7473c",
+      "bytes": 4245
     },
     {
       "path": "references/gdd/GRAPHIFY.md",
@@ -27,20 +27,20 @@
     {
       "path": "references/gdd/HOST.md",
       "source": "HOST.md",
-      "sha256": "0a630be8249837c659c4f9f01b028f24677c7a2b623ee1ccdab15b4f57d89ae2",
-      "bytes": 13214
+      "sha256": "2970e0733d2b44654a22454343b69a270f4129e35235e8157ab3e4fed8f83c83",
+      "bytes": 13741
     },
     {
       "path": "references/gdd/SPEC.md",
       "source": "SPEC.md",
-      "sha256": "52af968b7f0b07dec3db143dd00051293f912cb6383826ae99361d79a1428e1d",
-      "bytes": 13959
+      "sha256": "a60cc97edbb44176b8a06b7f4b43921c092e30e2445bc5d1bb850171618d90a8",
+      "bytes": 14327
     },
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "2a14365f1c57d5c66de1215cf5de30f871dd1574127549b84a676783b780dff6",
-      "bytes": 18236
+      "sha256": "8835878e6cb00866e86137f0c6a090c86b36a830735fdfa7b5da5d5bc005a793",
+      "bytes": 18815
     },
     {
       "path": "references/gdd/VIEWER.md",
@@ -51,20 +51,20 @@
     {
       "path": "references/gdd/WORKFLOW.md",
       "source": "WORKFLOW.md",
-      "sha256": "ebc515277d381878a85e55f52ba5cd0da1e04a0d9cea2d6308e7094385a90f5b",
-      "bytes": 10540
+      "sha256": "6bb4dcde7943db0bdb6ca474859b202c025503774307f6644b2d76c0fa3ed845",
+      "bytes": 10903
     },
     {
       "path": "references/gdd/agents/gdd-lead.md",
       "source": "agents/gdd-lead.md",
-      "sha256": "4684a13ddac9582d41c850856da84fe65a97302a2ffd2643f99c58095f46e10a",
-      "bytes": 3253
+      "sha256": "865f248256cdf72b1702fc8a8505de73e6d8584d5cfd9ed2fe8b345cbb48543d",
+      "bytes": 3580
     },
     {
       "path": "references/gdd/agents/gdd-worker.md",
       "source": "agents/gdd-worker.md",
-      "sha256": "f4fad3fb475f9c30b61e26d550ba9be8628398ab5e47e30b16578b7475f56aad",
-      "bytes": 2368
+      "sha256": "aaa7d7286967e1c40ed6f29bd5d2e65ffceb22ad7aa5144e146df7c44a9f1cf9",
+      "bytes": 2669
     },
     {
       "path": "references/gdd/docs/PERSPECTIVES.md",
@@ -103,10 +103,28 @@
       "bytes": 5185
     },
     {
+      "path": "references/gdd/docs/pdd.md",
+      "source": "docs/pdd.md",
+      "sha256": "5a99ff446095ad4d80fb345fd42a5488fa4b6de10ba92e23a25adb012e488b68",
+      "bytes": 11840
+    },
+    {
       "path": "references/gdd/docs/work-overview.md",
       "source": "docs/work-overview.md",
       "sha256": "1af03e5e2a5bf7ae4076033bf0a5c12ac7e30f78a3040d61b383e75d7fd32e42",
       "bytes": 2680
+    },
+    {
+      "path": "references/gdd/examples/pdd/model.gdd.json",
+      "source": "examples/pdd/model.gdd.json",
+      "sha256": "a14ca8121c343e83d51e1d21607a9b6685d0b4d1a8809bc54ae49a4e3c050f38",
+      "bytes": 5281
+    },
+    {
+      "path": "references/gdd/examples/pdd/records.json",
+      "source": "examples/pdd/records.json",
+      "sha256": "0c25021aa75b92247dbc37f1a6fabf7e91be46abaf0c91a5100c5e5bc7f9ce88",
+      "bytes": 683
     },
     {
       "path": "references/gdd/extensions/product-0.1.json",
@@ -123,8 +141,8 @@
     {
       "path": "references/gdd/schemas/README.md",
       "source": "schemas/README.md",
-      "sha256": "27e5685f40f808a49784c84da3c3ddd84df4416073bf487653eaba5d224f91e5",
-      "bytes": 5346
+      "sha256": "3b6b6e2ee4666ff0a8e604c5c4de841695a6dcd7cf7e3e82b66cc8501b54bf03",
+      "bytes": 5609
     },
     {
       "path": "references/gdd/schemas/boundaries.schema.json",
@@ -205,6 +223,12 @@
       "bytes": 7462
     },
     {
+      "path": "references/gdd/schemas/pdd.schema.json",
+      "source": "schemas/pdd.schema.json",
+      "sha256": "86422857359e88949266553a83935baae05bc993f025cb180fa571c29b6a368e",
+      "bytes": 3141
+    },
+    {
       "path": "references/gdd/schemas/perspectives.schema.json",
       "source": "schemas/perspectives.schema.json",
       "sha256": "7f3f8909a9698dd95ff35b3d6787f145bf3e9432579edbd5f5ece54e4a02921d",
@@ -261,8 +285,8 @@
     {
       "path": "references/gdd/standard/AGENT-PROTOCOL.md",
       "source": "standard/AGENT-PROTOCOL.md",
-      "sha256": "799b40a0eb206315a479452f88e67ab650ec639522bcaa7222866757cb7a50ea",
-      "bytes": 7833
+      "sha256": "1cff75d698a67cb914aa8f310b05ef974315b5acb2f18011d71f8a2b9afc2ee1",
+      "bytes": 8855
     },
     {
       "path": "references/gdd/standard/DECISIONS.md",
@@ -299,6 +323,36 @@
       "source": "standard/VALIDATION.md",
       "sha256": "2cf048c00e0a2efc1f329a80c9aab82348aabcc90bca3fcb06cf2c9609622fb3",
       "bytes": 12339
+    },
+    {
+      "path": "references/gdd/verification/README.md",
+      "source": "verification/README.md",
+      "sha256": "a3bfcfbbbb8ac681155ea287c083d6bf53f1aa23b5793c7c4074dfb1f92a2a71",
+      "bytes": 7334
+    },
+    {
+      "path": "references/gdd/verification/gdd-graph.md",
+      "source": "verification/gdd-graph.md",
+      "sha256": "5a2685a82e7de81b1b15aec56b75e1cc5605f09677f08186e59ef91d69af60f3",
+      "bytes": 12819
+    },
+    {
+      "path": "references/gdd/verification/gdd.json",
+      "source": "verification/gdd.json",
+      "sha256": "7bef079a360e1b2d41531a54fe63271aec35f619a85d4ae88ceab87452c52f48",
+      "bytes": 27893
+    },
+    {
+      "path": "references/gdd/verification/records.json",
+      "source": "verification/records.json",
+      "sha256": "d52b9b16cea2de77f8f0e2f54b60dcac49a12917dc19b437464a4d1cddcaacb5",
+      "bytes": 1724
+    },
+    {
+      "path": "references/gdd/verification/wiki/decisions.md",
+      "source": "verification/wiki/decisions.md",
+      "sha256": "c4c0fbe19e0ce756355a56e0d0ba25025e2dc4a097e5c46c228bfd1624349a41",
+      "bytes": 2773
     }
   ],
   "repository_only_links": [
@@ -585,6 +639,30 @@
       "role": "optional-repository-reference"
     },
     {
+      "from": "docs/pdd.md",
+      "href": "../examples/pdd/pairs.py",
+      "source_target": "examples/pdd/pairs.py",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "docs/pdd.md",
+      "href": "../examples/pdd/current.rs",
+      "source_target": "examples/pdd/current.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "docs/pdd.md",
+      "href": "../examples/pdd/negative.rs",
+      "source_target": "examples/pdd/negative.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "docs/pdd.md",
+      "href": "../examples/pdd/policy.json",
+      "source_target": "examples/pdd/policy.json",
+      "role": "optional-repository-reference"
+    },
+    {
       "from": "docs/work-overview.md",
       "href": "../examples/agent-native/README.md",
       "source_target": "examples/agent-native/README.md",
@@ -642,6 +720,84 @@
       "from": "standard/VALIDATION.md",
       "href": "../conformance/design.cases.json",
       "source_target": "conformance/design.cases.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../evidence/gdd-self/README.md",
+      "source_target": "evidence/gdd-self/README.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/decision.rs",
+      "source_target": "src/decision.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/report.rs",
+      "source_target": "src/report.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/pdd.rs",
+      "source_target": "src/model/pdd.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/implementation.rs",
+      "source_target": "src/model/implementation.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/authorization.rs",
+      "source_target": "src/model/authorization.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/planning.rs",
+      "source_target": "src/model/planning.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/context.rs",
+      "source_target": "src/model/context.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../src/model/impact.rs",
+      "source_target": "src/model/impact.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "policy.json",
+      "source_target": "verification/policy.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "main.rs",
+      "source_target": "verification/main.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "../tests/rust_decisions.rs",
+      "source_target": "tests/rust_decisions.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
+      "href": "request.json",
+      "source_target": "verification/request.json",
       "role": "optional-repository-reference"
     }
   ]

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/tool/pdd/0.1/pdd.schema.json",
+  "title": "GDD scoped PDD projection 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "spec_revision", "scope", "model", "readiness", "implementation", "evidence_gate", "actions", "obligations", "gaps", "other_checks"],
+  "properties": {
+    "format": { "const": "gdd-pdd/0.1" },
+    "spec_revision": { "$ref": "#/$defs/revision" },
+    "scope": { "$ref": "#/$defs/strings", "minItems": 1 },
+    "model": { "$ref": "#/$defs/verdict" },
+    "readiness": { "$ref": "#/$defs/verdict" },
+    "implementation": { "$ref": "#/$defs/verdict" },
+    "evidence_gate": { "$ref": "#/$defs/verdict" },
+    "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+    "obligations": { "type": "array", "items": { "$ref": "#/$defs/obligation" } },
+    "gaps": { "$ref": "#/$defs/strings" },
+    "other_checks": { "type": "array", "items": { "$ref": "#/$defs/check" } }
+  },
+  "$defs": {
+    "check": { "$ref": "https://gdd.example/schemas/0.2/report.schema.json#/properties/checks/items" },
+    "verdict": { "enum": ["PASS", "UNKNOWN", "FAIL"] },
+    "revision": { "type": ["string","null"], "pattern": "^sha256:[a-f0-9]{64}$" },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "indices": { "type": "array", "uniqueItems": true, "items": { "type": "integer", "minimum": 0 } },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "contract", "unmapped"],
+      "properties": {
+        "id": { "type": "string" },
+        "target": { "type": "boolean" },
+        "contract": { "type": ["object","null"] },
+        "unmapped": { "$ref": "#/$defs/indices" }
+      }
+    },
+    "intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "claims", "assumptions", "outside"],
+      "properties": {
+        "kind": { "enum": ["proof", "test", "analysis", "review"] },
+        "claims": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/indices", "minItems": 1 }
+        },
+        "assumptions": { "$ref": "#/$defs/strings" },
+        "outside": { "$ref": "#/$defs/strings" }
+      }
+    },
+    "obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "statement", "rule_scope", "targets", "scenarios", "method", "intent", "plan_id", "check_revision", "plan", "assessment"],
+      "properties": {
+        "rule": { "type": "string" },
+        "statement": { "type": "string" },
+        "rule_scope": { "enum": ["global", "targeted"] },
+        "targets": { "$ref": "#/$defs/strings" },
+        "scenarios": { "$ref": "#/$defs/strings" },
+        "method": { "type": "string" },
+        "intent": { "anyOf": [{ "$ref": "#/$defs/intent" }, { "type": "null" }] },
+        "plan_id": { "type": ["string","null"] },
+        "check_revision": { "$ref": "#/$defs/revision" },
+        "plan": { "type": ["object","null"] },
+        "assessment": { "$ref": "#/$defs/check" }
+      }
+    }
+  }
+}

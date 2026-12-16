@@ -5,6 +5,12 @@ The routed GDD guidance, normative chapters, role guides, and schemas below
 are exact copies of the authoritative repository files. All are available
 when this skill folder is installed alone. Read only the relevant material.
 
+Two read-only examples include models and check plans. Inspect the
+[matching example](gdd/examples/pdd/model.gdd.json) or
+[GDD's own decisions](gdd/verification/README.md) with the Rust CLI.
+Running the checks requires the corresponding code and trusted host in
+the source checkout.
+
 The source index records per-file SHA-256 and byte sizes. It also records the
 source repository and Git base when known; the hashes identify actual copied
 working-tree bytes, including changes after that base. This is provenance and
@@ -28,7 +34,10 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/issues.md` | [docs/issues.md](gdd/docs/issues.md) |
 | `docs/knowledge.md` | [docs/knowledge.md](gdd/docs/knowledge.md) |
 | `docs/model-diff.md` | [docs/model-diff.md](gdd/docs/model-diff.md) |
+| `docs/pdd.md` | [docs/pdd.md](gdd/docs/pdd.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
+| `examples/pdd/model.gdd.json` | [examples/pdd/model.gdd.json](gdd/examples/pdd/model.gdd.json) |
+| `examples/pdd/records.json` | [examples/pdd/records.json](gdd/examples/pdd/records.json) |
 | `extensions/product-0.1.json` | [extensions/product-0.1.json](gdd/extensions/product-0.1.json) |
 | `extensions/product-0.1.json` | [gdd_validator/extensions/product-0.1.json](gdd/gdd_validator/extensions/product-0.1.json) |
 | `schemas/README.md` | [schemas/README.md](gdd/schemas/README.md) |
@@ -45,6 +54,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/model-diff.schema.json` | [schemas/model-diff.schema.json](gdd/schemas/model-diff.schema.json) |
 | `schemas/native-view-state.schema.json` | [schemas/native-view-state.schema.json](gdd/schemas/native-view-state.schema.json) |
 | `schemas/observations.schema.json` | [schemas/observations.schema.json](gdd/schemas/observations.schema.json) |
+| `schemas/pdd.schema.json` | [schemas/pdd.schema.json](gdd/schemas/pdd.schema.json) |
 | `schemas/perspectives.schema.json` | [schemas/perspectives.schema.json](gdd/schemas/perspectives.schema.json) |
 | `schemas/records.schema.json` | [schemas/records.schema.json](gdd/schemas/records.schema.json) |
 | `schemas/report.schema.json` | [schemas/report.schema.json](gdd/schemas/report.schema.json) |
@@ -61,6 +71,11 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `standard/INTEGRATIONS.md` | [standard/INTEGRATIONS.md](gdd/standard/INTEGRATIONS.md) |
 | `standard/MIGRATION.md` | [standard/MIGRATION.md](gdd/standard/MIGRATION.md) |
 | `standard/VALIDATION.md` | [standard/VALIDATION.md](gdd/standard/VALIDATION.md) |
+| `verification/README.md` | [verification/README.md](gdd/verification/README.md) |
+| `verification/gdd-graph.md` | [verification/gdd-graph.md](gdd/verification/gdd-graph.md) |
+| `verification/gdd.json` | [verification/gdd.json](gdd/verification/gdd.json) |
+| `verification/records.json` | [verification/records.json](gdd/verification/records.json) |
+| `verification/wiki/decisions.md` | [verification/wiki/decisions.md](gdd/verification/wiki/decisions.md) |
 
 ## Optional repository references
 
@@ -89,6 +104,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `docs/rust-migration.md`
 - `docs/tutorial.md`
 - `evidence/README.md`
+- `evidence/gdd-self/README.md`
 - `evidence/graphify-review.md`
 - `evidence/review-loops/README.md`
 - `evidence/viewer-cytoscape-0.3.0/README.md`
@@ -104,11 +120,27 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `examples/knowledge/model.gdd.json`
 - `examples/knowledge/wiki/requests.md`
 - `examples/knowledge/wiki/rounding.md`
+- `examples/pdd/current.rs`
+- `examples/pdd/negative.rs`
+- `examples/pdd/pairs.py`
+- `examples/pdd/policy.json`
 - `examples/product/greenfield.gdd.json`
 - `examples/product/greenfield.gddview`
 - `examples/product/partial.gdd.json`
 - `examples/product/refactoring.gdd.json`
 - `research/2026-10-13-existing-work.md`
+- `src/decision.rs`
+- `src/model/authorization.rs`
+- `src/model/context.rs`
+- `src/model/impact.rs`
+- `src/model/implementation.rs`
+- `src/model/pdd.rs`
+- `src/model/planning.rs`
+- `src/report.rs`
+- `tests/rust_decisions.rs`
+- `verification/main.rs`
+- `verification/policy.json`
+- `verification/request.json`
 
 ## Integrity and maintenance
 

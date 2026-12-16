@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development to turn a software brief or existing-code observations into a GDD graph, refine a bounded implementation scope, and drive a verified change with an existing coding agent. Use for GDD models, Graphify-to-GDD continuation, and graph-guided planning or implementation.
+description: Use Graph-Driven Development (GDD) and Proof-Driven Development (PDD) to turn a software brief, existing code or Graphify observations into a graph of intended behavior. Use for GDD modeling, graph-guided implementation, planning proof obligations and checking evidence against a specific revision in any language. Verus is optional for Rust.
 ---
 
 # Graph-Driven Development
@@ -48,6 +48,45 @@ This adds no implementation or acceptance evidence.
 Use the [work overview](references/gdd/docs/work-overview.md) to choose a package and explain blockers. For a refactoring, [compare current observations to the intended graph](references/gdd/docs/alignment.md). Connect [tracker issues](references/gdd/docs/issues.md) to stable package IDs across attempts and plans. Report applicable checks separately from tracker state.
 
 Use the [shared project wiki](references/gdd/docs/knowledge.md) throughout the project. For a new brief, capture stakeholder goals and open decisions there. For legacy work, link observations and requested behavior separately. Search before asking a repeated question, read the knowledge captured in each work package, and return adopted decisions to the wiki, graph and applicable scenarios.
+
+## Use Proof-Driven Development throughout
+
+For each action, ask what must remain true and which defect would expose a
+wrong answer. Follow the [PDD guide](references/gdd/docs/pdd.md) in the
+project's own language and toolchain. Verus is optional for Rust.
+
+1. **Before editing code**, preserve the contract and its sources. Link
+   blocking rules to the action and specify required methods in
+   `rule.verification`. For explicit coverage, map each method in the rule's
+   `annotations["gdd.pdd"]` to action IDs and zero-based indices into
+   `contract.postconditions`. Record its kind (`proof`, `test`, `analysis` or
+   `review`), assumptions and exclusions.
+2. **Challenge the plan.** Name an actual defect the check must reject.
+   Preserve the expected results independently of the proposed change.
+   Review missing paths, weakened promises and stronger assumptions. A proof
+   of a changed contract may have lost the property the user asked for.
+3. **After integration**, have the trusted host run the checks and isolated
+   negative controls on the selected inputs. [Assess current evidence](references/change.md)
+   against the exact model, check plan and code. List open claims separately.
+
+Check for `gdd pdd --help`. With the current Rust CLI, try these read-only
+plans from the skill directory.
+
+```sh
+gdd pdd references/gdd/examples/pdd/model.gdd.json --scope action.match --format text
+gdd pdd references/gdd/verification/gdd.json --scope action.evidence --format text
+```
+
+The [matching example](references/gdd/examples/pdd/model.gdd.json) and
+[GDD's own decision graph](references/gdd/verification/README.md) include
+plans only. Expect `UNKNOWN` for missing evidence. The full GDD checkout
+contains the host and tests for checking seven production functions with
+Verus and testing graph traversal on all 512 three-action call graphs.
+
+If the installed CLI lacks `pdd`, use `cargo run --locked -p gdd --bin gdd -- pdd`
+from the current GDD source checkout with absolute model paths. Without
+either version, plan from the contracts and check records and report the
+unexecuted assessment.
 
 ## Keep the decisions separate
 
