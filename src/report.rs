@@ -8,17 +8,8 @@ use crate::bundle::{self, Location, Outcome};
 use crate::valid_id;
 use crate::validation::{Activity, Profile};
 
-/// Verdicts in increasing order of precedence for aggregation.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Deserialize, Serialize)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum CheckResult {
-    Pass,
-    Granted,
-    Unknown,
-    Unresolved,
-    Fail,
-    Denied,
-}
+use crate::decision;
+pub use crate::decision::CheckResult;
 
 impl std::fmt::Display for CheckResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -234,7 +225,7 @@ impl Report {
             .iter()
             .filter(|check| check.dimension == dimension)
             .map(|check| check.result)
-            .max()
+            .reduce(decision::stronger)
             .unwrap_or(if dimension == "authorization" {
                 CheckResult::Unresolved
             } else {
@@ -248,11 +239,11 @@ impl Report {
 }
 
 pub(crate) fn checks_exit_code<'a>(checks: impl Iterator<Item = &'a Check>) -> u8 {
-    match checks.map(|check| check.result).max() {
-        Some(CheckResult::Pass | CheckResult::Granted) => 0,
-        Some(CheckResult::Fail | CheckResult::Denied) => 1,
-        Some(CheckResult::Unknown | CheckResult::Unresolved) | None => 2,
-    }
+    let result = checks
+        .map(|check| check.result)
+        .reduce(decision::stronger)
+        .unwrap_or(CheckResult::Unknown);
+    decision::exit_code(result)
 }
 
 pub(crate) fn quoted(value: &str) -> String {

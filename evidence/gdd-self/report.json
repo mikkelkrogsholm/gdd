@@ -1,0 +1,606 @@
+{
+  "format": "gdd-pdd/0.1",
+  "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+  "scope": [
+    "action.authority",
+    "action.conflict",
+    "action.evidence",
+    "action.gate",
+    "action.impact"
+  ],
+  "model": "PASS",
+  "readiness": "PASS",
+  "implementation": "PASS",
+  "evidence_gate": "PASS",
+  "actions": [
+    {
+      "id": "action.authority",
+      "target": true,
+      "contract": {
+        "context": {},
+        "dependencies_complete": true,
+        "effects_complete": true,
+        "error_cases": {},
+        "errors": {},
+        "external_effects": [],
+        "input": {
+          "ambiguous": {
+            "type": "boolean"
+          },
+          "approvals": {
+            "type": "integer"
+          },
+          "denied": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "explicit": {
+            "type": "boolean"
+          },
+          "gate_scope": {
+            "type": "boolean"
+          },
+          "host_scope": {
+            "type": "boolean"
+          },
+          "policy_current": {
+            "type": "boolean"
+          },
+          "rejected": {
+            "type": "boolean"
+          }
+        },
+        "output": {
+          "type": "string"
+        },
+        "postconditions": [
+          "A grant requires a current policy, allowed scope, eligible actor, complete request, unambiguous identity, no applicable rejection and the required approval."
+        ],
+        "preconditions": [],
+        "risks": {
+          "atomicity": {
+            "rationale": "The decision performs no writes.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "authorization": {
+            "rationale": "Host prohibitions take precedence.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.authority"
+            ]
+          },
+          "boundaries": {
+            "rationale": "An applicable rejection must prevent a grant even with an approval and a standing mandate.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.authority"
+            ]
+          },
+          "concurrency": {
+            "rationale": "The function operates on an immutable capture.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "idempotency": {
+            "rationale": "The same captured inputs yield the same decision.",
+            "relevant": false,
+            "scenarios": []
+          }
+        }
+      },
+      "unmapped": []
+    },
+    {
+      "id": "action.conflict",
+      "target": true,
+      "contract": {
+        "context": {},
+        "dependencies_complete": true,
+        "effects_complete": true,
+        "error_cases": {},
+        "errors": {},
+        "external_effects": [],
+        "input": {
+          "ordered": {
+            "type": "boolean"
+          },
+          "overlap": {
+            "type": "boolean"
+          },
+          "same_package": {
+            "type": "boolean"
+          },
+          "shared_workspace": {
+            "type": "boolean"
+          }
+        },
+        "output": {
+          "type": "boolean"
+        },
+        "postconditions": [
+          "Report a conflict exactly for distinct unordered writers with overlapping resources or the same workspace."
+        ],
+        "preconditions": [],
+        "risks": {
+          "atomicity": {
+            "rationale": "The decision performs no writes.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "authorization": {
+            "rationale": "The selector reads facts without changing authority.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "boundaries": {
+            "rationale": "Two unordered writers in one workspace conflict even if they declare different files.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.conflict"
+            ]
+          },
+          "concurrency": {
+            "rationale": "The function operates on an immutable capture.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "idempotency": {
+            "rationale": "The same captured inputs yield the same decision.",
+            "relevant": false,
+            "scenarios": []
+          }
+        }
+      },
+      "unmapped": []
+    },
+    {
+      "id": "action.evidence",
+      "target": true,
+      "contract": {
+        "context": {},
+        "dependencies_complete": true,
+        "effects_complete": true,
+        "error_cases": {},
+        "errors": {},
+        "external_effects": [],
+        "input": {
+          "covered": {
+            "type": "boolean"
+          },
+          "current_code": {
+            "type": "boolean"
+          },
+          "current_model": {
+            "type": "boolean"
+          },
+          "current_plan": {
+            "type": "boolean"
+          },
+          "recorded": {
+            "type": "string"
+          },
+          "same_implementation": {
+            "type": "boolean"
+          },
+          "trusted": {
+            "type": "boolean"
+          },
+          "unambiguous": {
+            "type": "boolean"
+          }
+        },
+        "output": {
+          "type": "string"
+        },
+        "postconditions": [
+          "An inapplicable result is unknown. A pass requires an applicable positive result with unambiguous context."
+        ],
+        "preconditions": [],
+        "risks": {
+          "atomicity": {
+            "rationale": "The decision performs no writes.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "authorization": {
+            "rationale": "The selector reads facts without changing authority.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "boundaries": {
+            "rationale": "Reusing a successful receipt after changing the implementation or immutable check plan must give unknown.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.evidence"
+            ]
+          },
+          "concurrency": {
+            "rationale": "The function operates on an immutable capture.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "idempotency": {
+            "rationale": "The same captured inputs yield the same decision.",
+            "relevant": false,
+            "scenarios": []
+          }
+        }
+      },
+      "unmapped": []
+    },
+    {
+      "id": "action.gate",
+      "target": true,
+      "contract": {
+        "context": {},
+        "dependencies_complete": true,
+        "effects_complete": true,
+        "error_cases": {},
+        "errors": {},
+        "external_effects": [],
+        "input": {
+          "mapping_gap": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "readiness": {
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "output": {
+          "type": "string"
+        },
+        "postconditions": [
+          "No empty set, unresolved result or mapping gap can produce strict success.",
+          "An observed failure dominates open work. Strict exit codes are 0 for pass, 1 for failure and 2 for unknown."
+        ],
+        "preconditions": [],
+        "risks": {
+          "atomicity": {
+            "rationale": "The decision performs no writes.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "authorization": {
+            "rationale": "The selector reads facts without changing authority.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "boundaries": {
+            "rationale": "A failing method and an unknown method in either order must give failure. An empty set must give unknown.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.gate"
+            ]
+          },
+          "concurrency": {
+            "rationale": "The function operates on an immutable capture.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "idempotency": {
+            "rationale": "The same captured inputs yield the same decision.",
+            "relevant": false,
+            "scenarios": []
+          }
+        }
+      },
+      "unmapped": []
+    },
+    {
+      "id": "action.impact",
+      "target": true,
+      "contract": {
+        "context": {},
+        "dependencies_complete": true,
+        "effects_complete": true,
+        "error_cases": {},
+        "errors": {},
+        "external_effects": [],
+        "input": {
+          "calls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "output": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "postconditions": [
+          "For a graph of calls the forward context includes all reachable actions and the reverse impact includes all transitive callers."
+        ],
+        "preconditions": [],
+        "risks": {
+          "atomicity": {
+            "rationale": "The decision performs no writes.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "authorization": {
+            "rationale": "The selector reads facts without changing authority.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "boundaries": {
+            "rationale": "A three-action chain with a back edge must preserve the transitive caller and terminate.",
+            "relevant": true,
+            "scenarios": [
+              "scenario.impact"
+            ]
+          },
+          "concurrency": {
+            "rationale": "The function operates on an immutable capture.",
+            "relevant": false,
+            "scenarios": []
+          },
+          "idempotency": {
+            "rationale": "The same captured inputs yield the same decision.",
+            "relevant": false,
+            "scenarios": []
+          }
+        }
+      },
+      "unmapped": []
+    }
+  ],
+  "obligations": [
+    {
+      "rule": "rule.kernel",
+      "statement": "Decision functions obey their contracts for all typed inputs.",
+      "rule_scope": "targeted",
+      "targets": [
+        "action.gate",
+        "action.evidence",
+        "action.authority",
+        "action.conflict"
+      ],
+      "scenarios": [
+        "scenario.authority",
+        "scenario.conflict",
+        "scenario.evidence",
+        "scenario.gate",
+        "scenario.normal.authority",
+        "scenario.normal.conflict",
+        "scenario.normal.evidence",
+        "scenario.normal.gate"
+      ],
+      "method": "verus",
+      "intent": {
+        "kind": "proof",
+        "claims": {
+          "action.authority": [
+            0
+          ],
+          "action.conflict": [
+            0
+          ],
+          "action.evidence": [
+            0
+          ],
+          "action.gate": [
+            0,
+            1
+          ]
+        },
+        "assumptions": [
+          "The host supplies truthful facts and complete lists.",
+          "The selected Verus installation and its standard library are trusted."
+        ],
+        "outside": [
+          "Input parsing, graph traversal, host authentication, native compilation and file access."
+        ]
+      },
+      "plan_id": "check.kernel",
+      "check_revision": "sha256:350321c2fa5edcebada34fb6bcb196bd6a2c738efaa804593c1d4e0b4f01583f",
+      "plan": {
+        "description": "Decision functions obey their contracts for all typed inputs.",
+        "kind": "check",
+        "method": "verus",
+        "negative_controls": [
+          "empty-passes",
+          "stale-passes",
+          "rejection-ignored",
+          "workspace-ignored"
+        ],
+        "required_environment": [
+          "verus",
+          "contract"
+        ],
+        "scope": [
+          "rule.kernel",
+          "scenario.gate",
+          "scenario.evidence",
+          "scenario.authority",
+          "scenario.conflict",
+          "scenario.normal.gate",
+          "scenario.normal.evidence",
+          "scenario.normal.authority",
+          "scenario.normal.conflict"
+        ],
+        "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c"
+      },
+      "assessment": {
+        "check_id": "implementation.required.0",
+        "dimension": "implementation",
+        "result": "PASS",
+        "scope": [
+          "rule.kernel"
+        ],
+        "reason": "Applicability of recorded rule.kernel/verus; application check not executed by validator.",
+        "diagnostics": [],
+        "implementation": "implementation.gdd",
+        "code_revision": "sha256:19a3592009c08d65d716cef7559cf4c6ea6453c27a94b541f51756583a2cdc3a",
+        "evidence_refs": [
+          "evidence.kernel"
+        ]
+      }
+    },
+    {
+      "rule": "rule.routes",
+      "statement": "Independent expectations must agree with the integrated Rust decisions and their callers.",
+      "rule_scope": "targeted",
+      "targets": [
+        "action.gate",
+        "action.evidence",
+        "action.authority",
+        "action.conflict",
+        "action.impact"
+      ],
+      "scenarios": [
+        "scenario.authority",
+        "scenario.conflict",
+        "scenario.evidence",
+        "scenario.gate",
+        "scenario.impact",
+        "scenario.normal.authority",
+        "scenario.normal.conflict",
+        "scenario.normal.evidence",
+        "scenario.normal.gate",
+        "scenario.normal.impact"
+      ],
+      "method": "rust-tests",
+      "intent": {
+        "kind": "test",
+        "claims": {
+          "action.authority": [
+            0
+          ],
+          "action.conflict": [
+            0
+          ],
+          "action.evidence": [
+            0
+          ],
+          "action.gate": [
+            0,
+            1
+          ],
+          "action.impact": [
+            0
+          ]
+        },
+        "assumptions": [
+          "The fixed tests exercise the selected source revision on the local host."
+        ],
+        "outside": [
+          "Test cases do not prove all possible graphs or deployment environments."
+        ]
+      },
+      "plan_id": "check.routes",
+      "check_revision": "sha256:aadb21947d0e8db4612c6bc9c85fbd27da324942e6990de93513c748ea8737e4",
+      "plan": {
+        "description": "Independent expectations must agree with the integrated Rust decisions and their callers.",
+        "kind": "check",
+        "method": "rust-tests",
+        "negative_controls": [
+          "unmapped",
+          "stale",
+          "denied",
+          "overlap",
+          "cycle"
+        ],
+        "required_environment": [
+          "rustc",
+          "tests"
+        ],
+        "scope": [
+          "rule.routes",
+          "scenario.gate",
+          "scenario.evidence",
+          "scenario.authority",
+          "scenario.conflict",
+          "scenario.impact",
+          "scenario.normal.gate",
+          "scenario.normal.evidence",
+          "scenario.normal.authority",
+          "scenario.normal.conflict",
+          "scenario.normal.impact"
+        ],
+        "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c"
+      },
+      "assessment": {
+        "check_id": "implementation.required.1",
+        "dimension": "implementation",
+        "result": "PASS",
+        "scope": [
+          "rule.routes"
+        ],
+        "reason": "Applicability of recorded rule.routes/rust-tests; application check not executed by validator.",
+        "diagnostics": [],
+        "implementation": "implementation.gdd",
+        "code_revision": "sha256:19a3592009c08d65d716cef7559cf4c6ea6453c27a94b541f51756583a2cdc3a",
+        "evidence_refs": [
+          "evidence.routes"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "other_checks": [
+    {
+      "check_id": "representation.schema",
+      "dimension": "model",
+      "result": "PASS",
+      "scope": [],
+      "reason": "Local JSON Schema validation.",
+      "diagnostics": []
+    },
+    {
+      "check_id": "representation.schema",
+      "dimension": "model",
+      "result": "PASS",
+      "scope": [],
+      "reason": "Local JSON Schema validation.",
+      "diagnostics": []
+    },
+    {
+      "check_id": "model.semantics",
+      "dimension": "model",
+      "result": "PASS",
+      "scope": [],
+      "reason": "Core references, endpoints, identity, refinement, machines, types, boundaries and declared extension data checked.",
+      "diagnostics": []
+    },
+    {
+      "check_id": "records.integrity",
+      "dimension": "model",
+      "result": "PASS",
+      "scope": [],
+      "reason": "Record identities, references, supersession and current snapshot scopes checked.",
+      "diagnostics": []
+    },
+    {
+      "check_id": "readiness.structural",
+      "dimension": "readiness",
+      "result": "PASS",
+      "scope": [
+        "action.authority",
+        "action.conflict",
+        "action.evidence",
+        "action.gate",
+        "action.impact"
+      ],
+      "reason": "Selected targets and required boundary contracts are structurally specified; no behavioral proof claimed.",
+      "diagnostics": []
+    }
+  ]
+}

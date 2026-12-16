@@ -313,10 +313,12 @@ fn ownership_conflicts<'a>(
             if overlap.is_empty() && !same_workspace {
                 continue;
             }
-            if left.id == right.id
-                || reachable(ordered, left.id, right.id)
-                || reachable(ordered, right.id, left.id)
-            {
+            if !crate::decision::conflict(
+                !overlap.is_empty(),
+                same_workspace,
+                left.id == right.id,
+                reachable(ordered, left.id, right.id) || reachable(ordered, right.id, left.id),
+            ) {
                 continue;
             }
             if !overlap.is_empty() {

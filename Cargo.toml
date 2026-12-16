@@ -13,6 +13,8 @@ include = [
     "/templates/project/*.json", "/templates/project/SOURCES.md", "/templates/wiki/project.md", "/tests/*.rs", "/tests/fixtures/*.rs",
     "/docs/tutorial/refined.gdd.json", "/docs/tutorial/evidence.gdd.json", "/examples/tutorial_prepare.rs",
     "/examples/tutorial_plan/*.rs", "/examples/tutorial_evidence/*.rs", "/docs/tutorial.md",
+    "/docs/pdd.md", "/examples/pdd/**", "/examples/verus_host.rs",
+    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md",
     "/examples/*.gdd.yaml", "/examples/note.fragment.yaml", "/examples/*.gddview",
     "/examples/concert*.records.yaml", "/examples/concert.snapshot.json",
     "/examples/illustrative.report.json", "/examples/sources/legacy-concert.gdd.yaml",
@@ -36,8 +38,21 @@ test = true
 name = "tutorial_evidence"
 test = true
 
+[[example]]
+name = "verus_host"
+required-features = ["verus"]
+
+[[example]]
+name = "verify_gdd"
+path = "verification/main.rs"
+required-features = ["verus"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)"] }
+
 [features]
 conformance = []
+verus = []
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }

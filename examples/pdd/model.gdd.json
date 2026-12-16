@@ -1,0 +1,181 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.variant",
+    "title": "Compare instrument and package variants",
+    "goal": "Return true precisely when the two variant codes match.",
+    "scope": "Compare two decoded unsigned bytes. No authorization, authenticity, installation, device I/O or parsing."
+  },
+  "nodes": {
+    "component.variant": {
+      "kind": "component",
+      "description": "Own the pure comparison.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.match"
+      ],
+      "boundary": {
+        "responsibility": "Compare decoded variant codes.",
+        "rationale": "The operator and service entry points share this single action.",
+        "excludes": [
+          "Authorization, installation and decoding."
+        ]
+      }
+    },
+    "action.match": {
+      "kind": "action",
+      "description": "Compare instrument and package variant codes.",
+      "maturity": "specified",
+      "contract": {
+        "input": {
+          "variant": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "package": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "boolean"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "The result is true if and only if variant equals package."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "Pure local calculation reads no identity, private data or privileged resource.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Each invocation is a pure comparison with no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Both endpoints of the input range are valid variant codes.",
+            "scenarios": [
+              "scenario.endpoints"
+            ]
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "No shared mutable state or resource exists.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "No mutation or multi-step commit exists.",
+            "scenarios": []
+          }
+        },
+        "error_cases": {}
+      },
+      "behavior": "Compare the two unsigned bytes for equality. Return the Boolean answer without side effects."
+    },
+    "rule.variant": {
+      "kind": "rule",
+      "description": "Both entry points respect the decision contract.",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "The operator and service entry points both satisfy the postcondition of action.match for every pair of unsigned bytes.",
+        "blocking": true,
+        "verification": [
+          "verus"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "verus": {
+            "kind": "proof",
+            "claims": {
+              "action.match": [
+                0
+              ]
+            },
+            "assumptions": [
+              "Each variant code has already been decoded into an unsigned byte."
+            ],
+            "outside": [
+              "Check input decoding and the actual route to both entry points in integration tests.",
+              "Check authorization, package authenticity and installation separately."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.equal": {
+      "kind": "scenario",
+      "description": "The codes are 8 and 8. The answer is true.",
+      "scenario": {
+        "category": "normal",
+        "given": "The codes are 8 and 8.",
+        "when": "Either entry point invokes action.match.",
+        "then": "The answer is true."
+      }
+    },
+    "scenario.endpoints": {
+      "kind": "scenario",
+      "description": "The codes are 0 and 255. The answer is false.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The codes are 0 and 255.",
+        "when": "Either entry point invokes action.match.",
+        "then": "The answer is false."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.owner",
+      "from": "action.match",
+      "relation": "owned_by",
+      "to": "component.variant"
+    },
+    {
+      "id": "edge.constraint",
+      "from": "rule.variant",
+      "relation": "constrains",
+      "to": "action.match"
+    },
+    {
+      "id": "edge.equal.exercise",
+      "from": "scenario.equal",
+      "relation": "exercises",
+      "to": "action.match"
+    },
+    {
+      "id": "edge.equal.verify",
+      "from": "scenario.equal",
+      "relation": "verifies",
+      "to": "rule.variant"
+    },
+    {
+      "id": "edge.endpoints.exercise",
+      "from": "scenario.endpoints",
+      "relation": "exercises",
+      "to": "action.match"
+    },
+    {
+      "id": "edge.endpoints.verify",
+      "from": "scenario.endpoints",
+      "relation": "verifies",
+      "to": "rule.variant"
+    }
+  ],
+  "record_files": [
+    "records.json"
+  ]
+}

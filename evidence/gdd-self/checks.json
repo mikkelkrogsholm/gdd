@@ -1,0 +1,118 @@
+{
+  "model": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+  "base": "sha256:93a55ad75d8f9b6dbdb0d40896a17200d61b3a5ff42a34a2811f28eb153c10f3",
+  "initial_gate": "UNKNOWN",
+  "final_gate": "PASS",
+  "tested_input_count": 181,
+  "checks": {
+    "kernel.receipt": {
+      "receipt_sha256": "b84419e5e39a6fe5cef40ea56a1013abd688fa393e464840286a0bb6322653ec",
+      "result": "PASS",
+      "exit_code": 0,
+      "code_revision": "sha256:19a3592009c08d65d716cef7559cf4c6ea6453c27a94b541f51756583a2cdc3a",
+      "verus": "0.2026.12.13.c2ee748",
+      "counts": {
+        "encountered-error": false,
+        "encountered-vir-error": false,
+        "success": true,
+        "verified": 9,
+        "errors": 0,
+        "is-verifying-entire-crate": true
+      }
+    },
+    "routes.receipt": {
+      "receipt_sha256": "201080c885254b0c437bcce7c6959cbb84e69c0a727c9835ab7cee9b1b41d747",
+      "result": "PASS",
+      "exit_code": 0,
+      "code_revision": "sha256:19a3592009c08d65d716cef7559cf4c6ea6453c27a94b541f51756583a2cdc3a",
+      "tests": [
+        "test independent_authority_and_writer_tables ... ok",
+        "test current_evidence_needs_every_fact ... ok",
+        "test reviewed_sources_match_even_without_verus ... ok",
+        "test verdicts_match_the_independent_table ... ok",
+        "test the_self_model_cannot_attest_itself ... ok",
+        "test actual_validator_rejects_stale_untrusted_and_incomplete_inputs ... ok",
+        "test all_three_action_call_graphs_agree_with_transitive_closure ... ok",
+        "test verus::rejects_changed_plan_weakened_contract_or_missing_entry_before_running_any_tool ... ok",
+        "test existing_project_keeps_global_and_related_obligations_without_new_annotations ... ok",
+        "test all_required_methods_survive_projection_and_bad_mappings_stay_open ... ok",
+        "test an_unlinked_postcondition_or_empty_rule_set_is_never_complete ... ok",
+        "test active_plan_selection_is_shared_with_the_records_validator ... ok",
+        "test plans_are_read_only_and_keep_the_actual_checker_optional ... ok",
+        "test parallel_workspace_symlink_prefix_applies_before_parent_components ... ok",
+        "test parallel_compares_logical_write_paths_and_resolved_workspaces_without_creating_them ... ok",
+        "test parallel_uses_valid_current_checks_and_a_separate_structural_assessment ... ok",
+        "test candidate_package_compares_fixed_point_and_structural_readiness_independently ... ok",
+        "test empty_and_unknown_package_scopes_preserve_their_distinct_closures ... ok",
+        "test cli_resolves_envelope_scope_for_all_profiles_and_rejects_conflicts_and_capacity_errors ... ok",
+        "test trusted_rejection_precedes_a_valid_approval_and_a_standing_mandate ... ok",
+        "test empty_requirements_standalone_records_and_unavailable_models_are_unresolved ... ok",
+        "test archived_evidence_uses_the_captured_ledger_and_requested_code_revision ... ok"
+      ]
+    },
+    "empty-passes": {
+      "receipt_sha256": "f420d9ea7fbf6861cbc6c858da54d55e602c0a9b110afeb35631048c88151dda",
+      "result": "FAIL",
+      "exit_code": 1,
+      "code_revision": "sha256:3ba2d705d6218c218338aaa91433665cd1b34534e729650673e054eaca3ade1a",
+      "verus": "0.2026.12.13.c2ee748",
+      "counts": {
+        "encountered-error": true,
+        "encountered-vir-error": false,
+        "success": false,
+        "verified": 8,
+        "errors": 1,
+        "is-verifying-entire-crate": true
+      },
+      "expected_failure": "postcondition not satisfied"
+    },
+    "stale-passes": {
+      "receipt_sha256": "d6920f6116cafb4219c719cab7f5c80f1cbaf6290c561435bb62848aa6e39e60",
+      "result": "FAIL",
+      "exit_code": 1,
+      "code_revision": "sha256:023adcaa5f3a1744f1805d9f4701c5491316a4fed9fb560fd0c6a802dc00aa52",
+      "verus": "0.2026.12.13.c2ee748",
+      "counts": {
+        "encountered-error": true,
+        "encountered-vir-error": false,
+        "success": false,
+        "verified": 8,
+        "errors": 1,
+        "is-verifying-entire-crate": true
+      },
+      "expected_failure": "postcondition not satisfied"
+    },
+    "rejection-ignored": {
+      "receipt_sha256": "5c9dad7973fa3f82aa2fcbfbea6c5624d7c254705144d7587ba166d79a17e582",
+      "result": "FAIL",
+      "exit_code": 1,
+      "code_revision": "sha256:db5e036e1f23443518e11f264b3f4e0375e4479cdef811948824526db9039409",
+      "verus": "0.2026.12.13.c2ee748",
+      "counts": {
+        "encountered-error": true,
+        "encountered-vir-error": false,
+        "success": false,
+        "verified": 8,
+        "errors": 1,
+        "is-verifying-entire-crate": true
+      },
+      "expected_failure": "postcondition not satisfied"
+    },
+    "workspace-ignored": {
+      "receipt_sha256": "6a5dea0a3143ad1b247875b7afc678fbda692e20eda6d7b783c41c95178029c0",
+      "result": "FAIL",
+      "exit_code": 1,
+      "code_revision": "sha256:79722132ab12b29542b4910a079b07e0c61340f43f51a69a6111919ed775a8c0",
+      "verus": "0.2026.12.13.c2ee748",
+      "counts": {
+        "encountered-error": true,
+        "encountered-vir-error": false,
+        "success": false,
+        "verified": 8,
+        "errors": 1,
+        "is-verifying-entire-crate": true
+      },
+      "expected_failure": "postcondition not satisfied"
+    }
+  }
+}

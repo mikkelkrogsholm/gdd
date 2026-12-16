@@ -5,11 +5,11 @@ Reading guide for the 0.3 draft. Normative requirements are in [SPEC.md](SPEC.md
 1. Read the format version, model manifest and trusted mandate. Do not assume an approval mode.
 2. Register input as sources and maintain the [shared project wiki](docs/knowledge.md). Search it for existing standards and decisions. Link graph records to exact sections and wiki sections back to graph IDs. Keep stakeholder requests, observed behavior and adopted rules distinguishable.
 3. Use existing Graphify data as observations with provenance. Propose intent explicitly.
-4. Iterate the graph with stable IDs, fixed contracts and free-form pseudocode. Record material questions.
+4. Iterate the graph with stable IDs, fixed contracts and free-form pseudocode. Apply [Proof-Driven Development](docs/pdd.md) before implementation. Name each claim, its assumptions, intended evidence, a defect the check should detect and what remains outside. Record material questions.
 5. Assemble the task's full contracts, ancestors, relevant data, machines, global/local rules, scenarios and design references. Bound the write area separately.
 6. Assess validity, structural readiness and authorization separately. A schema PASS is not a behavior PASS.
 7. Implement only within the task and mandate. Coordinate shared contracts and model changes during parallel work.
-8. Connect code bindings, check plans and executed evidence with stable IDs and exact revisions. An exception does not change FAIL/UNKNOWN to PASS.
+8. Revisit the claims on the integrated code. Connect code bindings, check plans and executed evidence with stable IDs and exact revisions. An exception does not change FAIL/UNKNOWN to PASS.
 9. Show derived results to the human and incorporate feedback through the agent.
 10. Deliver scope, changed IDs, decisions, revisions, results and open questions. Do not secretly weaken requirements to make checks green.
 
@@ -19,6 +19,13 @@ Use the installed [GDD validator](VALIDATOR.md) to check structural readiness.
 For the initial action in a fresh `project` scaffold, run
 `gdd validate project/gdd.json --profile readiness --scope action.main`.
 For another scope, supply its manifest path and target node ID. Model, readiness, authorization and implementation are reported separately under the [validation contract](standard/VALIDATION.md). Do not invent tool results or treat planned tests as executed.
+
+Run `gdd pdd MODEL --scope ID --format text` to inspect the obligations.
+Preserve the distinction between formal proof, testing, analysis and review.
+A project can use any language or checker. Verus is optional. Only a trusted
+host executes selected checks and supplies current evidence.
+See [how GDD checks its own decisions](verification/README.md) for a
+worked example of combining proof, regression tests and independent controls.
 
 ## Agent workflow
 

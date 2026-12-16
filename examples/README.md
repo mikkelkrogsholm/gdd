@@ -4,6 +4,10 @@ Start with the small [graph-to-code tutorial](../docs/tutorial.md) for the
 complete path through implementation, local tests and current evidence. The
 examples below provide larger references and individual format demonstrations.
 
+The [PDD walkthrough](../docs/pdd.md) maps a contract to two entry points,
+checks a Python implementation and shows the optional Verus host on Rust.
+The [model](pdd/model.gdd.json) ships with a plan and no executed evidence.
+
 Run the [Rust quote workflow](agent-native/README.md) to see seven failing
 rounding tests on the baseline and 19 passing tests after three repairs. Each
 run produces ten workflow events, fresh Cargo receipts and a revision-bound

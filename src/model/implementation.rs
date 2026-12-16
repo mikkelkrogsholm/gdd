@@ -1,6 +1,7 @@
 use super::context::ContextGraph;
 use super::records::{covers, record_digest};
 use super::{Model, Value, flag, get, string, strings, text};
+use crate::decision::{self, Evidence};
 use crate::report::{Check, CheckDetails, CheckResult, Diagnostic};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -50,20 +51,37 @@ fn unresolved(id: &str, scope: &[&str], reason: &str, code: &'static str, messag
     check
 }
 
-pub(super) fn check<'a>(
+/// The ordinary records report and the PDD projection must agree on every
+/// selected plan, including host disambiguation and superseded records.
+pub(super) struct Requirement<'a> {
+    pub rule: &'a str,
+    pub method: &'a str,
+    pub plan: Option<(&'a str, &'a Value)>,
+    pub check: Check,
+}
+
+#[derive(Default)]
+pub(super) struct Evaluation<'a> {
+    pub other: Vec<Check>,
+    pub required: Vec<Requirement<'a>>,
+}
+
+pub(super) fn evaluate<'a>(
     model: &Model<'a>,
     graph: &ContextGraph<'a>,
     scope: &[&str],
     host: &Value,
-) -> Vec<Check> {
+) -> Evaluation<'a> {
+    let mut result = Evaluation::default();
     if scope.iter().any(|id| !model.nodes.contains_key(id)) {
-        return vec![unresolved(
+        result.other.push(unresolved(
             "implementation.scope",
             scope,
             "Requested scope does not resolve.",
             "REFERENCE_UNRESOLVED",
             "Unknown requested scope.",
-        )];
+        ));
+        return result;
     }
 
     let ids = model.model_id_counts();
@@ -77,7 +95,6 @@ pub(super) fn check<'a>(
         .copied()
         .filter(|id| scope.is_empty() || scope.contains(id))
         .collect();
-    let mut checks = Vec::new();
     if !ambiguous_request.is_empty() {
         let mut check = unresolved(
             "implementation.scope",
@@ -88,7 +105,7 @@ pub(super) fn check<'a>(
         );
         check.diagnostics[0].related_ids =
             ambiguous_request.into_iter().map(str::to_owned).collect();
-        checks.push(check);
+        result.other.push(check);
     }
     let closure = (!scope.is_empty()).then(|| graph.scope(scope.iter().copied()));
     let requirements: Vec<_> = model
@@ -103,14 +120,14 @@ pub(super) fn check<'a>(
         .flat_map(|(id, r)| strings(r, "verification").map(move |method| (id, method)))
         .collect();
     if requirements.is_empty() {
-        checks.push(unresolved(
+        result.other.push(unresolved(
             "implementation.requirements",
             scope,
             "No explicit required check set; no vacuous implementation PASS.",
             "CHECK_PLAN_MISSING",
             "Required check set is absent.",
         ));
-        return checks;
+        return result;
     }
     let revision = model.bundle.snapshot().map(|s| s.revision.as_str());
     let mut active: Records<'_> = model.bundle.records().map(|r| (r.id, r.value)).collect();
@@ -144,9 +161,16 @@ pub(super) fn check<'a>(
         revision,
     };
     for (index, (rule, method)) in requirements.into_iter().enumerate() {
-        checks.push(assessment.required(index, rule, method));
+        let plan = assessment.select_plan(rule, method);
+        let check = assessment.required(index, rule, method, plan);
+        result.required.push(Requirement {
+            rule,
+            method,
+            plan,
+            check,
+        });
     }
-    checks
+    result
 }
 
 struct Assessment<'m, 'a> {
@@ -161,8 +185,32 @@ struct Assessment<'m, 'a> {
     revision: Option<&'a str>,
 }
 
-impl Assessment<'_, '_> {
-    fn required(&self, index: usize, rule: &str, method: &str) -> Check {
+impl<'a> Assessment<'_, 'a> {
+    fn select_plan(&self, rule: &str, method: &str) -> Option<(&'a str, &'a Value)> {
+        let choice = ["check_selection", rule, method]
+            .into_iter()
+            .try_fold(self.host, get)
+            .and_then(text);
+        let mut plans = self.active.iter().filter(|(id, r)| {
+            choice.is_none_or(|s| s == **id)
+                && string(r, "kind") == "check"
+                && get(r, "spec_revision").and_then(text) == self.revision
+                && string(r, "method") == method
+                && strings(r, "scope").any(|s| s == rule)
+        });
+        match (plans.next(), plans.next()) {
+            (Some((&id, &plan)), None) => Some((id, plan)),
+            _ => None,
+        }
+    }
+
+    fn required(
+        &self,
+        index: usize,
+        rule: &str,
+        method: &str,
+        plan: Option<(&str, &Value)>,
+    ) -> Check {
         let mut check = Check::new(
             format!("implementation.required.{index}"),
             "implementation",
@@ -178,25 +226,15 @@ impl Assessment<'_, '_> {
                     .with_related_ids([rule]),
             )
         };
-        let choice = ["check_selection", rule, method]
-            .into_iter()
-            .try_fold(self.host, get)
-            .and_then(text);
-        let mut plans = self.active.iter().filter(|(id, r)| {
-            choice.is_none_or(|s| s == **id)
-                && string(r, "kind") == "check"
-                && get(r, "spec_revision").and_then(text) == self.revision
-                && string(r, "method") == method
-                && strings(r, "scope").any(|s| s == rule)
-        });
-        let (Some((&check_id, &plan)), None) = (plans.next(), plans.next()) else {
+        let Some((check_id, plan)) = plan else {
             unknown(
                 "CHECK_PLAN_MISSING",
                 format!("No unambiguous active plan for {rule}/{method}."),
             );
             return check;
         };
-        if self.invalid.contains(check_id) {
+        let valid_plan = !self.invalid.contains(check_id);
+        if !valid_plan {
             unknown(
                 "RECORD_INVALID",
                 "Selected check plan has invalid record integrity.".into(),
@@ -222,7 +260,8 @@ impl Assessment<'_, '_> {
             );
             return check;
         };
-        if self.invalid.contains(evidence_id) {
+        let valid_record = !self.invalid.contains(evidence_id);
+        if !valid_record {
             unknown(
                 "RECORD_INVALID",
                 "Selected evidence has invalid record integrity.".into(),
@@ -230,56 +269,61 @@ impl Assessment<'_, '_> {
         }
         let current = self.revision.is_some()
             && self.revision == get(evidence, "spec_revision").and_then(text);
-        if current && strings(evidence, "scope").any(|s| !self.ids.contains_key(s)) {
+        let known_scope = strings(evidence, "scope").all(|s| self.ids.contains_key(s));
+        if current && !known_scope {
             unknown(
                 "RECORD_INVALID",
                 "Evidence scope contains unknown current model IDs.".into(),
             );
         }
-        if string(evidence, "check_revision") != record_digest(plan) {
+        let plan_matches = string(evidence, "check_revision") == record_digest(plan);
+        if !plan_matches {
             unknown(
                 "CHECK_REVISION_MISMATCH",
                 "Evidence does not match immutable check digest.".into(),
             );
         }
-        if !current
-            || implementation.is_none()
-            || implementation != get(evidence, "implementation").and_then(text)
-            || code_revision.is_none()
-            || code_revision != get(evidence, "code_revision").and_then(text)
-        {
+        let implementation_matches = implementation.is_some()
+            && implementation == get(evidence, "implementation").and_then(text);
+        let code_matches = code_revision.is_some()
+            && code_revision == get(evidence, "code_revision").and_then(text);
+        if !current || !implementation_matches || !code_matches {
             unknown(
                 "EVIDENCE_STALE",
                 "Evidence does not match requested spec, implementation and code revision.".into(),
             );
         }
-        if !strings(self.host, "supported_methods").any(|s| s == method)
-            || !strings(self.host, "trusted_evidence").any(|s| s == evidence_id)
-            || !flag(evidence, "executed")
-        {
+        let trusted = strings(self.host, "supported_methods").any(|s| s == method)
+            && strings(self.host, "trusted_evidence").any(|s| s == evidence_id)
+            && flag(evidence, "executed");
+        if !trusted {
             unknown(
                 "REVISION_UNRESOLVED",
                 "Checker method/execution provenance is not host-verified.".into(),
             );
         }
+        let mut environment_matches = true;
         for environment in strings(plan, "required_environment") {
             let actual = get(evidence, "environment").and_then(|e| get(e, environment));
             if actual.is_none()
                 || actual != get(self.host, "environment").and_then(|e| get(e, environment))
             {
+                environment_matches = false;
                 unknown(
                     "REQUIRED_ENVIRONMENT_MISSING",
                     format!("Required actual environment not verified: {environment}."),
                 );
             }
         }
-        if !covers(self.host, plan, "negative_controls") {
+        let controls = covers(self.host, plan, "negative_controls");
+        if !controls {
             unknown(
                 "REVISION_UNRESOLVED",
                 "Declared negative controls lack host-verified execution.".into(),
             );
         }
-        if !covers(evidence, plan, "scope") {
+        let scope_covered = covers(evidence, plan, "scope");
+        if !scope_covered {
             unknown(
                 "REVISION_UNRESOLVED",
                 "Evidence does not cover plan scope.".into(),
@@ -297,41 +341,53 @@ impl Assessment<'_, '_> {
                     .filter_map(|k| constraint.and_then(|c| get(c, k)).and_then(text)),
             )
             .collect();
-        if !self.mapped.contains(rule) && (relevant.is_empty() || !relevant.is_subset(&self.mapped))
-        {
+        let binding = self.mapped.contains(rule)
+            || (!relevant.is_empty() && relevant.is_subset(&self.mapped));
+        if !binding {
             unknown(
                 "BINDING_REVISION_MISSING",
                 "No host-verified current implementation binding.".into(),
             );
         }
-        if !check.diagnostics.is_empty() {
-            return check;
-        }
-        check.result = match string(evidence, "result") {
-            "PASS"
-                if !self.ambiguous.is_empty()
-                    && self
-                        .graph
-                        .scope([rule])
-                        .nodes()
-                        .any(|s| self.ambiguous.contains(s)) =>
-            {
-                check.diagnostics.push(
-                    Diagnostic::new(
-                        "REFERENCE_UNRESOLVED",
-                        CheckResult::Unknown,
-                        "Required rule context contains ambiguous model node identities.",
-                        None,
-                        "",
-                    )
-                    .with_related_ids([rule]),
-                );
-                CheckResult::Unknown
-            }
+        let recorded = match string(evidence, "result") {
             "PASS" => CheckResult::Pass,
             "FAIL" => CheckResult::Fail,
             _ => CheckResult::Unknown,
         };
+        let unambiguous = self.ambiguous.is_empty()
+            || !self
+                .graph
+                .scope([rule])
+                .nodes()
+                .any(|s| self.ambiguous.contains(s));
+        let facts = Evidence {
+            model: current,
+            plan: plan_matches,
+            implementation: implementation_matches,
+            code: code_matches,
+            trusted,
+            valid_plan,
+            valid_record,
+            known_scope,
+            scope_covered,
+            controls,
+            binding,
+            environment: environment_matches,
+            unambiguous,
+        };
+        check.result = decision::observation(recorded, &facts);
+        if !unambiguous && recorded == CheckResult::Pass && check.diagnostics.is_empty() {
+            check.diagnostics.push(
+                Diagnostic::new(
+                    "REFERENCE_UNRESOLVED",
+                    CheckResult::Unknown,
+                    "Required rule context contains ambiguous model node identities.",
+                    None,
+                    "",
+                )
+                .with_related_ids([rule]),
+            );
+        }
         if matches!(check.result, CheckResult::Pass | CheckResult::Fail) {
             check.details = Some(CheckDetails::Implementation {
                 implementation: implementation.expect("checked implementation").into(),

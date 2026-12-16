@@ -5,6 +5,16 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+- Model GDD's own decision rules in [verification](verification/README.md).
+  Share verdict, evidence, approval and write-conflict decisions between
+  the production code and an optional Verus run. Challenge the results
+  with isolated defects and separate Rust tests.
+
+- Incorporate Proof-Driven Development into the method and agent guides.
+  Inspect claim mappings and current evidence with `gdd pdd`. Enable the
+  optional `verus` Cargo feature for a separate, single-file Rust host.
+  The default CLI and existing validation profiles require no proof tool.
+
 - Install the CLI and library from the Rust source checkout, build the desktop
   viewer with Cargo, and run the local conformance and distribution checks
   through `gdd-conformance`. The [Python v0.8.0 source](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825)

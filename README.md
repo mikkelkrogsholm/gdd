@@ -1,17 +1,22 @@
 # Graph-Driven Development
 
-**Plan software as a graph. Give agents clear contracts. Verify what they build.**
+**Describe what the software must do. Decide how to check it. Verify the result.**
 
 Graph-Driven Development (GDD) is a method and a draft standard for planning,
-building and changing software through an agent-readable pseudograph. The graph
-connects intent, components, behavior, data, screens, dependencies and evidence.
-An action can contain pseudocode and a precise contract without choosing a
-programming language.
+building and changing software with coding agents. A graph connects requirements,
+components, actions, data, screens and dependencies. Each action can have a
+contract that explains what callers can rely on.
 
-GDD gives humans and coding agents a shared description of how a system should
-work. Agents refine that description, use it to scope development, and show the
-result through interactive views. The implementation language and agent runtime
-remain project choices.
+[Proof-Driven Development (PDD)](docs/pdd.md) is part of that workflow. Before
+writing code, identify what must hold and what would reveal a defect. After
+integration, link the results to the exact contract, check plan and code
+revision. Choose the language, agent and verification tools for your project.
+Formal verification with Verus is optional.
+
+[Start the tutorial](docs/tutorial.md) · [Use the agent skill](skills/gdd/SKILL.md) ·
+[Check GDD itself](verification/README.md) · [Inspect the results](evidence/gdd-self/README.md)
+
+## Choose your tools
 
 **Current Rust source checkout.** Install the `gdd` CLI and `gdd-viewer` desktop
 application with Rust 1.95+ and Cargo. From the repository root, run
@@ -28,6 +33,53 @@ fCoSE with [third-party notices](https://github.com/mikkelkrogsholm/gdd/blob/0db
 For library integrations moving from Python to Rust, see the
 [Rust API migration guide](docs/rust-migration.md).
 
+## Decide what must hold before coding
+
+Suppose two entry points compare a package code with a device code. Both
+must answer yes exactly when the codes match. A bug that accepts only two
+sevens passes the examples `(7, 7)` and `(7, 8)`. It fails on `(8, 8)`.
+
+Inspect the [contract and its check plan](examples/pdd/model.gdd.json)
+from this checkout. This works even if the command on your PATH is the
+older Python CLI. It needs no Verus installation.
+
+```sh
+cargo run --locked -p gdd --bin gdd -- pdd examples/pdd/model.gdd.json \
+  --scope action.match --format text
+```
+
+The model and readiness checks pass. The evidence gate shows `UNKNOWN`
+because the plan contains no executed results. Planning can exit successfully
+at this point. Add `--require-evidence` to make missing coverage or unresolved
+evidence return exit code 2. A known failure returns 1.
+
+The [PDD guide](docs/pdd.md) shows two ways to check the same claim. Python
+can enumerate all 65,536 pairs of byte values. Verus can prove a Rust
+implementation satisfies its contract. GDD records the method, assumptions
+and limits of each claim. Tests, analysis and review each have their own
+place in the report.
+
+## How GDD checks itself
+
+Can a passing result still count after the code changes? GDD's own
+[decision graph](verification/gdd-graph.md) requires fresh evidence.
+Two checks cover different parts of the answer.
+
+| Check | What it covers |
+| --- | --- |
+| [Formal proof](src/decision.rs) | Verus checks seven production functions for combining results, evaluating evidence, granting authority and identifying conflicting writes. |
+| [Independent tests](tests/rust_decisions.rs) | Rust tests challenge the decisions and their inputs. Graph tests compare dependencies and affected callers on all 512 directed call graphs with three actions. |
+
+In one experiment, changing both the implementation and its contract let
+Verus prove a weaker claim. The host rejected the changed file against
+the preserved policy. A separate test caught the incorrect behavior too.
+Keep the trusted policy under independent control when making release decisions.
+
+Run the decision tests with `cargo test --locked -p gdd --test rust_decisions`.
+The [full verification guide](verification/README.md) explains how to add
+Verus and inspect the receipts. The [recorded run](evidence/gdd-self/README.md)
+shows which properties were proved, tested or left outside the checks.
+
 ## Develop with a shared wiki
 
 Use a shared project wiki for stakeholder input, standards and decisions. Each action can reference a precise section; a wiki section can take a reader back to an action or its open question. Agents receive the relevant excerpts and source revisions with their work packages. Start with `gdd init project --wiki` or connect an existing Markdown or OpenWiki page. [Try the invoice example](docs/knowledge.md).
@@ -43,10 +95,11 @@ flowchart LR
     I["Ideas, requirements<br/>and code observations"] --> K["Sources and knowledge"]
     K --> G["Pseudograph<br/>behavior and contracts"]
     G --> V["Validate and refine"]
-    V --> P["Scoped work packages"]
+    V --> O["PDD<br/>Claims, assumptions and checks"]
+    O --> P["Scoped work packages"]
     P --> A["Your coding agents"]
-    A --> C["Code and tests"]
-    C --> E["Revision-bound evidence"]
+    A --> C["Code, proofs and tests"]
+    C --> E["Evidence for this revision"]
     E --> G
     G --> H["Interactive views<br/>and human feedback"]
     H --> G
@@ -103,23 +156,28 @@ for revision identities and work-package boundaries.
 ## Use GDD with an agent
 
 Install the [GDD skill](skills/gdd/SKILL.md) in your agent runtime's supported
-skill location, or point an agent at its `SKILL.md`. The folder contains its own
-guidance, schemas and Cargo-based asset verifier. Follow the
-[installation instructions](INSTALL.md#install-the-standalone-agent-skill);
-the CLI must be installed separately. Give the agent your brief, project location
+skill location, or point an agent at its `SKILL.md`. The folder includes
+guidance, schemas, a Cargo-based asset verifier and two read-only PDD
+examples. An agent can inspect the matching example and GDD's own decision
+model from the skill directory. Follow the
+[installation instructions](INSTALL.md#install-the-standalone-agent-skill)
+and install the CLI separately. Give the agent your brief, project location
 and mandate.
 
 Installed-skill journeys have been verified with native Codex. Other runtime
 journeys remain unverified; see [runtime trials](docs/runtime-trials.md) for scope
 and setup.
 
-A starting prompt:
+Try this prompt with the skill installed.
 
 ```text
 Use Graph-Driven Development to plan this project: <idea or repository>.
 Use the installed GDD skill and follow the GDD 0.3 standard.
 Capture the sources and open questions, then propose a pseudograph with
 component responsibilities, boundary rationales, public contracts and scenarios.
+Apply PDD before implementation. Map each promise to a check, name a defect
+it should catch and explain what remains unverified. Keep formal proofs,
+tests, analyses and reviews distinct.
 Generate a view so I can inspect the plan. Identify the next implementable scope
 and assess its readiness. Follow this project's working mode and mandate.
 ```
@@ -148,7 +206,8 @@ missing required design or contract information stays explicit.
 | --- | --- |
 | Project start | `gdd init` publishes a valid, explicitly unready GDD 0.3 draft without overwriting work |
 | Agent skill | Self-contained new-project, existing-code and change routes with synchronized standard references |
-| Model and scoped readiness | Validate GDD 0.3 and preserved 0.2 contracts, references, boundaries, contracts, risks and scenarios |
+| Model and scoped readiness | Validate GDD 0.3 and preserved 0.2 contracts, references, boundaries, risks and scenarios |
+| [Proof-Driven Development](docs/pdd.md) | `gdd pdd` lists claims, assumptions, checks and gaps. `--require-evidence` enforces coverage and current results for the selected scope. |
 | Session overview | `gdd status` keeps existing assessments separate and summarizes diagnostic-grounded next actions, with an optional explicit workflow run |
 | Change consequences | `gdd impact` explains declared potential callers/dependents with directional witnesses and separate supporting context |
 | Model review | `gdd diff` compares stable IDs and exact declared fields across two models, with advisory structural weakening indicators |
@@ -160,14 +219,14 @@ missing required design or contract information stays explicit.
 | Python architecture checks | `gdd check-code` compares static source imports with explicit graph constraints using implementation-specific binding records |
 | Design review | Check a revision-bound advisory review's structure and applicability |
 | Evidence | Assess immutable check plans, bindings and host-verified execution claims against current revisions |
-| Host helpers | Rust API for code snapshots, caller-selected check execution and immutable evidence records |
+| Host helpers | Rust API for code snapshots, caller-selected checks and immutable results. The optional [Verus example](examples/verus_host.rs) verifies a reviewed single-file Rust library. |
 
 Read [workflow](WORKFLOW.md), [viewer](VIEWER.md), [Graphify integration](GRAPHIFY.md)
 and [design principles](standard/DESIGN-PRINCIPLES.md) for each capability's exact
 contract. Graphify support is profile-specific; unsupported or ambiguous input
 remains UNKNOWN.
 
-GDD keeps four assessments separate:
+GDD keeps four assessments separate.
 
 | Assessment | What it establishes |
 | --- | --- |
@@ -181,7 +240,7 @@ The tutorial follows these distinctions through a concrete implementation.
 [HOST.md](HOST.md) explains actual execution and trust. The CLI does not execute
 pseudocode or LLM calls. Broad design principles still need review.
 
-Validation reports are JSON: exit **0** means requested checks passed,
+For `gdd validate`, exit **0** means requested checks passed,
 **1** means a known failure or denial, and **2** means unresolved information
 without a known failure. Individual tool formats are documented in the
 [CLI reference](VALIDATOR.md).
@@ -219,6 +278,8 @@ snapshots; [RELEASING.md](RELEASING.md) explains how they are checked and publis
 | --- | --- |
 | Complete a first graph-to-code journey | [Tutorial](docs/tutorial.md) |
 | Apply the method as an agent | [GDD.md](GDD.md) |
+| Connect contracts to checks | [PDD guide](docs/pdd.md), [report schema](schemas/pdd.schema.json) |
+| Reproduce GDD's own proofs | [Verification guide](verification/README.md), [recorded results](evidence/gdd-self/README.md) |
 | Install the CLI and standalone skill | [INSTALL.md](INSTALL.md), [skills/gdd](skills/gdd/SKILL.md) |
 | Understand the standard and format | [SPEC.md](SPEC.md) and [FORMAT.md](standard/FORMAT.md) |
 | Use or extend the tools | [VALIDATOR.md](VALIDATOR.md), [WORKFLOW.md](WORKFLOW.md), [schemas](schemas/README.md) |

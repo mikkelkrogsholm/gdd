@@ -1,0 +1,15 @@
+{
+  "spec_revision": "sha256:247c1ede157c894efe1a46f14f36eb46a6927f95521fdef073d4554457379b23",
+  "check_id": "check.variant",
+  "check_revision": "sha256:75ecb379e8933a526a8a38c0a14f1405ed7f750e7cfb8f26338fca217987fc67",
+  "implementation": "implementation.variant.rust",
+  "version": "0.2026.12.13.c2ee748",
+  "functions": [
+    "approved",
+    "operator",
+    "service"
+  ],
+  "source_sha256": "ad3a5e91a9a80a04a6e566a30da026a5f0b8cff568b6fbc4c19fdaf16bd5dcdb",
+  "negative_sha256": "eed4b72853d51b3fed6ee22e5f1c3d0fe40d65064010a09110080f61e02b7968",
+  "negative_control": "reject-only-seven"
+}

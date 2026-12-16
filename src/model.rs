@@ -23,6 +23,7 @@ pub mod impact;
 mod implementation;
 pub(crate) mod inspection;
 pub mod model_diff;
+pub mod pdd;
 pub mod perspectives;
 mod planning;
 mod readiness;
@@ -76,13 +77,16 @@ pub(crate) fn check<'a>(
                 .checks
                 .push(authorization::check(&model, activity, scope, host));
         } else {
-            let checks = implementation::check(
+            let evaluation = implementation::evaluate(
                 &model,
                 graph.as_ref().expect("implementation graph"),
                 scope,
                 host,
             );
-            model.checks.extend(checks);
+            model.checks.extend(evaluation.other);
+            model
+                .checks
+                .extend(evaluation.required.into_iter().map(|r| r.check));
         }
     }
     (model.checks, context)

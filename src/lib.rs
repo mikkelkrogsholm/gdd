@@ -1,6 +1,7 @@
 //! GDD document input, project initialization, and portable snapshot revisions.
 
 pub mod bundle;
+mod decision;
 pub mod gaps;
 pub mod graphify;
 pub mod input;
@@ -10,7 +11,7 @@ mod model;
 pub use model::canonical::digest as canonical_digest;
 pub use model::workflow::run as workflow_run;
 pub use model::{
-    boundaries, code_check, context, design_review, host, impact, model_diff, perspectives,
+    boundaries, code_check, context, design_review, host, impact, model_diff, pdd, perspectives,
     workflow,
 };
 pub mod projection;

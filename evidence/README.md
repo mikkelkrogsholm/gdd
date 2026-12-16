@@ -1,5 +1,9 @@
 # Verification evidence and English presentation
 
+The [decision checks](gdd-self/README.md) apply GDD and PDD to GDD's own
+Rust code. They combine a formal proof, independent tests and isolated
+changes to both the implementation and its contract.
+
 The [complete tutorial review](tutorial-0.1/README.md) records the actual
 graph-to-code-to-evidence journey, isolated assertion failure and currentness
 controls, documentation cleanup and historical-note provenance. Its composed

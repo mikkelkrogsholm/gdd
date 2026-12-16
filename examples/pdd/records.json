@@ -1,0 +1,24 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.variant",
+  "records": {
+    "check.variant": {
+      "kind": "check",
+      "description": "Prove the comparison in approved, operator and service for every ordered pair of unsigned bytes. Reject the isolated only-seven implementation.",
+      "spec_revision": "sha256:247c1ede157c894efe1a46f14f36eb46a6927f95521fdef073d4554457379b23",
+      "scope": [
+        "rule.variant",
+        "scenario.equal",
+        "scenario.endpoints"
+      ],
+      "method": "verus",
+      "required_environment": [
+        "verus",
+        "verus_policy"
+      ],
+      "negative_controls": [
+        "reject-only-seven"
+      ]
+    }
+  }
+}

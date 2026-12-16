@@ -117,6 +117,16 @@ resulting combined snapshot. Use `gdd workflow event ... --event event.json
 [lead](agents/gdd-lead.md) guide and [event contract](WORKFLOW.md#events-and-progress)
 describe cancellation, retry and reconciliation.
 
+## Select the evidence for each claim
+
+Read the [PDD plan](docs/pdd.md) before choosing a checker. The default
+`gdd::pdd::plan` API works with any implementation language. Derive the
+current revision from the complete selected input set, independently check
+each promised method and preserve the original obligations. The optional
+`verus` Cargo feature exposes `gdd::host::verus::verify` for a reviewed
+single-file Rust library. Its host supplies the tool, policy and control.
+No method name or annotation launches a command.
+
 ## Execute a host-selected check
 
 Select the concrete argv from your own assessment and run it on the combined

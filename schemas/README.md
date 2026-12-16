@@ -2,6 +2,11 @@
 
 All schemas use JSON Schema Draft 2020-12 and can be used with an existing schema validator. They define representation, not a complete GDD validator.
 
+[pdd.schema.json](pdd.schema.json) describes the language-neutral
+`gdd-pdd/0.1` projection and the optional method intent mapping under
+`$defs/intent`. Resolve its check references using the bundled report schema.
+See [Proof-Driven Development](../docs/pdd.md).
+
 [model-diff.schema.json](model-diff.schema.json) describes the informative
 `gdd-model-diff/0.1` comparison output. Exact declaration changes and advisory
 structural indicators do not establish semantic weakening, historical ID reuse,

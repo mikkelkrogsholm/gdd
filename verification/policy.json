@@ -1,0 +1,16 @@
+{
+  "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+  "check_revisions": {
+    "check.kernel": "sha256:350321c2fa5edcebada34fb6bcb196bd6a2c738efaa804593c1d4e0b4f01583f",
+    "check.routes": "sha256:aadb21947d0e8db4612c6bc9c85fbd27da324942e6990de93513c748ea8737e4"
+  },
+  "verus": "0.2026.12.13.c2ee748",
+  "reviewed_files": {
+    "src/decision.rs": "6f1cf6eea18a45d907b30067542101e72ca473075c02b12930df28ed9221bff1",
+    "tests/rust_decisions.rs": "d199d1f1dfee8095868f1ff215df4d753c3e24159602a5b0b510f3fbce816853",
+    "tests/rust_pdd.rs": "4f112d1fa3cc5a74bb06ea48f38b22c3be71ce380155773417a309ec261be91f",
+    "tests/rust_planning.rs": "16f4eb1b206d3160430d6019cc4cd28475ef6b523f9e70b2928283d405cfb0ac",
+    "tests/rust_records.rs": "7331a6e3abadf335ae18954a82da4d36a9e5c7353a6bd5f20420d19f9a632bef",
+    "verification/main.rs": "f6a3deaf5ab366405632623f8357f38d48f822610d04da43c359e46f21e1af7f"
+  }
+}

@@ -1,4 +1,5 @@
 use super::{Model, Value, flag, get, items, records, string, strings, text};
+use crate::decision::{self, Authority};
 use crate::report::{Check, CheckDetails, CheckResult, Diagnostic};
 use crate::validation::Activity;
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,22 +16,6 @@ impl<'a> Decision<'a> {
             result: CheckResult::Unresolved,
             reason: "No applicable host-trusted policy and actor authority.",
             basis: None,
-        }
-    }
-
-    fn deny(reason: &'static str) -> Self {
-        Self {
-            result: CheckResult::Denied,
-            reason,
-            basis: None,
-        }
-    }
-
-    fn grant(reason: &'static str, basis: &'a str) -> Self {
-        Self {
-            result: CheckResult::Granted,
-            reason,
-            basis: Some(basis),
         }
     }
 }
@@ -51,18 +36,6 @@ pub(super) fn check(model: &Model<'_>, activity: Activity, scope: &[&str], host:
         decision.reason = "Unknown scope cannot be authorized.";
     } else if let Some(policy) = policy {
         decision = resolve(model, activity, scope, host, policy);
-        if decision.result == CheckResult::Granted
-            && model
-                .model_id_counts()
-                .into_iter()
-                .any(|(id, n)| n > 1 && (scope.is_empty() || scope.contains(&id)))
-        {
-            decision = Decision {
-                result: CheckResult::Unresolved,
-                reason: "Requested scope contains an ambiguous model identity.",
-                basis: None,
-            };
-        }
     }
     let mut check = Check::new(
         if unknown_scope {
@@ -114,18 +87,9 @@ fn resolve<'a>(
     let matches = activity.as_str() == string(policy, "activity")
         && revision == get(policy, "spec_revision").and_then(text)
         && revision.is_some();
-    if flag(policy, "denied") || (matches && !allows(policy, scope)) {
-        return Decision::deny("Host policy denies activity or requested scope.");
-    }
-    if !matches {
-        return Decision::unresolved();
-    }
     let gate = ["project", "workflow", "gates", activity.as_str()]
         .into_iter()
         .try_fold(&model.manifest.value, get);
-    if gate.is_some_and(|g| !allows(g, scope)) {
-        return Decision::deny("Requested scope exceeds model gate.");
-    }
     let authorized = |actor: &str| {
         strings(policy, "authorities").any(|id| id == actor)
             && gate.is_none_or(|g| {
@@ -133,14 +97,13 @@ fn resolve<'a>(
                     || strings(g, "authorities").any(|id| id == actor)
             })
     };
-    if !authorized(string(policy, "actor"))
-        || (activity == Activity::Acceptance
-            && ["implementation", "code_revision"]
-                .iter()
-                .any(|field| get(host, field).and_then(text).is_none_or(str::is_empty)))
-    {
-        return Decision::unresolved();
-    }
+    let eligible = authorized(string(policy, "actor"))
+        && (activity != Activity::Acceptance
+            || ["implementation", "code_revision"].iter().all(|field| {
+                get(host, field)
+                    .and_then(text)
+                    .is_some_and(|v| !v.is_empty())
+            }));
     let records: BTreeMap<_, _> = model.bundle.records().map(|r| (r.id, r.value)).collect();
     let invalid = model.invalid_records(&records, revision);
     let trusted: BTreeSet<_> = strings(host, "trusted_decisions").collect();
@@ -173,6 +136,7 @@ fn resolve<'a>(
         })
         .collect();
     let mut approvals = Vec::new();
+    let mut rejected = false;
     for (id, r) in applicable {
         if retired.contains(id) {
             continue;
@@ -182,22 +146,58 @@ fn resolve<'a>(
                 || scope.is_empty()
                 || strings(r, "scope").any(|s| scope.contains(&s))
             {
-                return Decision::deny("Applicable explicit rejection.");
+                rejected = true;
+                break;
             }
         } else if !invalid.contains(id) && allows(r, scope) {
             approvals.push(id);
         }
     }
-    if string(policy, "requirement") != "explicit"
-        && gate.is_none_or(|g| string(g, "requirement") != "explicit")
-    {
-        Decision::grant(
+    let facts = Authority {
+        policy_current: matches,
+        denied: flag(policy, "denied"),
+        host_scope: allows(policy, scope),
+        gate_scope: gate.is_none_or(|g| allows(g, scope)),
+        eligible,
+        rejected,
+        explicit: string(policy, "requirement") == "explicit"
+            || gate.is_some_and(|g| string(g, "requirement") == "explicit"),
+        approvals: approvals.len(),
+        ambiguous: model
+            .model_id_counts()
+            .into_iter()
+            .any(|(id, n)| n > 1 && (scope.is_empty() || scope.contains(&id))),
+    };
+    let result = decision::authority(&facts);
+    let (reason, basis) = match result {
+        CheckResult::Denied if facts.denied || !facts.host_scope => {
+            ("Host policy denies activity or requested scope.", None)
+        }
+        CheckResult::Denied if !facts.gate_scope => ("Requested scope exceeds model gate.", None),
+        CheckResult::Denied => ("Applicable explicit rejection.", None),
+        CheckResult::Granted if facts.explicit => (
+            "Applicable host-authenticated approval receipt.",
+            Some(approvals[0]),
+        ),
+        CheckResult::Granted => (
             "Applicable host-trusted standing mandate.",
-            string(policy, "basis"),
-        )
-    } else if let [approval] = approvals.as_slice() {
-        Decision::grant("Applicable host-authenticated approval receipt.", approval)
-    } else {
-        Decision::unresolved()
+            Some(string(policy, "basis")),
+        ),
+        _ if facts.ambiguous
+            && matches
+            && eligible
+            && (!facts.explicit || facts.approvals == 1) =>
+        {
+            (
+                "Requested scope contains an ambiguous model identity.",
+                None,
+            )
+        }
+        _ => return Decision::unresolved(),
+    };
+    Decision {
+        result,
+        reason,
+        basis,
     }
 }

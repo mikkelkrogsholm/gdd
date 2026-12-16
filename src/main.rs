@@ -1,3 +1,5 @@
+#[path = "cli/pdd.rs"]
+mod pdd_cli;
 #[path = "cli/wiki.rs"]
 mod wiki_cli;
 #[path = "cli/work.rs"]
@@ -204,6 +206,8 @@ enum Command {
         #[arg(long)]
         wiki: bool,
     },
+    /// Plan proof obligations and inspect current checks without running a verifier.
+    Pdd(pdd_cli::Args),
     /// Summarize scoped assessments and open questions from one model capture.
     #[command(args_override_self = true)]
     Status {
@@ -610,6 +614,7 @@ fn run() -> io::Result<ExitCode> {
             return Ok(ExitCode::from(code));
         }
         Command::Graphify { command } => return graphify_command(command),
+        Command::Pdd(args) => return pdd_cli::show(args),
         Command::Status {
             path,
             run,

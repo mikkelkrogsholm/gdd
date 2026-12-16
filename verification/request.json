@@ -1,0 +1,54 @@
+{
+  "format": "gdd-work-request/0.1",
+  "id": "work.self",
+  "objective": "Verify the decisions GDD makes about changes to its own code.",
+  "implementation": "implementation.gdd",
+  "base_code_revision": "sha256:93a55ad75d8f9b6dbdb0d40896a17200d61b3a5ff42a34a2811f28eb153c10f3",
+  "packages": [
+    {
+      "id": "package.decisions",
+      "scope": [
+        "action.gate",
+        "action.evidence",
+        "action.authority",
+        "action.conflict",
+        "action.impact"
+      ],
+      "read_resources": [
+        "standard/VALIDATION.md",
+        "standard/AGENT-PROTOCOL.md",
+        "verification/gdd.json",
+        "verification/records.json"
+      ],
+      "write_resources": [
+        "src/decision.rs",
+        "src/report.rs",
+        "src/lib.rs",
+        "src/model/pdd.rs",
+        "src/model/implementation.rs",
+        "src/model/authorization.rs",
+        "src/model/planning.rs",
+        "tests/rust_decisions.rs",
+        "tests/rust_pdd.rs",
+        "verification/main.rs",
+        "verification/README.md",
+        "Cargo.toml",
+        "README.md",
+        "CHANGELOG.md"
+      ],
+      "workspace": "local/gdd",
+      "deliverables": [
+        "Shared decision functions, proofs, test oracle and local evidence host"
+      ],
+      "integration_plan": "Check the real kernel, counterexamples and the integrated Rust routes on one snapshot."
+    }
+  ],
+  "serialized": [],
+  "integration": {
+    "owner": "actor.lead",
+    "checks": [
+      "check.kernel",
+      "check.routes"
+    ]
+  }
+}

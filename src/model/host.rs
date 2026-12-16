@@ -2,6 +2,8 @@
 
 mod execute;
 pub mod process;
+#[cfg(feature = "verus")]
+pub mod verus;
 
 pub use execute::{CheckCommand, execute_check, execute_check_v01};
 

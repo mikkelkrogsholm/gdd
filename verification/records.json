@@ -1,0 +1,63 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd",
+  "records": {
+    "check.kernel": {
+      "kind": "check",
+      "description": "Decision functions obey their contracts for all typed inputs.",
+      "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+      "scope": [
+        "rule.kernel",
+        "scenario.gate",
+        "scenario.evidence",
+        "scenario.authority",
+        "scenario.conflict",
+        "scenario.normal.gate",
+        "scenario.normal.evidence",
+        "scenario.normal.authority",
+        "scenario.normal.conflict"
+      ],
+      "method": "verus",
+      "required_environment": [
+        "verus",
+        "contract"
+      ],
+      "negative_controls": [
+        "empty-passes",
+        "stale-passes",
+        "rejection-ignored",
+        "workspace-ignored"
+      ]
+    },
+    "check.routes": {
+      "kind": "check",
+      "description": "Independent expectations must agree with the integrated Rust decisions and their callers.",
+      "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+      "scope": [
+        "rule.routes",
+        "scenario.gate",
+        "scenario.evidence",
+        "scenario.authority",
+        "scenario.conflict",
+        "scenario.impact",
+        "scenario.normal.gate",
+        "scenario.normal.evidence",
+        "scenario.normal.authority",
+        "scenario.normal.conflict",
+        "scenario.normal.impact"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "unmapped",
+        "stale",
+        "denied",
+        "overlap",
+        "cycle"
+      ]
+    }
+  }
+}
