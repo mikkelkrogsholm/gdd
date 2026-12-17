@@ -13,6 +13,10 @@ integration, link the results to the exact contract, check plan and code
 revision. Choose the language, agent and verification tools for your project.
 Formal verification with Verus is optional.
 
+An optional [requirement profile](docs/coverage.md) can reveal obligations
+missing from the entire graph. Use the built-in EU Cyber Resilience Act
+manufacturer profile or supply a local catalog of your own.
+
 [Start the tutorial](docs/tutorial.md) · [Use the agent skill](skills/gdd/SKILL.md) ·
 [Check GDD itself](verification/README.md) · [Inspect the results](evidence/gdd-self/README.md)
 
@@ -58,6 +62,33 @@ can enumerate all 65,536 pairs of byte values. Verus can prove a Rust
 implementation satisfies its contract. GDD records the method, assumptions
 and limits of each claim. Tests, analysis and review each have their own
 place in the report.
+
+## Has anyone considered every requirement?
+
+Run an offline review of your model with the bundled CRA profile.
+
+```sh
+gdd coverage gdd.json --profile eu-cra --format summary
+gdd coverage gdd.json --profile eu-cra --init
+```
+
+The first command counts missing decisions. Use `--format text` to see
+individual questions. The second command creates
+`coverage/eu-cra.json` beside the model. Record each decision there with
+its rationale. Keep the profile snapshot and assessment under version control.
+
+| What do you want to require? | Add this to `gdd coverage gdd.json --profile eu-cra` |
+| --- | --- |
+| A current decision for every question, including justified exclusions | `--check` |
+| Also a graph claim or process reference for each applicable question | `--require-mapping` |
+| Also current passing PDD evidence | `--require-evidence` with trusted host inputs |
+| Show what changed and which actions it may affect | `--diff --format text` |
+
+The [CRA profile](src/coverage/eu-cra.json) contains 139 review questions
+for manufacturers, including both parts of Annex I. The count describes
+this catalog. Legal scope, interpretation and conformity require separate
+assessment. The [guide](docs/coverage.md) includes the source, limitations,
+a two-question example and a run on GDD's own decision graph.
 
 ## How GDD checks itself
 
@@ -208,6 +239,7 @@ missing required design or contract information stays explicit.
 | Agent skill | Self-contained new-project, existing-code and change routes with synchronized standard references |
 | Model and scoped readiness | Validate GDD 0.3 and preserved 0.2 contracts, references, boundaries, risks and scenarios |
 | [Proof-Driven Development](docs/pdd.md) | `gdd pdd` lists claims, assumptions, checks and gaps. `--require-evidence` enforces coverage and current results for the selected scope. |
+| [Requirement coverage](docs/coverage.md) | `gdd coverage` compares an independent profile to versioned project decisions, graph links and PDD evidence. |
 | Session overview | `gdd status` keeps existing assessments separate and summarizes diagnostic-grounded next actions, with an optional explicit workflow run |
 | Change consequences | `gdd impact` explains declared potential callers/dependents with directional witnesses and separate supporting context |
 | Model review | `gdd diff` compares stable IDs and exact declared fields across two models, with advisory structural weakening indicators |

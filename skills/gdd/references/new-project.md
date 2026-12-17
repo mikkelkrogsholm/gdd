@@ -60,6 +60,10 @@ postconditions, explicit effects/dependencies, risk/error coverage, normal and
 relevant negative/boundary scenarios, component public contracts, and necessary
 design sources. Explain why each boundary exists and what it excludes.
 
+If a [requirement profile](gdd/docs/coverage.md) is in scope, capture the
+selected release and role. Inspect the profile for missing decisions before
+designing the actions. Keep the assessment separate from the catalog.
+
 Prepare the [PDD plan](gdd/docs/pdd.md) with the contracts. Choose the
 method, assumptions, independent control and follow-up checks for each
 material claim. A planning deliverable can still have unknown evidence.

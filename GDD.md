@@ -27,6 +27,12 @@ host executes selected checks and supplies current evidence.
 See [how GDD checks its own decisions](verification/README.md) for a
 worked example of combining proof, regression tests and independent controls.
 
+When the project selects a [requirement profile](docs/coverage.md), run
+`gdd coverage MODEL --profile PROFILE --format text` before implementation.
+Keep the profile independent of the graph. Ask about missing facts, explain
+applicability, map claims and process sources, and revisit changed decisions
+with `--diff`. Report assessment, mapping and verification separately.
+
 ## Agent workflow
 
 Use [WORKFLOW.md](WORKFLOW.md) for concrete development plans and run events, and the [lead](agents/gdd-lead.md)/[worker](agents/gdd-worker.md) instructions in existing agents. The graph's context closure is the reading basis; the plan's scope and explicit file areas determine the work. Workflow 0.1 is a tool layer above GDD 0.2/0.3 and grants no independent authorization or evidence.

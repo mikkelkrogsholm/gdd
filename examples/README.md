@@ -4,6 +4,10 @@ Start with the small [graph-to-code tutorial](../docs/tutorial.md) for the
 complete path through implementation, local tests and current evidence. The
 examples below provide larger references and individual format demonstrations.
 
+For [requirement coverage](../docs/coverage.md), compare the [release policy](coverage/release.json)
+with a [reviewed example](coverage/release-assessment.json), or run the
+[decision profile](coverage/decisions.json) on GDD's own graph.
+
 The [PDD walkthrough](../docs/pdd.md) maps a contract to two entry points,
 checks a Python implementation and shows the optional Verus host on Rust.
 The [model](pdd/model.gdd.json) ships with a plan and no executed evidence.

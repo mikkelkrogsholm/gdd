@@ -5,6 +5,11 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+- Add optional [requirement profiles](docs/coverage.md) to the Rust CLI
+  and library. `gdd coverage` supports local catalogs, an offline EU CRA
+  manufacturer review, revision comparisons and separate thresholds for
+  decisions, mapping and PDD evidence.
+
 - Model GDD's own decision rules in [verification](verification/README.md).
   Share verdict, evidence, approval and write-conflict decisions between
   the production code and an optional Verus run. Challenge the results

@@ -9,14 +9,8 @@ pub struct Args {
     path: PathBuf,
     #[arg(long, required = true)]
     scope: Vec<String>,
-    #[arg(long)]
-    host_context: Option<PathBuf>,
-    /// Recompute the selected code revision instead of relying on a saved revision.
-    #[arg(long, requires_all = ["file","host_context"])]
-    code_root: Option<PathBuf>,
-    /// A snapshot input relative to --code-root. Repeat for the complete file set.
-    #[arg(long, requires = "code_root")]
-    file: Vec<String>,
+    #[command(flatten)]
+    host: HostArgs,
     /// Require readiness, explicit claim mappings and current passing checks.
     #[arg(long)]
     require_evidence: bool,
@@ -26,18 +20,38 @@ pub struct Args {
     output: Option<PathBuf>,
 }
 
-pub fn show(args: Args) -> io::Result<ExitCode> {
-    let mut host = tool_input(args.host_context)?;
-    if let Some(root) = args.code_root {
-        let Some(Value::Object(fields)) = &mut host else {
-            return Err(io::Error::other(
-                "Supply a host context object for a fresh code snapshot.",
-            ));
-        };
-        let files = args.file.iter().map(String::as_str).collect::<Vec<_>>();
-        let current = host::snapshot_code(&root, &files)?;
-        fields.insert("code_revision".into(), Value::String(current.revision));
+#[derive(clap::Args)]
+pub struct HostArgs {
+    /// Caller-verified context for the recorded checks.
+    #[arg(long)]
+    host_context: Option<PathBuf>,
+    /// Recompute the selected code revision instead of relying on a saved revision.
+    #[arg(long, requires_all = ["file","host_context"])]
+    code_root: Option<PathBuf>,
+    /// A snapshot input relative to --code-root. Repeat for the complete file set.
+    #[arg(long, requires = "code_root")]
+    file: Vec<String>,
+}
+
+impl HostArgs {
+    pub fn load(self) -> io::Result<Option<Value>> {
+        let mut host = tool_input(self.host_context)?;
+        if let Some(root) = self.code_root {
+            let Some(Value::Object(fields)) = &mut host else {
+                return Err(io::Error::other(
+                    "Supply a host context object for a fresh code snapshot.",
+                ));
+            };
+            let files = self.file.iter().map(String::as_str).collect::<Vec<_>>();
+            let current = host::snapshot_code(&root, &files)?;
+            fields.insert("code_revision".into(), Value::String(current.revision));
+        }
+        Ok(host)
     }
+}
+
+pub fn show(args: Args) -> io::Result<ExitCode> {
+    let host = args.host.load()?;
     let bundle = bundle::load_for_readiness(&args.path, &args.scope);
     let plan = pdd::plan(&bundle, &args.scope, host.as_ref())?;
     match args.format {

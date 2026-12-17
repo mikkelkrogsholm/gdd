@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/tool/coverage/0.1/coverage.schema.json",
+  "title": "GDD requirement profile, assessment and coverage report",
+  "oneOf": [
+    { "$ref": "#/$defs/profile" },
+    { "$ref": "#/$defs/assessment" },
+    { "$ref": "#/$defs/report" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*([.-][a-z0-9_]+)*$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "revision": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "optionalRevision": { "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }] },
+    "count": { "type": "integer", "minimum": 0 },
+    "result": { "enum": ["PASS", "FAIL", "UNKNOWN"] },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "id", "version", "title", "scope", "source", "requirements"],
+      "properties": {
+        "format": { "const": "gdd-coverage-profile/0.1" },
+        "id": { "$ref": "#/$defs/id" },
+        "version": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "scope": { "$ref": "#/$defs/text" },
+        "source": { "$ref": "#/$defs/text" },
+        "source_sha256": { "$ref": "#/$defs/sha" },
+        "requirements": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/requirement", "unevaluatedProperties": false }
+        }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["id", "reference", "question"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "reference": { "$ref": "#/$defs/text" },
+        "question": { "$ref": "#/$defs/text" },
+        "selector": { "$ref": "#/$defs/text" },
+        "allow_exclusion": { "type": "boolean", "default": false }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "project_id", "spec_revision", "profile", "decisions"],
+      "properties": {
+        "format": { "const": "gdd-assessment/0.1" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "spec_revision": { "$ref": "#/$defs/revision" },
+        "profile": { "$ref": "#/$defs/profile" },
+        "decisions": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/decision" }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["applicable", "not_applicable", "undecided"] },
+        "rationale": { "type": "string" },
+        "links": {
+          "type": "array", "uniqueItems": true,
+          "items": { "oneOf": [
+            {
+              "type": "object", "additionalProperties": false, "required": ["action", "rule", "postcondition"],
+              "properties": {
+                "action": { "$ref": "#/$defs/id" },
+                "rule": { "$ref": "#/$defs/id" },
+                "postcondition": { "$ref": "#/$defs/count" }
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false, "required": ["source"],
+              "properties": { "source": { "$ref": "#/$defs/id" } }
+            }
+          ] }
+        }
+      }
+    },
+    "report": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "project_id", "spec_revision", "assessed_spec_revision", "profile_id", "title", "version", "scope", "source", "source_sha256", "profile_revision", "assessed_profile_revision", "assessment_revision", "assessment", "mapping", "verification", "summary", "items", "removed", "impact", "notes"],
+      "properties": {
+        "format": { "const": "gdd-coverage/0.1" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "spec_revision": { "$ref": "#/$defs/revision" },
+        "assessed_spec_revision": { "$ref": "#/$defs/optionalRevision" },
+        "profile_id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "version": { "$ref": "#/$defs/text" },
+        "scope": { "$ref": "#/$defs/text" },
+        "source": { "$ref": "#/$defs/text" },
+        "source_sha256": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
+        "profile_revision": { "$ref": "#/$defs/revision" },
+        "assessed_profile_revision": { "$ref": "#/$defs/optionalRevision" },
+        "assessment_revision": { "$ref": "#/$defs/optionalRevision" },
+        "assessment": { "$ref": "#/$defs/result" },
+        "mapping": { "$ref": "#/$defs/result" },
+        "verification": { "$ref": "#/$defs/result" },
+        "summary": {
+          "type": "object",
+          "required": ["total", "assessed", "applicable", "excluded", "mapped", "verified"],
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } },
+        "removed": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "impact": { "type": ["object", "null"], "properties": { "format": { "const": "gdd-impact/0.1" } } },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "item": {
+      "$ref": "#/$defs/requirement",
+      "required": ["change", "previous", "decision", "status", "mapping", "evidence", "checks", "notes"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "change": { "enum": ["added", "removed", "changed", "unchanged"] },
+        "previous": { "anyOf": [{ "$ref": "#/$defs/requirement" }, { "type": "null" }] },
+        "decision": { "anyOf": [{ "$ref": "#/$defs/decision" }, { "type": "null" }] },
+        "status": { "enum": ["missing", "undecided", "applicable", "not_applicable", "invalid", "stale"] },
+        "mapping": { "anyOf": [{ "$ref": "#/$defs/result" }, { "type": "null" }] },
+        "evidence": { "anyOf": [{ "$ref": "#/$defs/result" }, { "type": "null" }] },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["action", "rule", "postcondition", "method", "plan", "check_revision", "assessment"],
+            "properties": {
+              "action": { "$ref": "#/$defs/id" }, "rule": { "$ref": "#/$defs/id" },
+              "postcondition": { "$ref": "#/$defs/count" },
+              "method": { "$ref": "#/$defs/text" },
+              "plan": { "type": ["string","null"] },
+              "check_revision": { "$ref": "#/$defs/optionalRevision" },
+              "assessment": { "type": "object", "required": ["check_id", "result", "diagnostics"] }
+            }
+          }
+        },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    }
+  }
+}

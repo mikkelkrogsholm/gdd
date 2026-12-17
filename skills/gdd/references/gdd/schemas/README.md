@@ -2,6 +2,10 @@
 
 All schemas use JSON Schema Draft 2020-12 and can be used with an existing schema validator. They define representation, not a complete GDD validator.
 
+[coverage.schema.json](coverage.schema.json) describes the optional profile,
+project assessment and coverage report. The [guide](../docs/coverage.md)
+explains revision checks, exclusions and evidence.
+
 [pdd.schema.json](pdd.schema.json) describes the language-neutral
 `gdd-pdd/0.1` projection and the optional method intent mapping under
 `$defs/intent`. Resolve its check references using the bundled report schema.

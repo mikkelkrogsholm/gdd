@@ -1,0 +1,44 @@
+{
+  "format": "gdd-assessment/0.1",
+  "project_id": "project.variant",
+  "spec_revision": "sha256:247c1ede157c894efe1a46f14f36eb46a6927f95521fdef073d4554457379b23",
+  "profile": {
+    "format": "gdd-coverage-profile/0.1",
+    "id": "release",
+    "version": "1.0",
+    "title": "Package release rules",
+    "scope": "A vendor's local release policy for variant matching. This example has no legal effect.",
+    "source": "Release handbook, revision 1",
+    "requirements": [
+      {
+        "id": "release.match",
+        "reference": "Section 1",
+        "question": "Do the operator and service entry points accept exactly the matching variant codes?"
+      },
+      {
+        "id": "release.radio",
+        "reference": "Section 2",
+        "question": "How does the radio installer confirm the selected device?",
+        "allow_exclusion": true
+      }
+    ]
+  },
+  "decisions": {
+    "release.match": {
+      "status": "applicable",
+      "rationale": "Both operator and service requests use the same comparison on decoded bytes.",
+      "links": [
+        {
+          "action": "action.match",
+          "rule": "rule.variant",
+          "postcondition": 0
+        }
+      ]
+    },
+    "release.radio": {
+      "status": "not_applicable",
+      "rationale": "This product has no radio installer. Its two local entry points compare already decoded bytes.",
+      "links": []
+    }
+  }
+}

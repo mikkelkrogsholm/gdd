@@ -11,6 +11,10 @@ Rust tests check how GDD obtains those facts from records and current inputs.
 
 ## Work through a decision
 
+Use an optional [coverage profile](coverage.md) to check which requirements
+were considered, including questions that have no corresponding action yet.
+PDD then evaluates declared claims on the selected implementation.
+
 An operator and a technician can both ask whether a package matches a device variant. They must get the same answer. The comparison must return true **if and only if** the two variant codes match.
 
 | Before writing code | In the graph or the host |

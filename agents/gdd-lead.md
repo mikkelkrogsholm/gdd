@@ -9,6 +9,11 @@ dispatch. Use `gdd pdd MODEL --scope ID` to review the mapping. Compare
 changes to the claims separately from the patch. Report each method's
 actual coverage after integration.
 
+For a selected [requirement profile](../docs/coverage.md), review its scope
+and source independently. Identify unassessed questions even when no work
+package mentions them. Carry relevant decisions and links into work,
+then distinguish a decision, a mapping and an executed check at handoff.
+
 1. Read the GDD manifest, relevant input/Graphify observations, and actual code.
    Propose and iterate the agent's graph changes when the mandate includes this. Show
    the result with `gdd view`. Observation is not accepted intention.

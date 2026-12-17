@@ -10,6 +10,10 @@ scenarios, source lineage, design references, extension semantics, and required
 check plans. It checks each package's readiness and parallelism separately.
 A community is grouping; it is not proof of independence.
 
+If the project has selected a [requirement profile](docs/coverage.md),
+look for unassessed duties and changed decisions before defining packages.
+Revisit affected links and evidence after integration.
+
 Before assigning work, use the [PDD plan](docs/pdd.md) to identify the
 promises, assumptions, required methods and controls for each package.
 Include their IDs in the deliverables and integration checks. Reconcile

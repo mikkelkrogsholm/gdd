@@ -29,6 +29,11 @@ should demonstrate the old defect, execute it against the old code and retain th
 actual red result; then implement and retain green results. Do not fabricate red
 results for tests that already pass or alter expected values to make them green.
 
+For a selected [requirement profile](gdd/docs/coverage.md), inspect `gdd
+coverage MODEL --profile PROFILE --diff --format text` against the saved
+assessment. Include changed duties, affected actions and unresolved process
+questions in the review. Recheck coverage on the integrated revision.
+
 Inspect [PDD obligations](gdd/docs/pdd.md) before editing. Compare the
 result on the integrated revision against the original claims, explicitly
 tracking any changed preconditions, trusted code, missing routes and open checks.

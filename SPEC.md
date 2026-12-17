@@ -16,6 +16,12 @@ establish them and the remaining verification work. The project selects its
 implementation languages and tools. The [PDD guide](docs/pdd.md) illustrates
 this practice with the existing 0.3 contracts and 0.2 records.
 
+Projects may select independent [requirement profiles](docs/coverage.md).
+A profile defines the questions to assess. A separate project assessment
+records decisions, rationale and links to the graph. The optional coverage
+tool reads both alongside the model. Its results leave the standard GDD
+validation profiles, evidence and authority rules unchanged.
+
 New projects can start from input; existing projects can start from Graphify observations. Observations MUST remain descriptive until selected as intent through the project's authorized process. They MUST NOT automatically rewrite accepted requirements.
 
 The project chooses its working mode and approval rules. There is no universal manual or autonomous default mode. The project's mandate and the platform's access boundaries apply. The agent changes the model; the human sees derived views and gives feedback.

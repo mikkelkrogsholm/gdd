@@ -1,3 +1,5 @@
+#[path = "cli/coverage.rs"]
+mod coverage_cli;
 #[path = "cli/pdd.rs"]
 mod pdd_cli;
 #[path = "cli/wiki.rs"]
@@ -208,6 +210,8 @@ enum Command {
     },
     /// Plan proof obligations and inspect current checks without running a verifier.
     Pdd(pdd_cli::Args),
+    /// Compare a project to an independent requirement profile, such as eu-cra.
+    Coverage(coverage_cli::Args),
     /// Summarize scoped assessments and open questions from one model capture.
     #[command(args_override_self = true)]
     Status {
@@ -615,6 +619,7 @@ fn run() -> io::Result<ExitCode> {
         }
         Command::Graphify { command } => return graphify_command(command),
         Command::Pdd(args) => return pdd_cli::show(args),
+        Command::Coverage(args) => return coverage_cli::show(args),
         Command::Status {
             path,
             run,

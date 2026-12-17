@@ -56,6 +56,10 @@ mandate; imports and proposals do not change accepted requirements. Materialize
 adjust that locator. Retain the observation source as non-normative provenance.
 Verify source existence/code bytes independently before registering bindings.
 
+When using a [requirement profile](gdd/docs/coverage.md), inspect its full
+list for duties absent from the observed code. Record process responsibilities
+and unanswered questions even when no existing action implements them.
+
 Apply [PDD](gdd/docs/pdd.md) when turning observations into contracts.
 Distinguish obligations to preserve, defects to correct, assumptions about
 unseen paths and the evidence needed to check each decision.

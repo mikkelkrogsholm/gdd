@@ -11,6 +11,10 @@ Two read-only examples include models and check plans. Inspect the
 Running the checks requires the corresponding code and trusted host in
 the source checkout.
 
+The [coverage guide](gdd/docs/coverage.md) includes two local profiles,
+their assessments and an [EU CRA manufacturer catalog](gdd/src/coverage/eu-cra.json).
+Treat these as review material. A profile cannot grant authority or attest a check.
+
 The source index records per-file SHA-256 and byte sizes. It also records the
 source repository and Git base when known; the hashes identify actual copied
 working-tree bytes, including changes after that base. This is provenance and
@@ -30,12 +34,17 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `agents/gdd-worker.md` | [agents/gdd-worker.md](gdd/agents/gdd-worker.md) |
 | `docs/PERSPECTIVES.md` | [docs/PERSPECTIVES.md](gdd/docs/PERSPECTIVES.md) |
 | `docs/alignment.md` | [docs/alignment.md](gdd/docs/alignment.md) |
+| `docs/coverage.md` | [docs/coverage.md](gdd/docs/coverage.md) |
 | `docs/inspection.md` | [docs/inspection.md](gdd/docs/inspection.md) |
 | `docs/issues.md` | [docs/issues.md](gdd/docs/issues.md) |
 | `docs/knowledge.md` | [docs/knowledge.md](gdd/docs/knowledge.md) |
 | `docs/model-diff.md` | [docs/model-diff.md](gdd/docs/model-diff.md) |
 | `docs/pdd.md` | [docs/pdd.md](gdd/docs/pdd.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
+| `examples/coverage/decisions-assessment.json` | [examples/coverage/decisions-assessment.json](gdd/examples/coverage/decisions-assessment.json) |
+| `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
+| `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
+| `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
 | `examples/pdd/model.gdd.json` | [examples/pdd/model.gdd.json](gdd/examples/pdd/model.gdd.json) |
 | `examples/pdd/records.json` | [examples/pdd/records.json](gdd/examples/pdd/records.json) |
 | `extensions/product-0.1.json` | [extensions/product-0.1.json](gdd/extensions/product-0.1.json) |
@@ -43,6 +52,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/README.md` | [schemas/README.md](gdd/schemas/README.md) |
 | `schemas/boundaries.schema.json` | [schemas/boundaries.schema.json](gdd/schemas/boundaries.schema.json) |
 | `schemas/code-observation.schema.json` | [schemas/code-observation.schema.json](gdd/schemas/code-observation.schema.json) |
+| `schemas/coverage.schema.json` | [schemas/coverage.schema.json](gdd/schemas/coverage.schema.json) |
 | `schemas/design-review.schema.json` | [schemas/design-review.schema.json](gdd/schemas/design-review.schema.json) |
 | `schemas/extension.schema.json` | [schemas/extension.schema.json](gdd/schemas/extension.schema.json) |
 | `schemas/fragment-0.2.schema.json` | [schemas/fragment-0.2.schema.json](gdd/schemas/fragment-0.2.schema.json) |
@@ -64,6 +74,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/view-state.schema.json` | [schemas/view-state.schema.json](gdd/schemas/view-state.schema.json) |
 | `schemas/view.schema.json` | [schemas/view.schema.json](gdd/schemas/view.schema.json) |
 | `schemas/workflow.schema.json` | [schemas/workflow.schema.json](gdd/schemas/workflow.schema.json) |
+| `src/coverage/eu-cra.json` | [src/coverage/eu-cra.json](gdd/src/coverage/eu-cra.json) |
 | `standard/AGENT-PROTOCOL.md` | [standard/AGENT-PROTOCOL.md](gdd/standard/AGENT-PROTOCOL.md) |
 | `standard/DECISIONS.md` | [standard/DECISIONS.md](gdd/standard/DECISIONS.md) |
 | `standard/DESIGN-PRINCIPLES.md` | [standard/DESIGN-PRINCIPLES.md](gdd/standard/DESIGN-PRINCIPLES.md) |

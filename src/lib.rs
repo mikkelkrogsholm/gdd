@@ -1,6 +1,7 @@
 //! GDD document input, project initialization, and portable snapshot revisions.
 
 pub mod bundle;
+pub mod coverage;
 mod decision;
 pub mod gaps;
 pub mod graphify;

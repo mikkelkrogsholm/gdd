@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development (GDD) and Proof-Driven Development (PDD) to turn a software brief, existing code or Graphify observations into a graph of intended behavior. Use for GDD modeling, graph-guided implementation, planning proof obligations and checking evidence against a specific revision in any language. Verus is optional for Rust.
+description: Use Graph-Driven Development (GDD) and Proof-Driven Development (PDD) to turn a software brief, existing code or Graphify observations into a graph of intended behavior. Use for GDD modeling, implementation, proof obligations, evidence checks and optional requirement coverage with local profiles or the EU Cyber Resilience Act (CRA) manufacturer profile. Verus is optional for Rust.
 ---
 
 # Graph-Driven Development
@@ -48,6 +48,34 @@ This adds no implementation or acceptance evidence.
 Use the [work overview](references/gdd/docs/work-overview.md) to choose a package and explain blockers. For a refactoring, [compare current observations to the intended graph](references/gdd/docs/alignment.md). Connect [tracker issues](references/gdd/docs/issues.md) to stable package IDs across attempts and plans. Report applicable checks separately from tracker state.
 
 Use the [shared project wiki](references/gdd/docs/knowledge.md) throughout the project. For a new brief, capture stakeholder goals and open decisions there. For legacy work, link observations and requested behavior separately. Search before asking a repeated question, read the knowledge captured in each work package, and return adopted decisions to the wiki, graph and applicable scenarios.
+
+## Check coverage when the project chooses a profile
+
+Read the [coverage guide](references/gdd/docs/coverage.md). Select the product,
+release, role and requirements with the project. An ordinary GDD graph has
+no regulatory profile by default. Check `gdd coverage --help` for support.
+
+1. Inspect `gdd coverage MODEL --profile PROFILE --format text`. Use
+   `eu-cra` for the [manufacturer review](references/gdd/src/coverage/eu-cra.json)
+   or supply a local catalog file. Record source, version and limitations.
+2. With authority to write a new assessment, add `--init`. Keep the profile
+   snapshot intact. Ground proposals in project facts. Leave disputed
+   interpretations undecided. Exclude only where permitted and justified.
+3. Link applicable decisions to specific action postconditions and blocking
+   rules or to registered process sources. Check `--diff` against the saved
+   baseline before moving decisions to another revision. Preserve history.
+4. Report `--check`, `--require-mapping` and `--require-evidence` separately.
+   A source can document a process. Only the trusted host can attest checks.
+   Never infer legal conformity or approval from a coverage count.
+
+Try a read-only assessment from this skill directory.
+
+```sh
+gdd coverage references/gdd/examples/pdd/model.gdd.json \
+  --profile references/gdd/examples/coverage/release.json \
+  --assessment references/gdd/examples/coverage/release-assessment.json \
+  --require-mapping --format text
+```
 
 ## Use Proof-Driven Development throughout
 

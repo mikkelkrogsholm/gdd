@@ -1,0 +1,21 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "release",
+  "version": "1.0",
+  "title": "Package release rules",
+  "scope": "A vendor's local release policy for variant matching. This example has no legal effect.",
+  "source": "Release handbook, revision 1",
+  "requirements": [
+    {
+      "id": "release.match",
+      "reference": "Section 1",
+      "question": "Do the operator and service entry points accept exactly the matching variant codes?"
+    },
+    {
+      "id": "release.radio",
+      "reference": "Section 2",
+      "question": "How does the radio installer confirm the selected device?",
+      "allow_exclusion": true
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "format": "gdd-assessment/0.1",
+  "project_id": "project.gdd",
+  "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+  "profile": {
+    "format": "gdd-coverage-profile/0.1",
+    "id": "decisions",
+    "version": "1.0",
+    "title": "GDD decision integrity",
+    "scope": "Five selected properties of the GDD validator. No regulatory claims.",
+    "source": "verification/wiki/decisions.md",
+    "source_sha256": "c4c0fbe19e0ce756355a56e0d0ba25025e2dc4a097e5c46c228bfd1624349a41",
+    "requirements": [
+      {
+        "id": "strict.result",
+        "reference": "Strict evidence gate",
+        "question": "Can an empty check set or a gap lead to an accepted implementation?"
+      },
+      {
+        "id": "current.result",
+        "reference": "Current evidence",
+        "question": "Can a result for another revision pass?"
+      },
+      {
+        "id": "authority",
+        "reference": "Authorization",
+        "question": "How does rejection affect a grant?"
+      },
+      {
+        "id": "conflict",
+        "reference": "Parallel writes",
+        "question": "Are overlapping writes and shared workspaces detected?"
+      },
+      {
+        "id": "impact",
+        "reference": "Dependency checks",
+        "question": "Does traversal find all affected callers in the bounded three-action test?"
+      }
+    ]
+  },
+  "decisions": {
+    "authority": {
+      "status": "applicable",
+      "rationale": "Explicit rejection takes precedence over an otherwise valid grant.",
+      "links": [
+        {
+          "action": "action.authority",
+          "rule": "rule.kernel",
+          "postcondition": 0
+        }
+      ]
+    },
+    "conflict": {
+      "status": "applicable",
+      "rationale": "The planner must detect unordered writes to the same resource or workspace.",
+      "links": [
+        {
+          "action": "action.conflict",
+          "rule": "rule.kernel",
+          "postcondition": 0
+        }
+      ]
+    },
+    "current.result": {
+      "status": "applicable",
+      "rationale": "Only applicable, unambiguous records can establish success.",
+      "links": [
+        {
+          "action": "action.evidence",
+          "rule": "rule.kernel",
+          "postcondition": 0
+        }
+      ]
+    },
+    "impact": {
+      "status": "applicable",
+      "rationale": "Independent tests compare declared reachability on all 512 three-action graphs.",
+      "links": [
+        {
+          "action": "action.impact",
+          "rule": "rule.routes",
+          "postcondition": 0
+        }
+      ]
+    },
+    "strict.result": {
+      "status": "applicable",
+      "rationale": "The strict gate must reject gaps, unresolved work and empty check sets.",
+      "links": [
+        {
+          "action": "action.gate",
+          "rule": "rule.kernel",
+          "postcondition": 0
+        }
+      ]
+    }
+  }
+}

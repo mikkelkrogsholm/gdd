@@ -1,0 +1,889 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "eu-cra",
+  "version": "0.1.0",
+  "title": "EU Cyber Resilience Act · manufacturer review",
+  "scope": "One product and release, assessed in the manufacturer role. Review the full lifecycle, including future duties. Covers Annex I and selected manufacturer, reporting, documentation and conformity questions. Excludes independent duties of other actors, secondary legislation and detailed procedural tests. Review scope and dates before use.",
+  "source": "https://eur-lex.europa.eu/eli/reg/2024/2847/2024-11-20/eng",
+  "source_sha256": "3b0db395cda759391a9ba9e892cd14bc59f323ec45413a5010be875e127e85f3",
+  "requirements": [
+    {
+      "id": "art.2",
+      "reference": "Article 2",
+      "question": "Which product, release, interfaces and remote processing fall within scope, and which exceptions or sector rules were examined?",
+      "selector": ".//ARTICLE[@IDENTIFIER='002']"
+    },
+    {
+      "id": "art.3",
+      "reference": "Article 3",
+      "question": "Who is the manufacturer, what is the intended purpose and what counts as a substantial modification for this product?",
+      "selector": ".//ARTICLE[@IDENTIFIER='003']"
+    },
+    {
+      "id": "art.21",
+      "reference": "Article 21",
+      "question": "Do rebranding or changes by an importer or distributor assign manufacturer obligations?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.22",
+      "reference": "Article 22",
+      "question": "Has another party substantially modified and made the product available, and what is the affected scope?",
+      "selector": ".//ARTICLE[@IDENTIFIER='022']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.69",
+      "reference": "Article 69",
+      "question": "How do transitional rules affect existing units, modifications, earlier certificates and reporting obligations?",
+      "selector": ".//ARTICLE[@IDENTIFIER='069']"
+    },
+    {
+      "id": "art.71",
+      "reference": "Article 71",
+      "question": "Which dates apply to this release, including the earlier start for Article 14 reporting?",
+      "selector": ".//ARTICLE[@IDENTIFIER='071']"
+    },
+    {
+      "id": "art.6",
+      "reference": "Article 6",
+      "question": "How are both the product properties and vulnerability handling processes addressed for market access?",
+      "selector": ".//ARTICLE[@IDENTIFIER='006']"
+    },
+    {
+      "id": "art.7",
+      "reference": "Article 7",
+      "question": "Does core functionality place the product in an important category, and which class applies?",
+      "selector": ".//ARTICLE[@IDENTIFIER='007']"
+    },
+    {
+      "id": "annex.iii",
+      "reference": "Annex III",
+      "question": "Which important product categories were compared against the core functionality?",
+      "selector": "./CONS.DOC/CONS.ANNEX[3]"
+    },
+    {
+      "id": "art.8",
+      "reference": "Article 8",
+      "question": "Could critical product rules or certification requirements apply?",
+      "selector": ".//ARTICLE[@IDENTIFIER='008']"
+    },
+    {
+      "id": "annex.iv",
+      "reference": "Annex IV",
+      "question": "Which critical product categories were considered?",
+      "selector": "./CONS.DOC/CONS.ANNEX[4]"
+    },
+    {
+      "id": "art.12",
+      "reference": "Article 12",
+      "question": "If the product includes a high-risk AI system, how do assessment procedures and cybersecurity requirements interact?",
+      "selector": ".//ARTICLE[@IDENTIFIER='012']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.1",
+      "reference": "Article 13(1)",
+      "question": "How are the applicable Annex I Part I properties incorporated throughout design, development and production?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.001']"
+    },
+    {
+      "id": "art.13.2",
+      "reference": "Article 13(2)",
+      "question": "How does the product risk assessment drive planning, design, production, delivery and maintenance decisions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.002']"
+    },
+    {
+      "id": "art.13.3",
+      "reference": "Article 13(3)",
+      "question": "Where are intended and foreseeable use, operational context, assets, lifetime, risks, Annex I applicability and implementation documented and kept current?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.003']"
+    },
+    {
+      "id": "art.13.4",
+      "reference": "Article 13(4)",
+      "question": "How does the technical file include the risk assessment and clear reasons for inapplicable essential requirements?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.004']"
+    },
+    {
+      "id": "art.13.5",
+      "reference": "Article 13(5)",
+      "question": "What due diligence covers third-party components, including open-source dependencies?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.6",
+      "reference": "Article 13(6)",
+      "question": "How are integrated component vulnerabilities reported upstream, remediated and relevant fixes shared where appropriate?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.006']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.7",
+      "reference": "Article 13(7)",
+      "question": "How are relevant findings, vulnerability information and third-party input systematically recorded and reassessed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.007']"
+    },
+    {
+      "id": "art.13.8",
+      "reference": "Article 13(8)",
+      "question": "How are vulnerability handling, coordinated disclosure and the support period justified, including the five-year minimum or a shorter expected use period?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.008']"
+    },
+    {
+      "id": "art.13.9",
+      "reference": "Article 13(9)",
+      "question": "How is each issued security update kept available for at least ten years or the remaining support period, whichever is longer?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.009']"
+    },
+    {
+      "id": "art.13.10",
+      "reference": "Article 13(10)",
+      "question": "If support is concentrated on a newer software version, how are eligibility, free access and migration without extra environment costs demonstrated?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.010']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.11",
+      "reference": "Article 13(11)",
+      "question": "If historical versions are publicly archived, where are users warned about unsupported versions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.011']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.12",
+      "reference": "Article 13(12)",
+      "question": "Where is the pre-market technical file, conformity assessment, EU declaration and CE marking decision?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.012']"
+    },
+    {
+      "id": "art.13.13",
+      "reference": "Article 13(13)",
+      "question": "How are the file and declaration retained for authorities for at least ten years after placement or the support period, whichever is longer?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.013']"
+    },
+    {
+      "id": "art.13.14",
+      "reference": "Article 13(14)",
+      "question": "How is continuing conformity monitored across production runs, changes to design, processes and referenced standards or schemes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.014']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13.15",
+      "reference": "Article 13(15)",
+      "question": "How can the product, type, batch or unit be identified and traced?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.015']"
+    },
+    {
+      "id": "art.13.16",
+      "reference": "Article 13(16)",
+      "question": "Where can users and authorities find manufacturer identification and contact details?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.016']"
+    },
+    {
+      "id": "art.13.17",
+      "reference": "Article 13(17)",
+      "question": "Where is an accessible single contact point with communication options beyond fully automated tools?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.017']"
+    },
+    {
+      "id": "art.13.18",
+      "reference": "Article 13(18)",
+      "question": "How are understandable Annex II instructions delivered and kept accessible for the required time, including online copies?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.018']"
+    },
+    {
+      "id": "art.13.19",
+      "reference": "Article 13(19)",
+      "question": "Where is the support end date displayed at purchase and how are end-of-support notifications handled when technically feasible?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.019']"
+    },
+    {
+      "id": "art.13.20",
+      "reference": "Article 13(20)",
+      "question": "How is the EU declaration supplied, including access to the full version when using the simplified declaration?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.020']"
+    },
+    {
+      "id": "art.13.21",
+      "reference": "Article 13(21)",
+      "question": "How are suspected nonconformities immediately corrected, or products withdrawn or recalled as appropriate?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.021']"
+    },
+    {
+      "id": "art.13.22",
+      "reference": "Article 13(22)",
+      "question": "Who responds to reasoned authority requests and cooperates on actions to address risks?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.022']"
+    },
+    {
+      "id": "art.13.23",
+      "reference": "Article 13(23)",
+      "question": "How will authorities and relevant users be informed before operations cease if compliance can no longer be maintained?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']/PARAG[@IDENTIFIER='013.023']"
+    },
+    {
+      "id": "art.14.1",
+      "reference": "Article 14(1)",
+      "question": "How is awareness of active exploitation recognised and notification made to the coordinating CSIRT and ENISA?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.001']"
+    },
+    {
+      "id": "art.14.2.a",
+      "reference": "Article 14(2)(a)",
+      "question": "How is the initial exploitation warning submitted without undue delay and within 24 hours of awareness?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.002']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.14.2.b",
+      "reference": "Article 14(2)(b)",
+      "question": "Unless already supplied, how are the required vulnerability details submitted without undue delay and within 72 hours of awareness?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.002']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.14.2.c",
+      "reference": "Article 14(2)(c)",
+      "question": "Unless already supplied, how are the description, severity, impact, available actor details and remedy reported within 14 days of a corrective or mitigating measure becoming available?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.002']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.14.3",
+      "reference": "Article 14(3)",
+      "question": "How is a severe incident affecting product security recognised and notified to the coordinating CSIRT and ENISA?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.003']"
+    },
+    {
+      "id": "art.14.4.a",
+      "reference": "Article 14(4)(a)",
+      "question": "How is the severe incident warning provided without undue delay and within 24 hours of awareness?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.004']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.14.4.b",
+      "reference": "Article 14(4)(b)",
+      "question": "Unless already supplied, how are the required incident details submitted without undue delay and within 72 hours of awareness?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.004']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.14.4.c",
+      "reference": "Article 14(4)(c)",
+      "question": "Unless already supplied, how are incident severity, impact, likely cause and mitigation reported within one month after the incident notification?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.004']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.14.5",
+      "reference": "Article 14(5)",
+      "question": "How is either severity criterion recognised, including threats to sensitive or important data or functions and possible introduction or execution of malicious code?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.005']"
+    },
+    {
+      "id": "art.14.6",
+      "reference": "Article 14(6)",
+      "question": "Who provides intermediate status reports on request?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.006']"
+    },
+    {
+      "id": "art.14.7",
+      "reference": "Article 14(7)",
+      "question": "How is the correct national endpoint selected, including fallback rules where there is no EU main establishment?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.007']"
+    },
+    {
+      "id": "art.14.8",
+      "reference": "Article 14(8)",
+      "question": "How are affected users and, where appropriate, all users informed about incidents or exploitation and available mitigations?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']/PARAG[@IDENTIFIER='014.008']"
+    },
+    {
+      "id": "art.16",
+      "reference": "Article 16",
+      "question": "How will the team use the reporting platform and handle any sensitive notification information?",
+      "selector": ".//ARTICLE[@IDENTIFIER='016']"
+    },
+    {
+      "id": "art.18",
+      "reference": "Article 18",
+      "question": "If an authorised representative is used, what written mandate covers permitted tasks and which duties stay with the manufacturer?",
+      "selector": ".//ARTICLE[@IDENTIFIER='018']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.23.1",
+      "reference": "Article 23(1)",
+      "question": "How can supplier names and addresses, and downstream economic operators’ details where available, be provided on request?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.001']"
+    },
+    {
+      "id": "art.23.2",
+      "reference": "Article 23(2)",
+      "question": "How is that information retained for the required ten-year periods in both directions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.002']"
+    },
+    {
+      "id": "annex.i.i.1",
+      "reference": "Annex I, Part I, point 1",
+      "question": "How does the security level of the design, development and production correspond to the assessed risks?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[1]"
+    },
+    {
+      "id": "annex.i.i.2.a",
+      "reference": "Annex I, Part I, point 2(a)",
+      "question": "How is the absence of known exploitable vulnerabilities checked before market release?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[1]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.b",
+      "reference": "Annex I, Part I, point 2(b)",
+      "question": "How are secure defaults, restoration of the original state and any permitted bespoke business agreement handled?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[2]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.c",
+      "reference": "Annex I, Part I, point 2(c)",
+      "question": "How are timely security updates supported, including default automation where applicable, notification, opt-out and postponement?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[3]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.d",
+      "reference": "Annex I, Part I, point 2(d)",
+      "question": "How is unauthorised access prevented and possible unauthorised access reported?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[4]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.e",
+      "reference": "Annex I, Part I, point 2(e)",
+      "question": "How is confidentiality protected in storage, in transit and during processing?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[5]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.f",
+      "reference": "Annex I, Part I, point 2(f)",
+      "question": "How are data, commands, programs and configuration protected from unauthorised modification and corruption reported?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[6]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.g",
+      "reference": "Annex I, Part I, point 2(g)",
+      "question": "How is processing limited to the data necessary for the intended purpose?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[7]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.h",
+      "reference": "Annex I, Part I, point 2(h)",
+      "question": "How do essential and basic functions stay available, including after incidents and under excessive load?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[8]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.i",
+      "reference": "Annex I, Part I, point 2(i)",
+      "question": "How are adverse effects on other devices, networks and services minimised?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[9]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.j",
+      "reference": "Annex I, Part I, point 2(j)",
+      "question": "How are exposed interfaces and the overall attack surface limited?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[10]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.k",
+      "reference": "Annex I, Part I, point 2(k)",
+      "question": "What measures limit the consequences of an incident?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[11]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.l",
+      "reference": "Annex I, Part I, point 2(l)",
+      "question": "How are security-relevant activities recorded and monitored, with a way for the user to opt out?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[12]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.i.2.m",
+      "reference": "Annex I, Part I, point 2(m)",
+      "question": "How can users permanently and securely erase data and settings, and securely transfer data where supported?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[1]/NP[2]/P/LIST/ITEM[13]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.i.ii.1",
+      "reference": "Annex I, Part II, point 1",
+      "question": "Where are components and vulnerabilities documented, including a machine-readable SBOM in a common format covering at least top-level dependencies?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.i.ii.2",
+      "reference": "Annex I, Part II, point 2",
+      "question": "How are vulnerabilities remedied without delay in proportion to risk, with security updates separate from feature updates where technically feasible?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.i.ii.3",
+      "reference": "Annex I, Part II, point 3",
+      "question": "How are effective, regular security tests and reviews performed?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.i.ii.4",
+      "reference": "Annex I, Part II, point 4",
+      "question": "How are resolved vulnerabilities, impact, severity and corrective steps publicly disclosed after an update, and any justified delay documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.i.ii.5",
+      "reference": "Annex I, Part II, point 5",
+      "question": "How is the coordinated vulnerability disclosure policy implemented and enforced?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "annex.i.ii.6",
+      "reference": "Annex I, Part II, point 6",
+      "question": "How are reports about product and third-party component vulnerabilities facilitated, including a contact address?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[6]/NP"
+    },
+    {
+      "id": "annex.i.ii.7",
+      "reference": "Annex I, Part II, point 7",
+      "question": "How are updates distributed securely and fixes delivered promptly, including automated security delivery where applicable?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[7]/NP"
+    },
+    {
+      "id": "annex.i.ii.8",
+      "reference": "Annex I, Part II, point 8",
+      "question": "How are security fixes distributed without delay, with appropriate user guidance and without charge unless a permitted bespoke agreement applies?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]/CONTENTS/GR.SEQ[2]/LIST/ITEM[8]/NP"
+    },
+    {
+      "id": "annex.ii.1",
+      "reference": "Annex II, point 1",
+      "question": "Where do instructions identify the manufacturer and its contact channels?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.ii.2",
+      "reference": "Annex II, point 2",
+      "question": "Where is the reporting contact for vulnerabilities and the disclosure policy location documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.ii.3",
+      "reference": "Annex II, point 3",
+      "question": "How do users identify the product unambiguously?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.ii.4",
+      "reference": "Annex II, point 4",
+      "question": "How are intended purpose, security environment, essential functions and security properties described?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.ii.5",
+      "reference": "Annex II, point 5",
+      "question": "Which reasonably foreseeable uses or circumstances could create significant cybersecurity risks?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "annex.ii.6",
+      "reference": "Annex II, point 6",
+      "question": "Where can users find the EU declaration online when applicable?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[6]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.ii.7",
+      "reference": "Annex II, point 7",
+      "question": "How are technical security support and the end date for security updates described?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[7]/NP"
+    },
+    {
+      "id": "annex.ii.8.a",
+      "reference": "Annex II, point 8(a)",
+      "question": "Where are secure setup and lifetime operation steps explained?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.ii.8.b",
+      "reference": "Annex II, point 8(b)",
+      "question": "How do updates and product changes affect data security?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.ii.8.c",
+      "reference": "Annex II, point 8(c)",
+      "question": "How are security updates installed?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.ii.8.d",
+      "reference": "Annex II, point 8(d)",
+      "question": "How are decommissioning and secure data removal explained?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.ii.8.e",
+      "reference": "Annex II, point 8(e)",
+      "question": "How can users disable automatic security update installation?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[5]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.ii.8.f",
+      "reference": "Annex II, point 8(f)",
+      "question": "What instructions does a downstream integrator need for cybersecurity and technical documentation?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[8]/NP/P/LIST/ITEM[6]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.ii.9",
+      "reference": "Annex II, point 9",
+      "question": "If users receive the SBOM, where can they access it?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]/CONTENTS/LIST/ITEM[9]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.27",
+      "reference": "Article 27",
+      "question": "Which standards, specifications or certificates support a presumption of conformity, and which requirements remain outside their scope?",
+      "selector": ".//ARTICLE[@IDENTIFIER='027']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.28.1",
+      "reference": "Article 28(1)",
+      "question": "How does the declaration identify the essential requirements demonstrated for the product and processes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']/PARAG[@IDENTIFIER='028.001']"
+    },
+    {
+      "id": "art.28.2",
+      "reference": "Article 28(2)",
+      "question": "Who maintains the required structure, procedure-specific elements, translations and updates?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']/PARAG[@IDENTIFIER='028.002']"
+    },
+    {
+      "id": "art.28.3",
+      "reference": "Article 28(3)",
+      "question": "Where several EU acts apply, how is a single declaration organised?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']/PARAG[@IDENTIFIER='028.003']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.28.4",
+      "reference": "Article 28(4)",
+      "question": "Who assumes responsibility for conformity when issuing the declaration?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']/PARAG[@IDENTIFIER='028.004']"
+    },
+    {
+      "id": "art.29",
+      "reference": "Article 29",
+      "question": "How are the general CE marking principles addressed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='029']"
+    },
+    {
+      "id": "art.30.1",
+      "reference": "Article 30(1)",
+      "question": "How is the CE marking displayed visibly, legibly and durably using the appropriate physical or software location?",
+      "selector": ".//ARTICLE[@IDENTIFIER='030']/PARAG[@IDENTIFIER='030.001']"
+    },
+    {
+      "id": "art.30.2",
+      "reference": "Article 30(2)",
+      "question": "If a smaller mark is used, how does it remain visible and legible?",
+      "selector": ".//ARTICLE[@IDENTIFIER='030']/PARAG[@IDENTIFIER='030.002']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.30.3",
+      "reference": "Article 30(3)",
+      "question": "When is the CE marking applied relative to placement on the market?",
+      "selector": ".//ARTICLE[@IDENTIFIER='030']/PARAG[@IDENTIFIER='030.003']"
+    },
+    {
+      "id": "art.30.4",
+      "reference": "Article 30(4)",
+      "question": "Where full quality assurance applies, how is the notified body identification number shown?",
+      "selector": ".//ARTICLE[@IDENTIFIER='030']/PARAG[@IDENTIFIER='030.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.31.1",
+      "reference": "Article 31(1)",
+      "question": "Where does the technical file describe conformity with the applicable product and process requirements, including Annex VII?",
+      "selector": ".//ARTICLE[@IDENTIFIER='031']/PARAG[@IDENTIFIER='031.001']"
+    },
+    {
+      "id": "art.31.2",
+      "reference": "Article 31(2)",
+      "question": "How is the file completed before market placement and kept current for the required period?",
+      "selector": ".//ARTICLE[@IDENTIFIER='031']/PARAG[@IDENTIFIER='031.002']"
+    },
+    {
+      "id": "art.31.3",
+      "reference": "Article 31(3)",
+      "question": "If other applicable EU legislation requires documentation for a high-risk AI system, how are the files combined?",
+      "selector": ".//ARTICLE[@IDENTIFIER='031']/PARAG[@IDENTIFIER='031.003']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.31.4",
+      "reference": "Article 31(4)",
+      "question": "Which language is used for documentation and correspondence with the notified body?",
+      "selector": ".//ARTICLE[@IDENTIFIER='031']/PARAG[@IDENTIFIER='031.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.32.1",
+      "reference": "Article 32(1)",
+      "question": "Which permitted conformity route covers both product properties and vulnerability handling?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.001']"
+    },
+    {
+      "id": "art.32.2",
+      "reference": "Article 32(2)",
+      "question": "For important class I products, how does coverage by standards, common specifications or certificates affect procedure selection?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.002']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.32.3",
+      "reference": "Article 32(3)",
+      "question": "Which eligible conformity procedure covers an important class II product?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.003']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.32.4",
+      "reference": "Article 32(4)",
+      "question": "Which certificate or procedure covers a critical product?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.32.5",
+      "reference": "Article 32(5)",
+      "question": "Where the open-source option for important products is used, how is technical documentation made public at market placement?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.v.1",
+      "reference": "Annex V, point 1",
+      "question": "What uniquely identifies the product in the declaration?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.v.2",
+      "reference": "Annex V, point 2",
+      "question": "Who is the manufacturer or representative and what is their address?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.v.3",
+      "reference": "Annex V, point 3",
+      "question": "Where does the declaration assign sole responsibility to the manufacturer?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.v.4",
+      "reference": "Annex V, point 4",
+      "question": "How does the declaration identify its object for traceability?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.v.5",
+      "reference": "Annex V, point 5",
+      "question": "Which applicable EU legislation is identified in the statement of conformity?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "annex.v.6",
+      "reference": "Annex V, point 6",
+      "question": "What standards, specifications or certifications does the declaration reference?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[6]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.v.7",
+      "reference": "Annex V, point 7",
+      "question": "What notified body, assessment and certificate information is included when applicable?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[7]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.v.8",
+      "reference": "Annex V, point 8",
+      "question": "Where are the signatory, authority, place, date and signature recorded?",
+      "selector": "./CONS.DOC/CONS.ANNEX[5]/CONTENTS/LIST/ITEM[8]/NP"
+    },
+    {
+      "id": "annex.vi",
+      "reference": "Annex VI",
+      "question": "When a simplified declaration is supplied, how does its wording identify the manufacturer, product and location of the full text?",
+      "selector": "./CONS.DOC/CONS.ANNEX[6]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.vii.1.a",
+      "reference": "Annex VII, point 1(a)",
+      "question": "Where is intended use described in the technical file?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[1]/NP/P/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.vii.1.b",
+      "reference": "Annex VII, point 1(b)",
+      "question": "Which software versions can affect conformity?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[1]/NP/P/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.vii.1.c",
+      "reference": "Annex VII, point 1(c)",
+      "question": "Where do hardware illustrations show relevant features and markings?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[1]/NP/P/LIST/ITEM[3]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.vii.1.d",
+      "reference": "Annex VII, point 1(d)",
+      "question": "Where are Annex II user information and instructions captured?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[1]/NP/P/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.vii.2.a",
+      "reference": "Annex VII, point 2(a)",
+      "question": "Where are design, architecture and component integration decisions documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[2]/NP/P/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "annex.vii.2.b",
+      "reference": "Annex VII, point 2(b)",
+      "question": "Where are vulnerability handling specifications, the SBOM, disclosure policy, reporting contact and secure update arrangements documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[2]/NP/P/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "annex.vii.2.c",
+      "reference": "Annex VII, point 2(c)",
+      "question": "How are production, monitoring and validation processes specified?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[2]/NP/P/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.vii.3",
+      "reference": "Annex VII, point 3",
+      "question": "Where are the risk assessment, applicability decisions and implementation of Annex I documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "annex.vii.4",
+      "reference": "Annex VII, point 4",
+      "question": "What information justifies the support period?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "annex.vii.5",
+      "reference": "Annex VII, point 5",
+      "question": "How are standards and specifications, partial use and alternative solutions documented?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "annex.vii.6",
+      "reference": "Annex VII, point 6",
+      "question": "Which test reports demonstrate product and process conformity?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[6]/NP"
+    },
+    {
+      "id": "annex.vii.7",
+      "reference": "Annex VII, point 7",
+      "question": "Where is the copy of the EU declaration of conformity?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[7]/NP"
+    },
+    {
+      "id": "annex.vii.8",
+      "reference": "Annex VII, point 8",
+      "question": "How will a reasoned request for the SBOM be fulfilled?",
+      "selector": "./CONS.DOC/CONS.ANNEX[7]/CONTENTS/LIST/ITEM[8]/NP"
+    },
+    {
+      "id": "annex.viii.i",
+      "reference": "Annex VIII, Part I",
+      "question": "For module A, how are internal controls, technical documentation, production, vulnerability handling, marking and declaration maintained?",
+      "selector": "./CONS.DOC/CONS.ANNEX[8]/CONTENTS/GR.SEQ[1]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.viii.ii",
+      "reference": "Annex VIII, Part II",
+      "question": "For module B, how are type examination, evidence, approval of changes, audits and certificate retention handled?",
+      "selector": "./CONS.DOC/CONS.ANNEX[8]/CONTENTS/GR.SEQ[2]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.viii.iii",
+      "reference": "Annex VIII, Part III",
+      "question": "For module C, how are production and processes kept consistent with the approved type, including marking and declaration?",
+      "selector": "./CONS.DOC/CONS.ANNEX[8]/CONTENTS/GR.SEQ[3]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.viii.iv",
+      "reference": "Annex VIII, Part IV",
+      "question": "For module H, how are the quality system, oversight, changes, audits, marking, declaration and document retention managed?",
+      "selector": "./CONS.DOC/CONS.ANNEX[8]/CONTENTS/GR.SEQ[4]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.53",
+      "reference": "Article 53",
+      "question": "How will authorities receive the required data and internal documentation in an understandable language on reasoned request?",
+      "selector": ".//ARTICLE[@IDENTIFIER='053']"
+    },
+    {
+      "id": "art.54.1",
+      "reference": "Article 54(1)",
+      "question": "How does the manufacturer cooperate with a national evaluation and respond to required corrective measures?",
+      "selector": ".//ARTICLE[@IDENTIFIER='054']/PARAG[@IDENTIFIER='054.001']"
+    },
+    {
+      "id": "art.54.4",
+      "reference": "Article 54(4)",
+      "question": "How will corrective action cover all affected products made available across the EU?",
+      "selector": ".//ARTICLE[@IDENTIFIER='054']/PARAG[@IDENTIFIER='054.004']"
+    },
+    {
+      "id": "art.56",
+      "reference": "Article 56",
+      "question": "How will EU-level corrective measures for products presenting significant cybersecurity risk be implemented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='056']"
+    },
+    {
+      "id": "art.57.2",
+      "reference": "Article 57(2)",
+      "question": "How will corrective steps cover all affected compliant products that still present significant cybersecurity risk?",
+      "selector": ".//ARTICLE[@IDENTIFIER='057']/PARAG[@IDENTIFIER='057.002']"
+    },
+    {
+      "id": "art.58",
+      "reference": "Article 58",
+      "question": "Who corrects formal shortcomings in marking, declarations, documentation and other required information?",
+      "selector": ".//ARTICLE[@IDENTIFIER='058']"
+    },
+    {
+      "id": "art.63",
+      "reference": "Article 63",
+      "question": "How will confidential information handled under the Regulation be protected?",
+      "selector": ".//ARTICLE[@IDENTIFIER='063']"
+    }
+  ]
+}

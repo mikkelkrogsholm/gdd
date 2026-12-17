@@ -22,6 +22,16 @@ The five validations yield model-PASS, backend-readiness-PASS, screen-readiness-
 
 Repeat `--scope` and `--profile` for multiple selections. `--output report.json` saves the report in a new file; existing files are not overwritten. Validation exit 0 means all reported requested checks are PASS/GRANTED; 1 means at least one FAIL/DENIED; 2 means UNKNOWN/UNRESOLVED without a known failure. In Rust, `report.result("readiness")` aggregates the readiness checks with FAIL before UNKNOWN before PASS.
 
+## Compare a project to a requirement profile
+
+`gdd coverage MODEL --profile eu-cra|FILE [--assessment FILE]` inspects
+the whole selected catalog. `--init` creates a new undecided assessment.
+`--diff` compares its baseline to the current catalog and traces affected
+actions. Choose `--check`, `--require-mapping` or `--require-evidence` to
+enforce progressively stronger checks. The command accepts the PDD host
+options below. See [coverage](docs/coverage.md) for output, exit codes,
+trust boundaries and the scope of the manufacturer review.
+
 ## Inspect proof obligations
 
 `gdd pdd MODEL --scope ID [--format json|text] [--output FILE]` derives a

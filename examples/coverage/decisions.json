@@ -1,0 +1,36 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "decisions",
+  "version": "1.0",
+  "title": "GDD decision integrity",
+  "scope": "Five selected properties of the GDD validator. No regulatory claims.",
+  "source": "verification/wiki/decisions.md",
+  "source_sha256": "c4c0fbe19e0ce756355a56e0d0ba25025e2dc4a097e5c46c228bfd1624349a41",
+  "requirements": [
+    {
+      "id": "strict.result",
+      "reference": "Strict evidence gate",
+      "question": "Can an empty check set or a gap lead to an accepted implementation?"
+    },
+    {
+      "id": "current.result",
+      "reference": "Current evidence",
+      "question": "Can a result for another revision pass?"
+    },
+    {
+      "id": "authority",
+      "reference": "Authorization",
+      "question": "How does rejection affect a grant?"
+    },
+    {
+      "id": "conflict",
+      "reference": "Parallel writes",
+      "question": "Are overlapping writes and shared workspaces detected?"
+    },
+    {
+      "id": "impact",
+      "reference": "Dependency checks",
+      "question": "Does traversal find all affected callers in the bounded three-action test?"
+    }
+  ]
+}

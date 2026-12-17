@@ -2,7 +2,7 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "400b816a467cec31afca494491a301d7068f76e8",
+    "git_base_revision": "18ba2c51747c83aed4512443506c18f6c57ff103",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
@@ -15,8 +15,8 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "c9d06f0cf160c5b04a4590668a1a388272146a76609ab1cb502042db5da7473c",
-      "bytes": 4245
+      "sha256": "6c75980ddd8d89f2937e2cca1d57d5413217edc135d9f1056a5200f560e4bfd8",
+      "bytes": 4618
     },
     {
       "path": "references/gdd/GRAPHIFY.md",
@@ -33,14 +33,14 @@
     {
       "path": "references/gdd/SPEC.md",
       "source": "SPEC.md",
-      "sha256": "a60cc97edbb44176b8a06b7f4b43921c092e30e2445bc5d1bb850171618d90a8",
-      "bytes": 14327
+      "sha256": "726d4751fa0fe891ba8fd09a95303c10c6e666d9f067a5971049f5146314c178",
+      "bytes": 14683
     },
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "8835878e6cb00866e86137f0c6a090c86b36a830735fdfa7b5da5d5bc005a793",
-      "bytes": 18815
+      "sha256": "d41e0f3b2db16b6d55184cfcd9d515c5edb521dbd93e64595cc70041c1a5d3d3",
+      "bytes": 19359
     },
     {
       "path": "references/gdd/VIEWER.md",
@@ -51,14 +51,14 @@
     {
       "path": "references/gdd/WORKFLOW.md",
       "source": "WORKFLOW.md",
-      "sha256": "6bb4dcde7943db0bdb6ca474859b202c025503774307f6644b2d76c0fa3ed845",
-      "bytes": 10903
+      "sha256": "06bc3b41ef301fbe1003ceedfbec452eb5c327a7e3e69ca24a0448e91b0f02aa",
+      "bytes": 11105
     },
     {
       "path": "references/gdd/agents/gdd-lead.md",
       "source": "agents/gdd-lead.md",
-      "sha256": "865f248256cdf72b1702fc8a8505de73e6d8584d5cfd9ed2fe8b345cbb48543d",
-      "bytes": 3580
+      "sha256": "41ac1f478f9a1e6db71bf5f120cceda5ca7b69de51f6bfd9b7f223b091b1ead9",
+      "bytes": 3873
     },
     {
       "path": "references/gdd/agents/gdd-worker.md",
@@ -77,6 +77,12 @@
       "source": "docs/alignment.md",
       "sha256": "545e71e532a4ad032e66dd64f3e7ad1c11b5f49134291c77b1977960d489ed78",
       "bytes": 3681
+    },
+    {
+      "path": "references/gdd/docs/coverage.md",
+      "source": "docs/coverage.md",
+      "sha256": "29f8cfd45b229b5c653a39b2a8fe5dc3e55a89bdc1339386547662787bb9e3c1",
+      "bytes": 12403
     },
     {
       "path": "references/gdd/docs/inspection.md",
@@ -105,14 +111,38 @@
     {
       "path": "references/gdd/docs/pdd.md",
       "source": "docs/pdd.md",
-      "sha256": "5a99ff446095ad4d80fb345fd42a5488fa4b6de10ba92e23a25adb012e488b68",
-      "bytes": 11840
+      "sha256": "ea6781c0c9ab7e1d9471da8c5ae677f1cc99c0c0a16d9855b99592c226ac7777",
+      "bytes": 12060
     },
     {
       "path": "references/gdd/docs/work-overview.md",
       "source": "docs/work-overview.md",
       "sha256": "1af03e5e2a5bf7ae4076033bf0a5c12ac7e30f78a3040d61b383e75d7fd32e42",
       "bytes": 2680
+    },
+    {
+      "path": "references/gdd/examples/coverage/decisions-assessment.json",
+      "source": "examples/coverage/decisions-assessment.json",
+      "sha256": "9e97f371349e1ef147211ddff71a28c4f8f5e3c5cc27534102fce07ddd3fdb9b",
+      "bytes": 2867
+    },
+    {
+      "path": "references/gdd/examples/coverage/decisions.json",
+      "source": "examples/coverage/decisions.json",
+      "sha256": "453517987f0721a95487a9418cd769432b74ab8d20f18c75296bb83c6d851a1e",
+      "bytes": 1125
+    },
+    {
+      "path": "references/gdd/examples/coverage/release-assessment.json",
+      "source": "examples/coverage/release-assessment.json",
+      "sha256": "c2a98ef124d77ffd7ba5c8555b02f396599af605d54f24590d208d87ffef5b8f",
+      "bytes": 1392
+    },
+    {
+      "path": "references/gdd/examples/coverage/release.json",
+      "source": "examples/coverage/release.json",
+      "sha256": "3eacf68b643eaebd381cb1a129b2c7fb1975a44d9eaad24f89c97e62b6ac99e9",
+      "bytes": 649
     },
     {
       "path": "references/gdd/examples/pdd/model.gdd.json",
@@ -141,8 +171,8 @@
     {
       "path": "references/gdd/schemas/README.md",
       "source": "schemas/README.md",
-      "sha256": "3b6b6e2ee4666ff0a8e604c5c4de841695a6dcd7cf7e3e82b66cc8501b54bf03",
-      "bytes": 5609
+      "sha256": "9b71c6997032a58c8ddb0d50419b517d1690e1d0d363b454c78deca6380d052a",
+      "bytes": 5811
     },
     {
       "path": "references/gdd/schemas/boundaries.schema.json",
@@ -155,6 +185,12 @@
       "source": "schemas/code-observation.schema.json",
       "sha256": "40105bfacb3697085bab9a277c930256a5c5952b244890ef4fcd910610f6b349",
       "bytes": 10027
+    },
+    {
+      "path": "references/gdd/schemas/coverage.schema.json",
+      "source": "schemas/coverage.schema.json",
+      "sha256": "796c3eccc923c975a031618bda7167b3adfef71e1e81d5b81133949168a32619",
+      "bytes": 6894
     },
     {
       "path": "references/gdd/schemas/design-review.schema.json",
@@ -281,6 +317,12 @@
       "source": "schemas/workflow.schema.json",
       "sha256": "8f8b74770b0133d8ae49fe4c69444ed4ffa212e9963d48049bf2e0b48aa574f8",
       "bytes": 27683
+    },
+    {
+      "path": "references/gdd/src/coverage/eu-cra.json",
+      "source": "src/coverage/eu-cra.json",
+      "sha256": "6f13005026a2d64ff77c9e30481532ffe39332cc72823a863d7fc50f97debfe9",
+      "bytes": 39825
     },
     {
       "path": "references/gdd/standard/AGENT-PROTOCOL.md",
