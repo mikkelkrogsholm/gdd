@@ -2,9 +2,17 @@
 
 **Give a coding agent a map of what the software should do and a way to check its work.**
 
-GDD keeps requirements, architecture and verification decisions in a graph alongside
-your code. When the next agent opens the project, it can find the promise behind
-a function, see what a change might affect and check which results still apply.
+Graph-Driven Development (GDD) connects requirements, design decisions and checks
+in a graph that lives alongside your code. **[Proof-Driven Development (PDD)](#proof-driven-development-pdd)**
+is part of the method. Before changing code, the agent states what the software
+must do and how a check would catch a mistake. You can use GDD in any language.
+
+| What do you want to know? | Where to start |
+| --- | --- |
+| How does our code compare with the design? | Import a code map from [Graphify](#graphify-and-existing-code) to spot differences. |
+| What could break if we make this change? | [Impact analysis](docs/inspection.md) traces dependencies. [Risk assessment](#risk-assessment) identifies scenarios to test. |
+| Have we considered the EU Cyber Resilience Act (CRA)? | The optional [CRA profile](#eu-cyber-resilience-act-cra) tracks decisions and evidence for 139 manufacturer review questions. |
+| Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
@@ -70,11 +78,11 @@ flowchart LR
 ```
 
 1. **Capture the source.** Keep the request and its rationale in the [project wiki](docs/knowledge.md).
-   Existing code and optional [Graphify imports](GRAPHIFY.md) describe what happens today.
+   Record what the existing code does today and where the new requirement differs.
 2. **Model the decision.** Give the reservation action a stable ID. Link it to the
    rule, callers, data and scenarios. Review [the impact](docs/inspection.md) before editing.
-3. **Choose the check first.** [Proof-Driven Development](docs/pdd.md) asks what must hold
-   and which defect the check would catch. Here, try the third seat at another concert.
+3. **Choose the check first.** Try to reserve a third seat at a different concert.
+   A test confined to one concert would pass under both policies and miss the defect.
 4. **Build and verify.** Implement the change. Run the checks against the integrated
    revision. Store the results and assumptions so a later agent can tell what changed.
 
@@ -82,6 +90,22 @@ In the [concert experiment](examples/concert-app/README.md), the old policy fail
 **8 of 10** checks for the new rule. The revised policy passed **all 10**.
 The [replay](conformance/README.md#concert-policy-replay) also tests the transition
 with existing data. [Original experiment and limitations](examples/concert-app/evidence/README.md)
+
+### Graphify and existing code
+
+If you already have a codebase, the optional [Graphify adapter](GRAPHIFY.md)
+imports observations about the code and its dependencies. Use them to find
+where the current limit is enforced. Keep the product decision about what the
+limit **should** be separate. [Compare the two](docs/alignment.md) before
+deciding what to keep, change or rewrite.
+
+### Risk assessment
+
+For each action, explain whether authorization, idempotency, boundary cases,
+concurrency and atomicity matter. Link relevant risks to scenarios. What if
+two requests arrive at once for the last available seat? The
+[readiness check](standard/VALIDATION.md#4-scoped-readiness-profile) looks
+for an assessment and the required scenarios. Running them is a separate step.
 
 ## Try the Rust CLI
 
@@ -148,11 +172,42 @@ the [command contract](VALIDATOR.md) and parse the report. An inspection can
 succeed while an unrequested assessment remains open. Missing checks never
 become passing tests just because a plan exists.
 
-### Has anyone considered every requirement?
+### Proof-Driven Development (PDD)
 
-A project can overlook an entire requirement. Compare it with an independent
-catalog, such as a release policy or the optional EU Cyber Resilience Act
-manufacturer review. Try the included two-question policy from the checkout.
+The [PDD example](docs/pdd.md) checks whether a package matches a device.
+The answer must be true exactly when the two variant codes match. Inspect
+the claim, its assumptions and a known defect the check must catch.
+
+```sh
+gdd pdd examples/pdd/model.gdd.json --scope action.match --format text
+```
+
+The model and readiness checks pass. Required checks are `UNKNOWN` because
+the example has a plan but no recorded result. Add `--require-evidence` and
+the command exits 2. `gdd pdd` inspects evidence. The project runs the tests
+or verifier separately.
+
+### EU Cyber Resilience Act (CRA)
+
+A graph can miss an entire requirement. The optional [CRA profile](src/coverage/eu-cra.json)
+lets a manufacturer check whether the team has considered 139 questions for
+a specific product and release. Run it offline on the same example.
+
+```sh
+gdd coverage examples/pdd/model.gdd.json --profile eu-cra --format summary
+```
+
+The example has no assessment, so the report shows **0/139 decisions**.
+Add `--check` to require a reasoned decision for every question. It exits 2
+here. [Start a CRA review](docs/coverage.md#start-a-manufacturers-cra-review)
+to record what applies, explain exclusions and link decisions to software
+checks or process documentation. GDD tracks the review. Establishing legal
+conformity requires a separate assessment.
+
+### Custom requirement profiles
+
+You can also [write your own catalog](docs/coverage.md#author-a-local-profile-or-use-the-library).
+Try the included two-question release policy on the same model.
 
 ```sh
 gdd coverage examples/pdd/model.gdd.json \
@@ -170,12 +225,7 @@ PDD evidence     0/1  UNKNOWN
 Replace `--require-mapping` with `--require-evidence`. The same example
 exits 2 because its promised check has no trusted result.
 
-For an offline CRA review, run `gdd coverage "$work/project/gdd.json" --profile eu-cra --format summary`.
-The [bundled profile](src/coverage/eu-cra.json) contains 139 review questions.
-A coverage report tracks decisions and supporting evidence. Legal applicability
-and conformity require separate assessment. [Create a review or use your own catalog](docs/coverage.md)
-
-### How GDD checks itself
+### How GDD checks itself with Verus
 
 GDD models its own [decision rules](verification/gdd-graph.md). Verus checks
 [seven Rust functions](src/decision.rs) used in production. Independent
