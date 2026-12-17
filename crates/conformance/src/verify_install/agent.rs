@@ -23,9 +23,17 @@ pub(super) fn check(run: &mut Runner) -> Result<()> {
             && info["tool"]["version"] == env!("CARGO_PKG_VERSION")
             && info["default_model_format"] == "gdd/0.3"
             && info["commands"].as_array().is_some_and(|commands| {
-                ["init", "graphify", "pdd", "coverage", "validate"]
-                    .iter()
-                    .all(|name| commands.iter().any(|command| command == name))
+                [
+                    "init",
+                    "graphify",
+                    "guard",
+                    "pdd",
+                    "coverage",
+                    "validate",
+                    "workspace",
+                ]
+                .iter()
+                .all(|name| commands.iter().any(|command| command == name))
             }),
         "missing agent capabilities"
     );

@@ -286,14 +286,7 @@ impl ImpactReport {
     ) -> io::Result<()> {
         let records: BTreeMap<_, _> = model.bundle.records().map(|r| (r.id, r.value)).collect();
         let revision = self.spec_revision.as_deref();
-        let invalid = model.invalid_records(&records, revision);
-        let current = records
-            .iter()
-            .filter(|(_, r)| get(r, "spec_revision").and_then(text) == revision)
-            .map(|(&id, &r)| (id, r))
-            .collect();
-        // Without host verification only compatible check plans can retire.
-        let retired = super::implementation::retired(&current, &invalid, &Value::Null);
+        let omitted_records = exclusions(model, &records, revision);
         let mut code_bindings = "absent";
         for (id, record) in records {
             let (kind, action, field) = match string(record, "kind") {
@@ -308,12 +301,8 @@ impl ImpactReport {
                 continue;
             }
             let implementation = get(record, "implementation").and_then(text);
-            let omitted = if retired.contains(id) {
-                Some("Retired by a valid compatible current-model check-plan supersession.")
-            } else if get(record, "spec_revision").and_then(text) != revision
-                || invalid.contains(id)
-            {
-                Some("Historical revision or invalid record; never rebound to the selected model.")
+            let omitted = if let Some(reason) = omitted_records.get(id) {
+                Some(*reason)
             } else if self
                 .implementation
                 .as_deref()
@@ -356,10 +345,54 @@ impl ImpactReport {
     }
 }
 
+/// Apply the same ledger eligibility checks before projecting member records.
+pub(crate) fn omitted_records(bundle: &Bundle) -> BTreeMap<String, &'static str> {
+    let model = super::semantics(bundle, bundle.manifest().unwrap(), &[]);
+    let revision = bundle.snapshot().map(|s| s.revision.as_str());
+    let records: BTreeMap<_, _> = bundle.records().map(|r| (r.id, r.value)).collect();
+    exclusions(&model, &records, revision)
+        .into_iter()
+        .map(|(id, reason)| (id.into(), reason))
+        .collect()
+}
+
+fn exclusions<'a>(
+    model: &Model<'a>,
+    records: &BTreeMap<&'a str, &'a Value>,
+    revision: Option<&str>,
+) -> BTreeMap<&'a str, &'static str> {
+    let invalid = model.invalid_records(records, revision);
+    let current = records
+        .iter()
+        .filter(|(_, r)| get(r, "spec_revision").and_then(text) == revision)
+        .map(|(&id, &r)| (id, r))
+        .collect();
+    // Without host verification only compatible check plans can retire.
+    let retired = super::implementation::retired(&current, &invalid, &Value::Null);
+    records
+        .keys()
+        .filter_map(|&id| {
+            if retired.contains(id) {
+                Some((
+                    id,
+                    "Retired by a valid compatible current-model check-plan supersession.",
+                ))
+            } else if !current.contains_key(id) || invalid.contains(id) {
+                Some((
+                    id,
+                    "Historical revision or invalid record; never rebound to the selected model.",
+                ))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 type Adjacency<'a> = BTreeMap<&'a str, Vec<ContextLink<'a>>>;
 type Paths<'a> = BTreeMap<&'a str, Vec<ContextLink<'a>>>;
 
-fn dependencies<'a>(bundle: &'a Bundle, graph: &ContextGraph<'a>) -> Adjacency<'a> {
+pub(crate) fn dependencies<'a>(bundle: &'a Bundle, graph: &ContextGraph<'a>) -> Adjacency<'a> {
     let custom: BTreeSet<_> = bundle
         .extensions()
         .flat_map(|(_, doc)| entries(&doc.value, "relations"))

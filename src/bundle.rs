@@ -1400,7 +1400,7 @@ fn is_external_uri(uri: &str) -> bool {
     })
 }
 
-fn valid_hash(hash: &str) -> bool {
+pub(crate) fn valid_hash(hash: &str) -> bool {
     hash.len() == 64
         && hash
             .bytes()
@@ -1602,7 +1602,7 @@ fn decode_document(
     Ok((kind, value))
 }
 
-fn portable_path(path: &Path) -> Option<String> {
+pub(crate) fn portable_path(path: &Path) -> Option<String> {
     let mut parts = Vec::new();
     for component in path.components() {
         let Component::Normal(part) = component else {

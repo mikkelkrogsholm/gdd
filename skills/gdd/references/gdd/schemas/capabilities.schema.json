@@ -26,7 +26,11 @@
         "properties": {
           "id": { "$ref": "#/$defs/text" },
           "version": { "$ref": "#/$defs/text" },
-          "requirements": { "type": "integer", "minimum": 1 }
+          "requirements": { "type": "integer", "minimum": 1 },
+          "celex": { "$ref": "#/$defs/text" },
+          "source": { "$ref": "#/$defs/text" },
+          "archive": { "$ref": "#/$defs/text" },
+          "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
         }
       }
     }

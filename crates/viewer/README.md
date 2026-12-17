@@ -8,6 +8,21 @@ cargo run --locked -p gdd -- view examples/fragmented.gdd.yaml --scope component
 cargo run --locked -p gdd-viewer -- notes.gddview
 ```
 
+For several projects, open a published [workspace](../../docs/workspaces.md)
+or a saved impact report. From a full checkout with the 1.1 tools installed,
+try the recorded prediction and then explore the current graph.
+
+```sh
+gdd-viewer verification/workspaces/prediction.gddslice
+work=$(mktemp -d)
+gdd workspace build verification/workspace.json --output "$work/index"
+gdd-viewer "$work/index"
+```
+
+Use **Locate** to find `Plan::text`, select the renderer and choose **Impact**.
+The [workspace controls](../../VIEWER.md#explore-a-workspace) explain which
+paths you can follow from a detached file.
+
 Building the viewer requires Rust 1.95 or newer. Running it requires a desktop with OpenGL. On Linux it
 uses X11 or Wayland. The native window was tested on Linux with Xvfb and Mesa
 software rendering. The root CLI remains the default Cargo package.

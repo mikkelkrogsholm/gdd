@@ -15,8 +15,14 @@ Two read-only examples include models and check plans. Inspect the
 Running the checks requires the corresponding code and trusted host in
 the source checkout.
 
+See [Workspaces](gdd/docs/workspaces.md) for cross-project queries.
+The [self-check](gdd/verification/workspaces/experiment.md) uses code bindings
+in the full checkout. The bundled plans can be read independently.
+
 The [coverage guide](gdd/docs/coverage.md) includes two local profiles,
-their assessments and an [EU CRA manufacturer catalog](gdd/src/coverage/eu-cra.json).
+their assessments and EU catalogs for [CRA](gdd/src/coverage/eu-cra.json),
+[GDPR](gdd/src/coverage/eu-gdpr.json), [NIS2](gdd/src/coverage/eu-nis2.json)
+and the [AI Act](gdd/src/coverage/eu-ai-act.json).
 Treat these as review material. A profile cannot grant authority or attest a check.
 
 The source index records per-file SHA-256 and byte sizes. It also records the
@@ -39,16 +45,20 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/PERSPECTIVES.md` | [docs/PERSPECTIVES.md](gdd/docs/PERSPECTIVES.md) |
 | `docs/alignment.md` | [docs/alignment.md](gdd/docs/alignment.md) |
 | `docs/coverage.md` | [docs/coverage.md](gdd/docs/coverage.md) |
+| `docs/guard.md` | [docs/guard.md](gdd/docs/guard.md) |
 | `docs/inspection.md` | [docs/inspection.md](gdd/docs/inspection.md) |
 | `docs/issues.md` | [docs/issues.md](gdd/docs/issues.md) |
 | `docs/knowledge.md` | [docs/knowledge.md](gdd/docs/knowledge.md) |
 | `docs/model-diff.md` | [docs/model-diff.md](gdd/docs/model-diff.md) |
 | `docs/pdd.md` | [docs/pdd.md](gdd/docs/pdd.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
+| `docs/workspaces.md` | [docs/workspaces.md](gdd/docs/workspaces.md) |
 | `examples/coverage/decisions-assessment.json` | [examples/coverage/decisions-assessment.json](gdd/examples/coverage/decisions-assessment.json) |
 | `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
 | `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
+| `examples/guard/alignment.json` | [examples/guard/alignment.json](gdd/examples/guard/alignment.json) |
+| `examples/guard/policy.json` | [examples/guard/policy.json](gdd/examples/guard/policy.json) |
 | `examples/knowledge/gdd-graph.md` | [examples/knowledge/gdd-graph.md](gdd/examples/knowledge/gdd-graph.md) |
 | `examples/knowledge/model.gdd.json` | [examples/knowledge/model.gdd.json](gdd/examples/knowledge/model.gdd.json) |
 | `examples/knowledge/request.json` | [examples/knowledge/request.json](gdd/examples/knowledge/request.json) |
@@ -57,6 +67,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `examples/knowledge/workshop.md` | [examples/knowledge/workshop.md](gdd/examples/knowledge/workshop.md) |
 | `examples/pdd/model.gdd.json` | [examples/pdd/model.gdd.json](gdd/examples/pdd/model.gdd.json) |
 | `examples/pdd/records.json` | [examples/pdd/records.json](gdd/examples/pdd/records.json) |
+| `examples/workspaces/workspace.json` | [examples/workspaces/workspace.json](gdd/examples/workspaces/workspace.json) |
 | `extensions/product-0.1.json` | [extensions/product-0.1.json](gdd/extensions/product-0.1.json) |
 | `extensions/product-0.1.json` | [gdd_validator/extensions/product-0.1.json](gdd/gdd_validator/extensions/product-0.1.json) |
 | `schemas/README.md` | [schemas/README.md](gdd/schemas/README.md) |
@@ -72,6 +83,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/gdd.schema.json` | [schemas/gdd.schema.json](gdd/schemas/gdd.schema.json) |
 | `schemas/graphify-mapping.schema.json` | [schemas/graphify-mapping.schema.json](gdd/schemas/graphify-mapping.schema.json) |
 | `schemas/impact.schema.json` | [schemas/impact.schema.json](gdd/schemas/impact.schema.json) |
+| `schemas/law.schema.json` | [schemas/law.schema.json](gdd/schemas/law.schema.json) |
 | `schemas/model-diff.schema.json` | [schemas/model-diff.schema.json](gdd/schemas/model-diff.schema.json) |
 | `schemas/native-view-state.schema.json` | [schemas/native-view-state.schema.json](gdd/schemas/native-view-state.schema.json) |
 | `schemas/observations.schema.json` | [schemas/observations.schema.json](gdd/schemas/observations.schema.json) |
@@ -85,7 +97,12 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/view-state.schema.json` | [schemas/view-state.schema.json](gdd/schemas/view-state.schema.json) |
 | `schemas/view.schema.json` | [schemas/view.schema.json](gdd/schemas/view.schema.json) |
 | `schemas/workflow.schema.json` | [schemas/workflow.schema.json](gdd/schemas/workflow.schema.json) |
+| `schemas/workspace.schema.json` | [schemas/workspace.schema.json](gdd/schemas/workspace.schema.json) |
+| `src/coverage/eu-ai-act.json` | [src/coverage/eu-ai-act.json](gdd/src/coverage/eu-ai-act.json) |
 | `src/coverage/eu-cra.json` | [src/coverage/eu-cra.json](gdd/src/coverage/eu-cra.json) |
+| `src/coverage/eu-gdpr.json` | [src/coverage/eu-gdpr.json](gdd/src/coverage/eu-gdpr.json) |
+| `src/coverage/eu-nis2.json` | [src/coverage/eu-nis2.json](gdd/src/coverage/eu-nis2.json) |
+| `src/coverage/law-sections.json` | [src/coverage/law-sections.json](gdd/src/coverage/law-sections.json) |
 | `standard/AGENT-PROTOCOL.md` | [standard/AGENT-PROTOCOL.md](gdd/standard/AGENT-PROTOCOL.md) |
 | `standard/DECISIONS.md` | [standard/DECISIONS.md](gdd/standard/DECISIONS.md) |
 | `standard/DESIGN-PRINCIPLES.md` | [standard/DESIGN-PRINCIPLES.md](gdd/standard/DESIGN-PRINCIPLES.md) |
@@ -93,11 +110,30 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `standard/INTEGRATIONS.md` | [standard/INTEGRATIONS.md](gdd/standard/INTEGRATIONS.md) |
 | `standard/MIGRATION.md` | [standard/MIGRATION.md](gdd/standard/MIGRATION.md) |
 | `standard/VALIDATION.md` | [standard/VALIDATION.md](gdd/standard/VALIDATION.md) |
+| `templates/guard/wt.toml` | [templates/guard/wt.toml](gdd/templates/guard/wt.toml) |
 | `verification/README.md` | [verification/README.md](gdd/verification/README.md) |
+| `verification/cli/claims.md` | [verification/cli/claims.md](gdd/verification/cli/claims.md) |
+| `verification/cli/gdd-graph.md` | [verification/cli/gdd-graph.md](gdd/verification/cli/gdd-graph.md) |
+| `verification/cli/gdd.json` | [verification/cli/gdd.json](gdd/verification/cli/gdd.json) |
+| `verification/cli/records.json` | [verification/cli/records.json](gdd/verification/cli/records.json) |
 | `verification/gdd-graph.md` | [verification/gdd-graph.md](gdd/verification/gdd-graph.md) |
 | `verification/gdd.json` | [verification/gdd.json](gdd/verification/gdd.json) |
+| `verification/pdd-output/claims.md` | [verification/pdd-output/claims.md](gdd/verification/pdd-output/claims.md) |
+| `verification/pdd-output/gdd-graph.md` | [verification/pdd-output/gdd-graph.md](gdd/verification/pdd-output/gdd-graph.md) |
+| `verification/pdd-output/gdd.json` | [verification/pdd-output/gdd.json](gdd/verification/pdd-output/gdd.json) |
+| `verification/pdd-output/records.json` | [verification/pdd-output/records.json](gdd/verification/pdd-output/records.json) |
 | `verification/records.json` | [verification/records.json](gdd/verification/records.json) |
 | `verification/wiki/decisions.md` | [verification/wiki/decisions.md](gdd/verification/wiki/decisions.md) |
+| `verification/workspace.json` | [verification/workspace.json](gdd/verification/workspace.json) |
+| `verification/workspaces/claims.md` | [verification/workspaces/claims.md](gdd/verification/workspaces/claims.md) |
+| `verification/workspaces/comparison.json` | [verification/workspaces/comparison.json](gdd/verification/workspaces/comparison.json) |
+| `verification/workspaces/experiment.md` | [verification/workspaces/experiment.md](gdd/verification/workspaces/experiment.md) |
+| `verification/workspaces/gdd-graph.md` | [verification/workspaces/gdd-graph.md](gdd/verification/workspaces/gdd-graph.md) |
+| `verification/workspaces/gdd.json` | [verification/workspaces/gdd.json](gdd/verification/workspaces/gdd.json) |
+| `verification/workspaces/prediction.gddslice` | [verification/workspaces/prediction.gddslice](gdd/verification/workspaces/prediction.gddslice) |
+| `verification/workspaces/prediction.png` | [verification/workspaces/prediction.png](gdd/verification/workspaces/prediction.png) |
+| `verification/workspaces/records.json` | [verification/workspaces/records.json](gdd/verification/workspaces/records.json) |
+| `verification/workspaces/review.md` | [verification/workspaces/review.md](gdd/verification/workspaces/review.md) |
 
 ## Optional repository references
 
@@ -158,6 +194,11 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `src/model/planning.rs`
 - `src/report.rs`
 - `tests/rust_decisions.rs`
+- `tests/rust_workspace.rs`
+- `tests/rust_workspace_assets.rs`
+- `tests/rust_workspace_review.rs`
+- `tests/rust_workspace_scale.rs`
+- `tests/rust_workspace_self.rs`
 - `verification/main.rs`
 - `verification/policy.json`
 - `verification/request.json`

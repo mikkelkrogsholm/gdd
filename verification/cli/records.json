@@ -1,0 +1,24 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.cli",
+  "records": {
+    "check.pdd": {
+      "kind": "check",
+      "description": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+      "spec_revision": "sha256:74aa99075d3896dca214d45c39d084eab52e2b8c6cc9d94fb7e7335cb1d5c476",
+      "scope": [
+        "rule.pdd",
+        "scenario.normal.pdd",
+        "scenario.boundary.pdd"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "strict-and-planning"
+      ]
+    }
+  }
+}

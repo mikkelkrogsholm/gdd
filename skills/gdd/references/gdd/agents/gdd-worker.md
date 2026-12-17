@@ -3,6 +3,11 @@
 Input is a `gdd-dispatch/0.1` from the lead. Work only within the user's mandate,
 the repository's rules, and the package's declared write area.
 
+When [GDD Guard](../docs/guard.md) is installed, read the local packet with
+`gdd guard start --format json`. Check the task against your dispatch. Run
+`gdd guard check --staged` on your proposed commit. Report any mismatch,
+blocked rule or missing evidence. Leave host policy changes to the lead.
+
 Read `package.scope`, `implementation_targets`, deliverables, and integration_plan.
 Read complete contracts, pseudocode, applicable rules/scenarios, boundary contracts,
 design references, and required check plans in the package. Use the supplied locators

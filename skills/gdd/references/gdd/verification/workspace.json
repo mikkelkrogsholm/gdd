@@ -1,0 +1,73 @@
+{
+  "format": "gdd-workspace/0.1",
+  "id": "workspace.gdd",
+  "repositories": {
+    "gdd": {"path": "..", "revision": "worktree"}
+  },
+  "graphs": {
+    "decisions": {
+      "repository": "gdd",
+      "model": "verification/gdd.json",
+      "bindings": {
+        "action.impact": {"path": "src/model/impact.rs", "symbol": "dependencies"},
+        "action.evidence": {"path": "src/decision.rs", "symbol": "observation"},
+        "action.gate": {"path": "src/decision.rs", "symbol": "gate"},
+        "action.conflict": {"path": "src/decision.rs", "symbol": "conflict"},
+        "action.authority": {"path": "src/decision.rs", "symbol": "authority"},
+        "check.routes": {"path": "tests/rust_decisions.rs", "symbol": "the_self_model_cannot_attest_itself"},
+        "check.kernel": {"path": "verification/main.rs", "symbol": "proof"}
+      }
+    },
+    "reports": {
+      "repository": "gdd",
+      "model": "verification/pdd-output/gdd.json",
+      "bindings": {
+        "action.render": {"path": "src/model/pdd.rs", "symbol": "Plan::text"},
+        "check.render": {"path": "tests/rust_workspace_self.rs", "symbol": "report_names_check_revision"}
+      }
+    },
+    "cli": {
+      "repository": "gdd",
+      "model": "verification/cli/gdd.json",
+      "bindings": {
+        "action.pdd": {"path": "src/cli/pdd.rs", "symbol": "show"},
+        "check.pdd": {"path": "tests/rust_workspace_self.rs", "symbol": "cli_exposes_check_revision"}
+      }
+    },
+    "workspace": {
+      "repository": "gdd",
+      "model": "verification/workspaces/gdd.json",
+      "bindings": {
+        "action.capture": {"path": "src/workspace/build.rs", "symbol": "build"},
+        "action.impact": {"path": "src/workspace/query.rs", "symbol": "impact"},
+        "action.slice": {"path": "src/workspace/query.rs", "symbol": "query"},
+        "action.compare": {"path": "src/workspace/compare.rs", "symbol": "compare"},
+        "action.view": {"path": "crates/viewer/src/workspace.rs", "symbol": "project"},
+        "rule.capture": {"path": "src/workspace/validate.rs", "symbol": "link"},
+        "scenario.normal.capture": {"path": "src/workspace/mod.rs", "symbol": "pin"},
+        "scenario.boundary.capture": {"path": "src/guard/git.rs", "symbol": "Candidate::from_repository"},
+        "rule.slice": {"path": "src/workspace/validate.rs", "symbol": "Node::validate"},
+        "scenario.normal.slice": {"path": "src/cli/workspace.rs", "symbol": "select"},
+        "scenario.boundary.slice": {"path": "src/workspace/storage.rs", "symbol": "Source::object"},
+        "rule.view": {"path": "src/workspace/validate.rs", "symbol": "Edge::validate"},
+        "rule.impact": {"path": "tests/rust_workspace_review.rs", "symbol": "requirement_and_test_seeds_reach_consumers_without_joining_siblings"},
+        "rule.compare": {"path": "tests/rust_workspace_review.rs", "symbol": "removing_a_pin_and_editing_a_test_subject_reopen_conclusions"},
+        "check.capture": {"path": "tests/rust_workspace.rs", "symbol": "pinned_repositories"},
+        "check.impact": {"path": "tests/rust_workspace.rs", "symbol": "matrix_oracle"},
+        "check.slice": {"path": "tests/rust_workspace.rs", "symbol": "bounded_reads"},
+        "check.compare": {"path": "tests/rust_workspace.rs", "symbol": "change_and_reuse"},
+        "check.view": {"path": "crates/viewer/src/workspace.rs", "symbol": "workspace_frame"}
+      }
+    }
+  },
+  "links": [
+    {"id":"link.print","from":"cli::action.pdd","relation":"calls","to":"reports::action.render","basis":"declared","source":"src/cli/pdd.rs, DisplayFormat::Text calls plan.text()"},
+    {"id":"link.verdict","from":"reports::action.render","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"src/model/pdd.rs, Plan::text displays the strict gate result"},
+    {"id":"link.consumers","from":"workspace::action.impact","relation":"depends_on","to":"decisions::action.impact","basis":"declared","source":"src/model/impact.rs, dependency orientations shared by both projections"}
+  ],
+  "products": {
+    "product.cli": {"title":"GDD terminal reports","roots":["cli::action.pdd"]},
+    "product.library": {"title":"GDD Rust reporting API","roots":["reports::action.render"]},
+    "product.workspace": {"title":"GDD workspace analysis","roots":["workspace::action.capture","workspace::action.impact","workspace::action.compare","workspace::action.view"]}
+  }
+}

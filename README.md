@@ -11,12 +11,18 @@ must do and how a check would catch a mistake. You can use GDD in any language.
 | --- | --- |
 | How does our code compare with the design? | Import a code map from [Graphify](#graphify-and-existing-code) to spot differences. |
 | What could break if we make this change? | [Impact analysis](docs/inspection.md) traces dependencies. [Risk assessment](#risk-assessment) identifies scenarios to test. |
-| Have we considered the EU Cyber Resilience Act (CRA)? | The optional [CRA profile](#eu-cyber-resilience-act-cra) tracks decisions and evidence for 139 manufacturer review questions. |
+| Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
+| Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
+| Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
 | Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**Tools 1.0.0** · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Tools 1.1.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v1.1.0)** · [Upgrade from 1.0](INSTALL.md#upgrade-from-10) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+
+**New in 1.1.** Connect existing graphs with Workspaces, check changes with
+Guard and review EU requirements against their source XML. Each feature is
+optional. A single project can keep its existing model and commands.
 
 ## Use GDD with an agent
 
@@ -26,7 +32,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v1.0.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v1.1.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -35,7 +41,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v1.0.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -99,6 +105,43 @@ where the current limit is enforced. Keep the product decision about what the
 limit **should** be separate. [Compare the two](docs/alignment.md) before
 deciding what to keep, change or rewrite.
 
+### Which products depend on this function?
+
+[GDD Workspaces](docs/workspaces.md) lets teams keep their own graphs. A
+workspace connects them across repositories and maps products to entry points.
+Find a symbol, follow a call into another project and see which rules and tests
+need review. Share a small slice with an agent or explore it in the native viewer.
+
+Try it on GDD itself from a full checkout. This example starts at the
+function that renders PDD reports and follows its callers.
+
+```sh
+work=$(mktemp -d)
+gdd workspace build verification/workspace.json --output "$work/index"
+gdd workspace find "$work/index" 'Plan::text' --graph reports
+gdd workspace impact "$work/index" --scope reports::action.render --format text
+gdd workspace impact "$work/index" --scope reports::action.render --output "$work/report.gddslice"
+```
+
+The result names **two products**, the Rust reporting API and the CLI, and
+two check plans. Open the saved file with `gdd-viewer "$work/report.gddslice"`.
+To explore beyond the saved paths, open `gdd-viewer "$work/index"`.
+
+In the [recorded change](verification/workspaces/experiment.md) both
+predicted actions required a recheck. Ten others retained their basis.
+An unchanged basis alone cannot establish that the code passed its tests.
+[Repeat the two-repository example](docs/workspaces.md#reproduce-the-two-repository-example)
+or [inspect the adversarial review](verification/workspaces/review.md).
+
+### Check what agents actually build
+
+[GDD Guard](docs/guard.md) checks an exact Git tree against a reviewed model,
+code mapping and behavior tests. A missing required call can block integration
+even when the tests pass. A wrong calculation can fail with an unchanged graph.
+Use it directly or install the optional Git or Worktrunk hooks. A trusted host
+can require a fresh check for workflow acceptance. Review the policy, code
+mapping and commands before enabling hooks. [Try the isolated Guard example](docs/guard.md#try-it-locally).
+
 ### Risk assessment
 
 For each action, explain whether authorization, idempotency, boundary cases,
@@ -113,7 +156,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v1.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -204,6 +247,25 @@ to record what applies, explain exclusions and link decisions to software
 checks or process documentation. GDD tracks the review. Establishing legal
 conformity requires a separate assessment.
 
+### Read the law behind a question
+
+The [four EU catalogs](docs/coverage.md#choose-an-eu-profile) provide 293
+questions across product security, personal data, organisational cybersecurity
+and AI systems. `gdd coverage` works offline. The following commands explicitly
+contact the EU Publications Office and send no project data.
+
+```sh
+gdd law show eu-cra art.14.2.a
+gdd law show eu-gdpr art.25.2
+gdd law show eu-nis2 art.21.2.e
+gdd law show eu-ai-act art.14
+gdd law check
+```
+
+The last command checks all four reviewed XML sources against the EU index.
+[Save a source for offline use](docs/coverage.md#look-up-and-check-the-law)
+or use the JSON report to flag changes before your next review.
+
 ### Custom requirement profiles
 
 You can also [write your own catalog](docs/coverage.md#author-a-local-profile-or-use-the-library).
@@ -243,6 +305,7 @@ need separate checks.
 | Plan a new project or resume work | [Agent entry](GDD.md) · [Portable skill](skills/gdd/SKILL.md) · [Tested environments](docs/runtime-trials.md) |
 | Modernize existing software | [Graphify](GRAPHIFY.md) · [Compare observed and intended architecture](docs/alignment.md) · [Review a change](docs/model-diff.md) |
 | Inspect a product | [Journeys, components and data](docs/PERSPECTIVES.md) · [Viewer](VIEWER.md) · [Open questions](docs/gaps.md) |
+| Review changes across repositories | [Workspaces](docs/workspaces.md) · [Guard and Worktrunk](docs/guard.md) · [Explore a workspace](VIEWER.md#explore-a-workspace) |
 | Coordinate work across agents | [Workflow](WORKFLOW.md) · [Lead](agents/gdd-lead.md) · [Worker](agents/gdd-worker.md) · [Work packages](docs/work-overview.md) · [Issues](docs/issues.md) |
 | Integrate GDD | [CLI and API](VALIDATOR.md) · [Schemas](schemas/README.md) · [Host](HOST.md) · [Python to Rust migration](docs/rust-migration.md) |
 | Study the standard | [Specification](SPEC.md) · [Format](standard/FORMAT.md) · [Validation](standard/VALIDATION.md) · [Design principles](standard/DESIGN-PRINCIPLES.md) |

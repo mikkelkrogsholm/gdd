@@ -5,6 +5,35 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 1.1.0 — December 17, 2026
+
+This minor release upgrades the Rust CLI and library, native viewer,
+conformance runner and portable agent skill. [Upgrade from 1.0](INSTALL.md#upgrade-from-10)
+without migrating GDD 0.2 or 0.3 models.
+
+- Add opt-in [GDD Workspaces](docs/workspaces.md) for cross-repository
+  dependency queries, product impact, revision comparison, bounded agent
+  reads and native exploration. Open a published directory or a detached
+  `.gddslice` in the viewer.
+- Trace changes from rules, scenarios and test plans to affected products.
+  Recheck changed endpoint pins, expose unresolved interfaces and withhold
+  local assessments when bound files fall outside the checked snapshot.
+  [Review the controls and limits](verification/workspaces/review.md).
+- Add [GDD Guard](docs/guard.md) with checks for staged files and committed
+  trees, reviewed graph rules, behavior tests, optional Git and Worktrunk
+  hooks, agent packets and `workflow event --require-guard` for acceptance.
+- Add GDPR, NIS2 and AI Act review catalogs alongside CRA. Discover the
+  reviewed EU sources with `gdd capabilities`. Use [gdd law](docs/coverage.md#look-up-and-check-the-law)
+  to save verified XML, read an individual provision and identify new
+  consolidations or changed elements. Existing coverage checks remain offline.
+- Show the selected check revision in PDD text reports. The JSON report
+  and evidence gate keep their existing contracts.
+
+Workspaces follows declared links and selected files. Rebuild indexes made
+with development builds before relying on pin or binding checks. Guard
+requires a trusted local policy and its selected tools. No hooks are
+installed by a package upgrade.
+
 ## 1.0.0 — December 2026
 
 The first stable Rust tool release includes the CLI, library, native viewer,

@@ -1,0 +1,32 @@
+{
+  "format": "gdd-guard/0.1",
+  "model": "examples/agent-native/model.gdd.json",
+  "scope": ["action.quote"],
+  "graphify": {
+    "root": "examples/agent-native/rust/src",
+    "mapping": "examples/guard/alignment.json",
+    "allow_inferred": true,
+    "deny_unexpected": true,
+    "required": ["edge.calls.action.quote.action.discount", "edge.calls.action.quote.action.tax"],
+    "forbidden": [{"from": "action.discount", "relation": "calls", "to": "action.tax"}]
+  },
+  "tests": [
+    {"id": "test.quote", "cwd": "examples/agent-native/rust", "argv": ["cargo", "test", "--locked", "--test", "acceptance"]}
+  ],
+  "protect": [
+    "examples/agent-native/rust/Cargo.toml",
+    "examples/agent-native/rust/Cargo.lock",
+    "examples/agent-native/rust/tests/acceptance.rs",
+    "examples/agent-native/rust/tests/scenarios/leaf.rs",
+    "examples/agent-native/rust/tests/scenarios/quote.rs",
+    "examples/agent-native/rust/tests/scenarios/quote_common.rs"
+  ],
+  "tasks": {
+    "quote-tax": {
+      "objective": "Implement the reviewed tax rounding rule.",
+      "scope": ["action.tax"],
+      "base": "main",
+      "write_resources": ["examples/agent-native/rust/src/tax.rs"]
+    }
+  }
+}

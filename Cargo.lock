@@ -1966,7 +1966,7 @@ dependencies = [
 
 [[package]]
 name = "gdd"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "clap",
  "encoding_rs",
@@ -1978,6 +1978,7 @@ dependencies = [
  "oem_cp",
  "pulldown-cmark",
  "regex",
+ "roxmltree",
  "ruff_python_ast",
  "ruff_python_parser",
  "ruff_text_size",
@@ -1992,6 +1993,7 @@ dependencies = [
  "ureq",
  "url",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]
@@ -2015,7 +2017,7 @@ dependencies = [
 
 [[package]]
 name = "gdd-conformance"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2043,7 +2045,7 @@ dependencies = [
 
 [[package]]
 name = "gdd-viewer"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "eframe",
  "gdd",
@@ -4852,6 +4854,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.21.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ruff_python_ast"
 version = "0.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6022,6 +6033,12 @@ checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
 dependencies = [
  "rustc-hash 2.1.3",
 ]
+
+[[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typenum"
@@ -7351,6 +7368,22 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "zip"
+version = "9.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1156b39d142a34b999c2310a50455e0cb3760bf7efad0122f796d813bee26ccb"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.3",
+ "indexmap",
+ "memchr",
+ "nix 0.31.4",
+ "typed-path",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

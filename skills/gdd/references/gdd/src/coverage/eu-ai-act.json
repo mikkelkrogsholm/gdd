@@ -1,0 +1,435 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "eu-ai-act",
+  "version": "0.1.0",
+  "title": "EU AI Act · systems and general-purpose models",
+  "scope": "One use case, model or system version, release and operator role. Review classification and selected provider, deployer and value-chain duties. Record dates, exceptions and sector rules. This selection excludes a full conformity assessment and does not determine legal status.",
+  "source": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng",
+  "source_sha256": "dfeac37ec03557cfe751427429c6314c11792f88bf654a381484e5c7239f7893",
+  "requirements": [
+    {
+      "id": "art.2",
+      "reference": "Article 2",
+      "question": "Which operators, territories, lifecycle stages and exclusions bring this use case within or outside scope?",
+      "selector": ".//ARTICLE[@IDENTIFIER='002']"
+    },
+    {
+      "id": "art.3",
+      "reference": "Article 3",
+      "question": "What is the intended purpose, what qualifies as an AI system or model, and who holds each operator role?",
+      "selector": ".//ARTICLE[@IDENTIFIER='003']"
+    },
+    {
+      "id": "art.4",
+      "reference": "Article 4",
+      "question": "How are AI literacy measures tailored to staff, operating context and the people affected?",
+      "selector": ".//ARTICLE[@IDENTIFIER='004']"
+    },
+    {
+      "id": "art.4a",
+      "reference": "Article 4a",
+      "question": "If sensitive data is used for bias detection or correction, why is it necessary and what safeguards apply?",
+      "selector": ".//ARTICLE[@IDENTIFIER='004A']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.5",
+      "reference": "Article 5",
+      "question": "Which prohibited practices were checked against features, deployment context and foreseeable uses, and how are prohibited paths blocked?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']"
+    },
+    {
+      "id": "art.6",
+      "reference": "Article 6",
+      "question": "How was high-risk status assessed, including product safety, listed uses, exceptions, profiling and documentation?",
+      "selector": ".//ARTICLE[@IDENTIFIER='006']"
+    },
+    {
+      "id": "annex.i",
+      "reference": "Annex I",
+      "question": "Which regulated products and conformity assessment regimes could be involved?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]"
+    },
+    {
+      "id": "annex.iii",
+      "reference": "Annex III",
+      "question": "Which listed use cases match the deployment, including decisions the system materially influences?",
+      "selector": "./CONS.DOC/CONS.ANNEX[3]"
+    },
+    {
+      "id": "art.25",
+      "reference": "Article 25",
+      "question": "Could rebranding, changes to purpose or a substantial modification change responsibility along the value chain?",
+      "selector": ".//ARTICLE[@IDENTIFIER='025']"
+    },
+    {
+      "id": "art.111",
+      "reference": "Article 111",
+      "question": "Which transitional rules apply to existing deployments and previously released general-purpose models?",
+      "selector": ".//ARTICLE[@IDENTIFIER='111']"
+    },
+    {
+      "id": "art.113",
+      "reference": "Article 113",
+      "question": "Which application dates and exceptions govern each role and planned release?",
+      "selector": ".//ARTICLE[@IDENTIFIER='113']"
+    },
+    {
+      "id": "art.8",
+      "reference": "Article 8",
+      "question": "Which high-risk system requirements apply and how do they fit into existing product compliance processes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='008']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.2.a",
+      "reference": "Article 9(2)(a)",
+      "question": "Which foreseeable risks to health, safety and fundamental rights were identified?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.002']/ALINEA/LIST/ITEM[1]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.2.b",
+      "reference": "Article 9(2)(b)",
+      "question": "How are risks estimated for intended use and reasonably foreseeable misuse?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.002']/ALINEA/LIST/ITEM[2]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.2.c",
+      "reference": "Article 9(2)(c)",
+      "question": "How are monitoring results used to reassess emerging risks?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.002']/ALINEA/LIST/ITEM[3]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.2.d",
+      "reference": "Article 9(2)(d)",
+      "question": "Which targeted measures address each identified risk and who owns them?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.002']/ALINEA/LIST/ITEM[4]/NP",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.5",
+      "reference": "Article 9(5)",
+      "question": "How are residual risks evaluated after design changes, protection measures and user guidance?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9.8",
+      "reference": "Article 9(8)",
+      "question": "Which predefined metrics and thresholds are used to test the system before release?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']/PARAG[@IDENTIFIER='009.008']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.10",
+      "reference": "Article 10",
+      "question": "How are data origin, preparation, representativeness, errors, bias and gaps managed in training, validation and testing?",
+      "selector": ".//ARTICLE[@IDENTIFIER='010']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.11",
+      "reference": "Article 11",
+      "question": "Who maintains the technical documentation as the system changes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='011']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "annex.iv",
+      "reference": "Annex IV",
+      "question": "Which technical documentation items can be traced to the system version, design, tests and monitoring plan?",
+      "selector": "./CONS.DOC/CONS.ANNEX[4]",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.12",
+      "reference": "Article 12",
+      "question": "Which events are automatically logged to support traceability over the system lifecycle?",
+      "selector": ".//ARTICLE[@IDENTIFIER='012']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.13",
+      "reference": "Article 13",
+      "question": "Which instructions communicate capabilities, limitations, accuracy, input requirements and foreseeable risks to deployers?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.14",
+      "reference": "Article 14",
+      "question": "Can an authorised human understand limitations, detect anomalies, override an output and safely interrupt operation?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.15.3",
+      "reference": "Article 15(3)",
+      "question": "Which accuracy levels and metrics are disclosed in the instructions for use?",
+      "selector": ".//ARTICLE[@IDENTIFIER='015']/PARAG[@IDENTIFIER='015.003']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.15.4",
+      "reference": "Article 15(4)",
+      "question": "Which tests cover faults, interactions with other systems and feedback loops?",
+      "selector": ".//ARTICLE[@IDENTIFIER='015']/PARAG[@IDENTIFIER='015.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.15.5",
+      "reference": "Article 15(5)",
+      "question": "Which tests cover manipulation of inputs, models and training data as well as other AI-specific attacks?",
+      "selector": ".//ARTICLE[@IDENTIFIER='015']/PARAG[@IDENTIFIER='015.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.16",
+      "reference": "Article 16",
+      "question": "Where is each applicable provider obligation assigned, including accessibility, documentation and conformity tasks?",
+      "selector": ".//ARTICLE[@IDENTIFIER='016']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.17",
+      "reference": "Article 17",
+      "question": "How does the quality management system cover changes, design controls, testing and accountability?",
+      "selector": ".//ARTICLE[@IDENTIFIER='017']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.18",
+      "reference": "Article 18",
+      "question": "Which provider records must be retained, for how long and in whose custody?",
+      "selector": ".//ARTICLE[@IDENTIFIER='018']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.19",
+      "reference": "Article 19",
+      "question": "How are logs under the provider's control retained for the applicable period?",
+      "selector": ".//ARTICLE[@IDENTIFIER='019']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.20",
+      "reference": "Article 20",
+      "question": "How does the provider investigate risks, take corrective action and inform affected operators or authorities?",
+      "selector": ".//ARTICLE[@IDENTIFIER='020']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.21",
+      "reference": "Article 21",
+      "question": "How can the provider supply evidence and relevant logs in response to a reasoned request?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.22",
+      "reference": "Article 22",
+      "question": "Which representative is mandated for a provider established outside the Union and what records are available?",
+      "selector": ".//ARTICLE[@IDENTIFIER='022']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.23",
+      "reference": "Article 23",
+      "question": "What must the importer verify before placing a high-risk system on the market?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.24",
+      "reference": "Article 24",
+      "question": "What checks and corrective actions apply to distribution of this high-risk system?",
+      "selector": ".//ARTICLE[@IDENTIFIER='024']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.25.4",
+      "reference": "Article 25(4)",
+      "question": "What technical access, information and assistance are agreed with suppliers of integrated components and services?",
+      "selector": ".//ARTICLE[@IDENTIFIER='025']/PARAG[@IDENTIFIER='025.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.1",
+      "reference": "Article 26(1)",
+      "question": "How does the deployer ensure that use follows the instructions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.001']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.2",
+      "reference": "Article 26(2)",
+      "question": "Who has the competence, support and authority to exercise human oversight in practice?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.002']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.4",
+      "reference": "Article 26(4)",
+      "question": "How does the deployer check the relevance and representativeness of input data under its control?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.5",
+      "reference": "Article 26(5)",
+      "question": "How are operational risks or serious incidents detected, escalated and linked to suspension of use?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.6",
+      "reference": "Article 26(6)",
+      "question": "How does the deployer manage retention of automatically generated logs under its control?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.006']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.7",
+      "reference": "Article 26(7)",
+      "question": "How are workers and their representatives informed before workplace deployment?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.007']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.26.11",
+      "reference": "Article 26(11)",
+      "question": "When and how are individuals informed about high-risk systems used in decisions concerning them?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']/PARAG[@IDENTIFIER='026.011']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.27",
+      "reference": "Article 27",
+      "question": "Is a fundamental rights impact assessment needed, and how will it be updated and notified?",
+      "selector": ".//ARTICLE[@IDENTIFIER='027']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.43",
+      "reference": "Article 43",
+      "question": "Which conformity assessment procedure applies and which modifications require reassessment?",
+      "selector": ".//ARTICLE[@IDENTIFIER='043']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.47",
+      "reference": "Article 47",
+      "question": "Who prepares and maintains the EU declaration of conformity?",
+      "selector": ".//ARTICLE[@IDENTIFIER='047']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.48",
+      "reference": "Article 48",
+      "question": "How is the applicable CE marking provided for the system?",
+      "selector": ".//ARTICLE[@IDENTIFIER='048']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.49",
+      "reference": "Article 49",
+      "question": "Who registers the operator, system or use, and which register and exceptions apply?",
+      "selector": ".//ARTICLE[@IDENTIFIER='049']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.50.1",
+      "reference": "Article 50(1)",
+      "question": "How are people informed that they are interacting with AI where disclosure is required?",
+      "selector": ".//ARTICLE[@IDENTIFIER='050']/PARAG[@IDENTIFIER='050.001']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.50.2",
+      "reference": "Article 50(2)",
+      "question": "How are synthetic outputs marked in a machine-readable and detectable way and which exceptions were considered?",
+      "selector": ".//ARTICLE[@IDENTIFIER='050']/PARAG[@IDENTIFIER='050.002']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.50.3",
+      "reference": "Article 50(3)",
+      "question": "How are people informed when emotion recognition or biometric categorisation is used?",
+      "selector": ".//ARTICLE[@IDENTIFIER='050']/PARAG[@IDENTIFIER='050.003']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.50.4",
+      "reference": "Article 50(4)",
+      "question": "Which generated or manipulated media and public-interest texts need disclosure and how are exceptions documented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='050']/PARAG[@IDENTIFIER='050.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.50.5",
+      "reference": "Article 50(5)",
+      "question": "How is the information delivered clearly and accessibly at the required time?",
+      "selector": ".//ARTICLE[@IDENTIFIER='050']/PARAG[@IDENTIFIER='050.005']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.51",
+      "reference": "Article 51",
+      "question": "Which factors or designations may classify the general-purpose model as presenting systemic risk?",
+      "selector": ".//ARTICLE[@IDENTIFIER='051']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.52",
+      "reference": "Article 52",
+      "question": "Who tracks classification thresholds and communicates the relevant facts to the Commission?",
+      "selector": ".//ARTICLE[@IDENTIFIER='052']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.53",
+      "reference": "Article 53",
+      "question": "How does the model provider maintain documentation, downstream information, copyright policy and training content summaries?",
+      "selector": ".//ARTICLE[@IDENTIFIER='053']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.54",
+      "reference": "Article 54",
+      "question": "Which representative and documentation duties apply to a general-purpose model provider outside the Union?",
+      "selector": ".//ARTICLE[@IDENTIFIER='054']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.55",
+      "reference": "Article 55",
+      "question": "How are systemic risks evaluated and mitigated, incidents tracked and cybersecurity safeguards demonstrated?",
+      "selector": ".//ARTICLE[@IDENTIFIER='055']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.72",
+      "reference": "Article 72",
+      "question": "Which real-world data and feedback feed the post-market monitoring plan and risk reviews?",
+      "selector": ".//ARTICLE[@IDENTIFIER='072']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.73",
+      "reference": "Article 73",
+      "question": "How does the provider investigate and report serious incidents, including cases with shorter deadlines?",
+      "selector": ".//ARTICLE[@IDENTIFIER='073']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.86",
+      "reference": "Article 86",
+      "question": "How can an affected person obtain a meaningful explanation of the role of the system in an eligible decision?",
+      "selector": ".//ARTICLE[@IDENTIFIER='086']",
+      "allow_exclusion": true
+    }
+  ]
+}

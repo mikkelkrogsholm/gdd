@@ -1,13 +1,9 @@
 use crate::{pdd_cli::HostArgs, write_output, write_text};
 use gdd::{
     bundle,
-    coverage::{self, Assessment, Gate, Profile},
+    coverage::{self, Assessment, Gate, Profile, law},
 };
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-    process::ExitCode,
-};
+use std::{fs, io, path::PathBuf, process::ExitCode};
 
 #[derive(Clone, Copy, clap::ValueEnum)]
 enum Format {
@@ -21,7 +17,7 @@ enum Format {
 pub struct Args {
     /// GDD model manifest.
     path: PathBuf,
-    /// Built-in eu-cra, or a local profile file.
+    /// Built-in EU catalog (see gdd capabilities), or a local profile file.
     #[arg(long)]
     profile: PathBuf,
     /// Defaults to coverage/PROFILE_ID.json next to the manifest.
@@ -51,8 +47,9 @@ pub struct Args {
 }
 
 pub fn show(args: Args) -> io::Result<ExitCode> {
-    let profile = if args.profile == Path::new("eu-cra") {
-        Profile::parse(coverage::CRA)?
+    let builtin = args.profile.to_str().and_then(law::find);
+    let profile = if let Some(law) = builtin {
+        law.profile()?
     } else {
         Profile::parse(&fs::read(&args.profile).map_err(|e| {
             io::Error::other(format!(
@@ -108,7 +105,16 @@ pub fn show(args: Args) -> io::Result<ExitCode> {
     )?;
     match args.format {
         Format::Json => write_output(args.output.as_deref(), &report)?,
-        Format::Text => write_text(args.output.as_deref(), &report.text(args.diff))?,
+        Format::Text => {
+            let mut out = report.text(args.diff);
+            if let Some(law) = builtin {
+                out.push_str(&format!(
+                    "Read the source with gdd law show {0} ID. Check for updates with gdd law check {0}.\n",
+                    law.id()
+                ));
+            }
+            write_text(args.output.as_deref(), &out)?;
+        }
         Format::Summary => write_text(args.output.as_deref(), &report.summary_text(args.diff))?,
     }
     let gate = if args.require_evidence {

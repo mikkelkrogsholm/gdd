@@ -7,7 +7,11 @@ impl Viewer {
     pub(super) fn show_overview(&mut self, ui: &mut Ui) {
         let graph = Arc::clone(&self.graph);
         let overview = graph.input.overview();
-        ui.heading("Model overview");
+        ui.heading(if graph.is_workspace() {
+            "Workspace overview"
+        } else {
+            "Model overview"
+        });
         ui.horizontal_wrapped(|ui| {
             ui.label("Theme");
             let mut preference = ui.ctx().options(|options| options.theme_preference);
@@ -22,6 +26,10 @@ impl Viewer {
                 }
             }
         });
+        if graph.is_workspace() {
+            self.workspace_overview(ui);
+            return;
+        }
         ui.strong(graph.title());
         if let Some(id) = overview.project.get("id") {
             ui.monospace(declared_text(Some(id)));

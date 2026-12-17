@@ -30,7 +30,13 @@ reading a project, running checks or connecting to a service. Inspect
 `commands` for top-level commands, `model_formats` for accepted inputs,
 `default_model_format` for new drafts, `graphify_profiles` for importer
 profiles and `coverage_profiles` for built-in requirement catalogs. Each catalog
-lists its ID, version and question count. Local catalogs stay project-specific.
+lists its ID, version and question count. Built-in EU catalogs also identify
+the reviewed CELEX number, source page, XML archive and file digest.
+Local catalogs stay project-specific.
+
+The optional [GDD Guard](docs/guard.md) is a host command. It executes reviewed
+checks in temporary Git snapshots. Standard validation and Graphify alignment
+remain read-only assessments. A guard report is separate from authorization.
 
 Use names as keys. Order is unspecified and readers should ignore extra fields.
 For flags, run `gdd COMMAND --help`. A capability describes the CLI binary.
@@ -39,13 +45,25 @@ specific project must be established separately.
 
 ## Compare a project to a requirement profile
 
-`gdd coverage MODEL --profile eu-cra|FILE [--assessment FILE]` inspects
+`gdd coverage MODEL --profile PROFILE [--assessment FILE]` inspects
 the whole selected catalog. `--init` creates a new undecided assessment.
 `--diff` compares its baseline to the current catalog and traces affected
 actions. Choose `--check`, `--require-mapping` or `--require-evidence` to
 enforce progressively stronger checks. The command accepts the PDD host
 options below. See [coverage](docs/coverage.md) for output, exit codes,
-trust boundaries and the scope of the manufacturer review.
+trust boundaries and catalog scope. Select `eu-cra`, `eu-gdpr`, `eu-nis2`,
+`eu-ai-act` or a local profile file.
+
+## Read and compare official sources
+
+`gdd law fetch PROFILE --output FILE` saves a verified English FORMEX source.
+`gdd law show PROFILE ID [--xml FILE] [--format text|xml|json]` reads a
+reviewed provision. `gdd law check [PROFILE] [--format text|json] [--output FILE]`
+checks one or all built-in EU sources. With a profile and `--xml FILE`,
+it compares only the supplied file. Without a local XML file these commands
+contact the EU Publications Office. See the [schema](schemas/law.schema.json)
+and [source checks](docs/coverage.md#look-up-and-check-the-law) for the exit
+codes and the limits of change detection.
 
 ## Inspect proof obligations
 
@@ -79,6 +97,15 @@ It compares loaded declarations by stable IDs, separates byte revisions from
 structural changes and flags possible weakening for review. Incomplete inputs
 stay visible and cannot establish absence-based deletions. The separate local
 contract is `gdd-model-diff/0.1`; see [model comparison](docs/model-diff.md).
+
+## Follow a dependency across projects
+
+The optional [workspace commands](docs/workspaces.md) publish an index of
+independently versioned graphs. Read `overview` or `find` before requesting a
+scoped `query` or `impact`. Use `compare` to reassess the captured inputs of
+each action across two publications. An exit of 2 marks incomplete coverage.
+An exit of 0 can still carry changed inputs or unknown local evidence. Existing
+model validation, authorization and evidence gates stay local to each project.
 
 ## Create a draft project
 

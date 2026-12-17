@@ -41,6 +41,105 @@ Replace `--require-mapping` with `--require-evidence`. The command now exits
 2. Remove the `--assessment` option to see the questions that would be missed
 by inspecting the graph alone.
 
+## Choose an EU profile
+
+Select one or more catalogs for a specific release. Record decisions separately
+for each role and jurisdiction. A shared control can support several reviews.
+For example, the same restore drill might support both a personal data recovery
+decision and a service continuity decision. Each has its own scope and rationale.
+
+| Built-in catalog | Questions | Start with | English consolidation on EUR-Lex |
+| --- | ---: | --- | --- |
+| [eu-cra](../src/coverage/eu-cra.json) | 139 | A manufacturer, product boundary, release and support period | [Cyber Resilience Act](https://eur-lex.europa.eu/eli/reg/2024/2847/2024-11-20/eng) |
+| [eu-gdpr](../src/coverage/eu-gdpr.json) | 50 | Purposes, data flows, controller and processor roles, rights and defaults | [General Data Protection Regulation](https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng) |
+| [eu-nis2](../src/coverage/eu-nis2.json) | 42 | An entity, services, suppliers, governance, resilience and incident handling | [NIS2 Directive](https://eur-lex.europa.eu/eli/dir/2022/2555/2022-12-27/eng) |
+| [eu-ai-act](../src/coverage/eu-ai-act.json) | 62 | A particular use, model, system, role, risk classification and deployment | [AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng) |
+
+These are selected review questions. A count measures the scope of the catalog.
+It cannot establish compliance, determine legal applicability or certify a release.
+For NIS2 identify the applicable national transposition and sector rules, including
+the competent authority and reporting process. For AI, document how each role
+and application date was assessed. Using an AI coding assistant alone does not
+classify the resulting product. Review exceptions, amendments and other binding
+instruments with an appropriate specialist. Consolidated texts are reference
+material. Consult the authentic acts in the Official Journal.
+
+## Look up and check the law
+
+Check `gdd capabilities` for the installed catalogs, CELEX identifiers, XML
+archive links, digests and availability of `law`. The built-in catalogs work
+with `gdd coverage` offline. The separate `law` command needs no model or
+assessment. It accepts only built-in IDs. Without `--xml` it contacts the EU
+Publications Office over HTTPS. It sends no project inputs. It runs once per
+invocation and creates no persistent download cache.
+
+Use the question ID from a coverage report. For example, look up the CRA
+early warning provision or save the reviewed document for offline work.
+
+```sh
+gdd law show eu-cra art.14.2.a
+gdd law fetch eu-cra --output cra.xml
+gdd law show eu-cra art.14.2.a --xml cra.xml --format xml
+gdd law check eu-cra --xml cra.xml
+```
+
+`fetch` saves the extracted XML to a new file only after checking its SHA-256.
+`show` checks the same digest, requires a unique element for the selector and
+verifies its exact byte range against the [section index](../src/coverage/law-sections.json).
+Text mode normalises whitespace and list formatting. XML mode returns the
+original element bytes. JSON includes both, the question, citation, XPath,
+source and archive links. Read the surrounding paragraphs for qualifications.
+The [source schema](../schemas/law.schema.json) describes both JSON reports.
+
+### Detect changes during a review
+
+Use the following commands in a local release check or a scheduled job.
+Omit the profile from `law check` to check all built-ins. An explicit profile
+limits requests to the act being reviewed.
+
+```sh
+gdd law check --format json --output source-check.json
+gdd law check eu-gdpr && gdd coverage gdd.json --profile eu-gdpr --check
+```
+
+GDD queries the [Publications Office index](https://publications.europa.eu/webapi/rdf/sparql)
+for the latest dated consolidation of the act. It requests the English FORMEX
+archive for that CELEX identifier even if the date has stayed the same.
+It compares the document digest and the XML elements addressed by the reviewed
+selectors. `--xml FILE` compares an uncompressed English consolidation
+(`CONS.ACT`) offline and sets `live` to false. This cannot tell you whether
+another version has been published. The original Official Journal format
+(`ACT`) has a different structure and yields `UNKNOWN`. Comparing a file
+in a different language can flag every passage as changed.
+
+| Result | Exit | Interpretation |
+| --- | ---: | --- |
+| `MATCH` | 0 | All selected documents, identities and elements match their reviewed versions. |
+| `CHANGED` | 1 | A new consolidation was found or the XML of the selected act differs. Inspect `changed` and `unresolved` IDs. |
+| `UNKNOWN` | 2 | Evidence is insufficient, for example after an outage, an older index result or an unreadable XML document. |
+
+A known change takes precedence over unavailable checks. A newer CELEX identifier
+can establish a change even if the download fails. Inspect the error field for
+incomplete comparisons. Command and file errors can also exit nonzero without a
+report. Each archive and XML input is limited to 8 MiB. The reader accepts a
+single matching English document, rejects DTDs and uses only the bundled
+element paths, identifier predicates and one-based positions.
+
+Markup or whitespace changes can also change the digest. A new duty may fall
+outside every existing selector. A list position may move. Review the full
+document even if the list of changed IDs is empty. The index can lag legislation
+and does not monitor every amendment, national act, implementing act or change
+in effective dates. Source status is independent of evidence for the software.
+
+The commands leave catalogs and assessments unchanged. When a new source is
+approved, update the catalog version, source, digest, CELEX and archive together.
+Review each selector and the questions against the changed act. The JSON
+`section_sha256` map records the exact elements for comparison with the index.
+Refresh only the reviewed profile's map after independent inspection. Run
+`cargo test --locked -p gdd --test rust_law -- --ignored` for the opt-in live
+check, then [compare the revised profile](#review-a-profile-update) against the
+saved assessment. Never accept a source automatically because it is newer.
+
 ## Start a manufacturer's CRA review
 
 Select the product boundary, release, economic operator role and relevant dates
@@ -85,15 +184,16 @@ separately. Check secondary acts, applicable standards, procedural details,
 special regimes, changes in law and real organisational practice. Select and
 approve a suitable catalog independently of the team proposing the change.
 
-**Source check.** The profile uses EUR-Lex CELEX `02024R2847-20241120`,
+The CRA profile uses EUR-Lex CELEX `02024R2847-20241120`,
 English FORMEX `CL2024R2847EN0000030.0001.xml`, production sequence
 `000.003.0`. The profile's `source_sha256` covers the exact extracted XML
 bytes. Each `selector` is an XPath relative to the `CONS.ACT` root. Check the
 file digest and require each selector to resolve once when maintaining this
 profile. Read the surrounding provisions, definitions and exceptions before
-adopting a question. The CLI treats selectors and source addresses as data.
-It neither downloads nor evaluates them. A maintainer can supply an updated
-local profile without waiting for a new CLI.
+adopting a question. The offline coverage command treats selectors and
+source addresses as data. A maintainer can supply an updated local profile
+without waiting for a new CLI. The separate law commands only evaluate
+selectors from the built-in catalogs.
 
 ## Record the project's reasoning
 
@@ -204,7 +304,7 @@ ID and version. Identify the source, scope and excluded material. Give each
 question its own stable ID, precise reference and text. Set `allow_exclusion`
 only where justified exclusions are possible. The default is false. Use
 `--profile PATH` with a local JSON or YAML file. For a project policy with the
-same name as a built-in, use an explicit path. The current CLI embeds `eu-cra`.
+same name as a built-in, use an explicit path such as `./eu-cra`.
 
 The [schema](../schemas/coverage.schema.json) describes the three portable
 formats. The Rust library offers `coverage::Profile::parse`,
@@ -212,6 +312,10 @@ formats. The Rust library offers `coverage::Profile::parse`,
 Pass a graph captured once with `bundle::load`. The final flag to `assess`
 requests a comparison. The caller chooses `Gate::Inspect`, `Gate::Assessment`,
 `Gate::Mapping` or `Gate::Evidence` when reading the report exit code.
+
+Use `coverage::law::find(id)` for a built-in source. Its `profile()` supplies the
+same catalog used by the CLI. `show(id, bytes)` and `check_xml(bytes)` work
+locally. Only `download()` and `check_live()` make HTTP requests.
 
 ## Check GDD's own five decisions
 

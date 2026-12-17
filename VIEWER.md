@@ -1,5 +1,18 @@
 # Interactive GDD graph
 
+## Explore a workspace
+
+Open a [workspace](docs/workspaces.md) directory with `gdd-viewer gdd-index`.
+Select a graph and choose **Open**, or a product and **Trace product**. Enter a
+qualified ID, file path or function name in **Locate**. Inspect a node and choose
+**Dependencies**, **Neighbors** or **Impact**. **Back** and **Overview** change
+scope. Use the partial-results menu to inspect gaps and continue at a boundary.
+
+Open a saved JSON query or impact report named `report.gddslice` directly
+to browse offline. A detached slice shows only its captured scope. Its
+continuations need the original index. Work and wiki overlays apply to
+single-project views.
+
 ## Share a native view
 
 To try the [concert reservation graph](examples/concert-0.3.gddview) with an

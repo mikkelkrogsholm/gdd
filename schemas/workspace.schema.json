@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/tool/workspace/0.1/workspace.schema.json",
+  "title": "GDD workspace publisher manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "repositories", "graphs"],
+  "properties": {
+    "format": { "const": "gdd-workspace/0.1" },
+    "id": { "$ref": "#/$defs/id" },
+    "repositories": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "revision"],
+        "properties": {
+          "path": { "$ref": "#/$defs/text" },
+          "revision": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "graphs": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repository", "model"],
+        "properties": {
+          "repository": { "$ref": "#/$defs/id" },
+          "model": { "$ref": "#/$defs/text" },
+          "bindings": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/id" },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "symbol"],
+              "properties": {
+                "path": { "$ref": "#/$defs/text" },
+                "symbol": { "$ref": "#/$defs/text" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to", "relation", "basis", "source"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "from": { "$ref": "#/$defs/qualified" },
+          "to": { "$ref": "#/$defs/qualified" },
+          "relation": { "enum": ["calls", "depends_on", "imports", "reads", "creates", "changes", "navigates_to", "state_of"] },
+          "basis": { "enum": ["declared", "observed", "inferred"] },
+          "source": { "$ref": "#/$defs/text" },
+          "from_revision": { "$ref": "#/$defs/pin" },
+          "to_revision": { "$ref": "#/$defs/pin" }
+        }
+      }
+    },
+    "products": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "roots"],
+        "properties": {
+          "title": { "$ref": "#/$defs/text" },
+          "roots": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/qualified" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*([.-][a-z0-9_]+)*$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "qualified": { "type": "string", "pattern": "^[a-z][a-z0-9_]*([.-][a-z0-9_]+)*::[a-z][a-z0-9_]*([.-][a-z0-9_]+)*$" },
+    "pin": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  }
+}

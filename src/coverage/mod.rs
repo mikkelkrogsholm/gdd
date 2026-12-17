@@ -1,6 +1,7 @@
 //! Offline coverage of independent requirement catalogs. Technical evidence
 //! comes from GDD's PDD checks. No report grants legal approval.
 mod graph;
+pub mod law;
 mod profile;
 mod render;
 

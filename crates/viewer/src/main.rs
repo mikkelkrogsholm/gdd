@@ -1,6 +1,7 @@
 mod canvas;
 mod model;
 mod viewer;
+mod workspace;
 
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
@@ -11,7 +12,7 @@ use eframe::egui;
 use model::Graph;
 use viewer::Viewer;
 
-const USAGE: &str = "Usage: gdd-viewer <MODEL.gdd.json | MODEL.gdd.yaml | FILE.gddview> [--work REPORT.json] [--wiki KNOWLEDGE.json]";
+const USAGE: &str = "Usage: gdd-viewer <MODEL.gdd.json | MODEL.gdd.yaml | FILE.gddview> [--work REPORT.json] [--wiki KNOWLEDGE.json]\n       gdd-viewer <WORKSPACE_DIRECTORY | FILE.gddslice>";
 
 struct Inputs<'a> {
     model: &'a Path,
@@ -48,11 +49,6 @@ fn inputs(args: &[OsString]) -> Option<Inputs<'_>> {
 
 fn run(inputs: Inputs<'_>) -> Result<(), String> {
     let path = inputs.model;
-    let mut graph = Graph::load(path)?;
-    if let Some(report) = inputs.work {
-        graph.load_work_report(report)?;
-    }
-    graph.load_knowledge(path, inputs.wiki)?;
     let filename = path
         .file_name()
         .unwrap_or(path.as_os_str())
@@ -64,6 +60,23 @@ fn run(inputs: Inputs<'_>) -> Result<(), String> {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
+    if path.is_dir() || path.extension().is_some_and(|s| s == "gddslice") {
+        if inputs.work.is_some() || inputs.wiki.is_some() {
+            return Err(USAGE.into());
+        }
+        let workspace = workspace::Workspace::load(path)?;
+        return eframe::run_native(
+            "GDD Workspaces",
+            options,
+            Box::new(move |context| Ok(Box::new(workspace.open(context.egui_ctx.clone())))),
+        )
+        .map_err(|error| error.to_string());
+    }
+    let mut graph = Graph::load(path)?;
+    if let Some(report) = inputs.work {
+        graph.load_work_report(report)?;
+    }
+    graph.load_knowledge(path, inputs.wiki)?;
     eframe::run_native(
         "GDD Viewer Preview",
         options,

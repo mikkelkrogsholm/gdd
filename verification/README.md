@@ -8,6 +8,15 @@ for a mistake.
 
 [Decision contracts](wiki/decisions.md) · [Graph](gdd-graph.md) · [Model](gdd.json) · [Check plans](records.json) · [Last recorded run](../evidence/gdd-self/README.md)
 
+## Cross-project self-check
+
+The optional [workspace](workspace.json) adds three separate contracts to
+the decision graph. Read the [pre-implementation challenges](workspaces/claims.md),
+then [replay the renderer change](workspaces/experiment.md) to compare a
+prediction with observed CLI and library behavior. The [workspace guide](../docs/workspaces.md)
+describes the index, query and trust boundaries. These tests leave the
+original decision contracts and their proof scope intact.
+
 ## What is proved
 
 Verus reads [the production source](../src/decision.rs) as a standalone

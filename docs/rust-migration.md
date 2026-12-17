@@ -6,7 +6,7 @@ The current checkout provides the `gdd` Rust library and CLI. The
 replay. The table below maps documented Python entry points to the Rust APIs
 and identifies which renderer each implementation accepts.
 
-## Move an existing project to the 1.0 tools
+## Move an existing project to the 1.x tools
 
 1. Preserve the old model, records, wiki, views and code revision. Keep a
    pinned 0.8.0 environment for historical HTML and Python integrations.

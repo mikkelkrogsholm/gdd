@@ -15,8 +15,14 @@ Two read-only examples include models and check plans. Inspect the
 Running the checks requires the corresponding code and trusted host in
 the source checkout.
 
+See [Workspaces](gdd/docs/workspaces.md) for cross-project queries.
+The [self-check](gdd/verification/workspaces/experiment.md) uses code bindings
+in the full checkout. The bundled plans can be read independently.
+
 The [coverage guide](gdd/docs/coverage.md) includes two local profiles,
-their assessments and an [EU CRA manufacturer catalog](gdd/src/coverage/eu-cra.json).
+their assessments and EU catalogs for [CRA](gdd/src/coverage/eu-cra.json),
+[GDPR](gdd/src/coverage/eu-gdpr.json), [NIS2](gdd/src/coverage/eu-nis2.json)
+and the [AI Act](gdd/src/coverage/eu-ai-act.json).
 Treat these as review material. A profile cannot grant authority or attest a check.
 
 The source index records per-file SHA-256 and byte sizes. It also records the

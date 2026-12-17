@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development (GDD) to model a brief or existing code, plan and implement changes against contracts, and check evidence with Proof-Driven Development (PDD). Use for GDD projects, Graphify imports, architecture reviews, rewrites, regression checks and optional requirement profiles such as EU CRA.
+description: Use Graph-Driven Development (GDD) to model a brief or existing code, plan and implement changes against contracts, and check evidence with Proof-Driven Development (PDD). Use for GDD projects, Graphify imports, architecture reviews, rewrites, regression checks and optional CRA, GDPR, NIS2 or AI Act reviews.
 ---
 
 # Graph-Driven Development
@@ -24,16 +24,24 @@ in those copies point to the source repository.
 | Modernize or rewrite | Preserve reference behavior, identify the intended design and compare results across revisions. | [Rewrite](references/existing-code.md#modernize-or-rewrite) |
 | Fix a bug, add a feature or resume work | Read the graph, wiki, current changes and evidence first. Check impact on callers. | [Change](references/change.md) |
 | Verify implementation | Inspect the claim and planned counterexample. Compare executed checks to the exact integrated code. | [PDD](references/gdd/docs/pdd.md) |
+| Trace a change across projects | Pin the published workspace revision. Locate the qualified ID, follow impact and keep gaps and continuation IDs visible. Reassess the captured inputs after editing. | [Workspaces](references/gdd/docs/workspaces.md) |
+| Enforce architecture during integration | When the host has installed Guard, read the branch packet and check staged and rebased code. Require a fresh host check at acceptance. | [Guard and Worktrunk](references/gdd/docs/guard.md) |
 | Check a requirement catalog | Select the product, release, role and profile. Look for missing decisions before inspecting evidence. | [Coverage](references/gdd/docs/coverage.md) |
 | Coordinate parallel work | Separate shared contracts from write ownership. Use isolated workspaces for concurrent writers. | [Lead](references/gdd/agents/gdd-lead.md) · [Worker](references/gdd/agents/gdd-worker.md) |
 
 ## Use the installed tools
 
-Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 1.0.0.
-The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v1.0.0/INSTALL.md)
+Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 1.1.0.
+The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/INSTALL.md)
 where permitted. Without the CLI, work from [the format](references/gdd/standard/FORMAT.md)
 and [schemas](references/gdd/schemas/README.md) and report unexecuted commands.
 The desktop viewer, Graphify extractor, Verus and a regulatory profile are optional.
+
+For EU reviews, check the installed `coverage_profiles` and commands first.
+The new catalogs and `law` command require a build that advertises them.
+When a live review is requested, run `gdd law check PROFILE` and open provisions
+with `gdd law show PROFILE ID`. Use `--xml FILE` for offline work. Record source
+changes and missing checks separately. Preserve the project's reviewed baseline.
 
 From this skill folder, try these read-only commands on the included examples.
 

@@ -805,7 +805,9 @@ impl<'a> Model<'a> {
     }
 }
 
-fn endpoints(relation: &str) -> Option<(&'static [&'static str], &'static [&'static str])> {
+pub(crate) fn endpoints(
+    relation: &str,
+) -> Option<(&'static [&'static str], &'static [&'static str])> {
     Some(match relation {
         "owned_by" => (OWNED, COMPONENT),
         "stored_in" => (ENTITY, COMPONENT),

@@ -10,7 +10,7 @@ follows [the contributor instructions](AGENTS.md).
 1. Identify the requested outcome, project root and permitted actions. Read the
    local instructions. Look for a manifest, records and wiki before creating
    anything. Reuse an existing model even if its filename differs from `gdd.json`.
-2. Run `gdd --version` and `gdd capabilities` if available. The [1.0.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v1.0.0/INSTALL.md)
+2. Run `gdd --version` and `gdd capabilities` if available. The [1.1.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/INSTALL.md)
    includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
    without installing the tools. Report which checks you could actually run.
 3. Choose the starting point below. If you have the portable skill, use its
@@ -21,6 +21,7 @@ follows [the contributor instructions](AGENTS.md).
 | Brief or idea | Preserve the brief. Use `gdd init NEW_DIRECTORY --wiki` for a new draft. Show the intended behavior, open questions and next check. |
 | Existing code without a graph | Read the code and tests. Map what exists, optionally with [Graphify](GRAPHIFY.md). Separate observations, proposed changes and accepted requirements. |
 | Existing graph | Use `gdd status MODEL --scope ID`, `gdd impact MODEL --scope ID` and `gdd context MODEL --scope ID`. Explain what the requested change can affect. |
+| Several graphs or repositories | With a published [workspace](docs/workspaces.md), find the qualified ID, pin the index revision and run `gdd workspace impact INDEX --scope graph::node`. Record affected products, checks, paths and gaps before editing. |
 | Review only | Use inspection commands. Report gaps, supporting sources and uncertainty. Leave the project untouched. |
 
 Replace `MODEL` with the manifest path and `ID` with an actual graph node ID.
@@ -45,6 +46,12 @@ New graphs use draft 0.3. Preserve explicit 0.2 input and its historical records
 
 For existing code graphs, use the [Graphify adapter](GRAPHIFY.md) to create a lossless observation bundle. Then select an interpretation and stable model IDs through an explicit mapping; propose creates an unaccepted sketch that must go through the project's normal model-change process. Producer claims are not authorization or implementation evidence.
 
+If the host has installed [GDD Guard](docs/guard.md), read the branch packet
+with `gdd guard start --format json`. Respect its write resources and the
+dispatch mandate. Run `gdd guard check --staged` before committing and check
+the integrated commit again. Report blocked and uncertain checks to the lead.
+Only the host can approve changes to the pinned rules and test commands.
+
 Use the installed [GDD validator](VALIDATOR.md) to check structural readiness.
 For the initial action in a fresh `project` scaffold, run
 `gdd validate project/gdd.json --profile readiness --scope action.main`.
@@ -62,6 +69,12 @@ When the project selects a [requirement profile](docs/coverage.md), run
 Keep the profile independent of the graph. Ask about missing facts, explain
 applicability, map claims and process sources, and revisit changed decisions
 with `--diff`. Report assessment, mapping and verification separately.
+
+For EU reviews, discover supported catalogs and the `law` command with
+`gdd capabilities`. For a live source check run `gdd law check PROFILE`.
+Read a question's source with `gdd law show PROFILE ID`. Both commands
+support `--xml FILE` for offline comparison or lookup. Review changes in
+context before updating a profile or carrying decisions forward.
 
 ## Agent workflow
 

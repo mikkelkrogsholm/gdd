@@ -1,0 +1,329 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "eu-gdpr",
+  "version": "0.1.0",
+  "title": "EU GDPR · personal data in a product or service",
+  "scope": "One processing context and release. Review the roles of the controller and processors, data flows, individual rights, design decisions and operations. Check national law, exceptions and sector rules separately. This selection is not a complete legal assessment.",
+  "source": "https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng",
+  "source_sha256": "28524c5589d9c80dee357fe96498302b4fefb29b3cc9ada7dcad52c967e3f15c",
+  "requirements": [
+    {
+      "id": "art.2",
+      "reference": "Article 2",
+      "question": "Which automated processing, filing systems and exceptions define the material scope?",
+      "selector": ".//ARTICLE[@IDENTIFIER='002']"
+    },
+    {
+      "id": "art.3",
+      "reference": "Article 3",
+      "question": "Which establishments, people, goods, services or monitoring activities determine territorial scope?",
+      "selector": ".//ARTICLE[@IDENTIFIER='003']"
+    },
+    {
+      "id": "art.4",
+      "reference": "Article 4",
+      "question": "Which data can identify a person, who decides the purposes and means, and who processes data on whose instructions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='004']"
+    },
+    {
+      "id": "art.5.1.a",
+      "reference": "Article 5(1)(a)",
+      "question": "How will the team check fairness, transparency and lawfulness for people affected by each data flow?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.5.1.b",
+      "reference": "Article 5(1)(b)",
+      "question": "What specific purpose justifies each collection and how are incompatible secondary uses prevented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.5.1.c",
+      "reference": "Article 5(1)(c)",
+      "question": "Which fields, identifiers, logs and telemetry can be omitted without defeating the purpose?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.5.1.d",
+      "reference": "Article 5(1)(d)",
+      "question": "How are inaccurate records detected, corrected or erased across replicas and indexes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "art.5.1.e",
+      "reference": "Article 5(1)(e)",
+      "question": "Which retention periods and deletion or anonymisation checks apply to live data, archives and backups?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "art.5.1.f",
+      "reference": "Article 5(1)(f)",
+      "question": "How is each data flow protected against unauthorised use, damage or loss?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.001']/ALINEA/LIST/ITEM[6]/NP"
+    },
+    {
+      "id": "art.5.2",
+      "reference": "Article 5(2)",
+      "question": "Who can demonstrate how each principle is upheld and what evidence is retained?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']/PARAG[@IDENTIFIER='005.002']"
+    },
+    {
+      "id": "art.6.1",
+      "reference": "Article 6(1)",
+      "question": "What lawful basis supports each purpose and what facts justify using it?",
+      "selector": ".//ARTICLE[@IDENTIFIER='006']/PARAG[@IDENTIFIER='006.001']"
+    },
+    {
+      "id": "art.6.4",
+      "reference": "Article 6(4)",
+      "question": "How was compatibility assessed for a proposed further use when that assessment is required?",
+      "selector": ".//ARTICLE[@IDENTIFIER='006']/PARAG[@IDENTIFIER='006.004']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.7",
+      "reference": "Article 7",
+      "question": "How is consent demonstrated, distinguished from other terms and withdrawn as easily as it was given?",
+      "selector": ".//ARTICLE[@IDENTIFIER='007']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.8",
+      "reference": "Article 8",
+      "question": "Which child consent thresholds and parental authorisation checks apply to the online service?",
+      "selector": ".//ARTICLE[@IDENTIFIER='008']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.9",
+      "reference": "Article 9",
+      "question": "Which special categories are processed and which exception and safeguards cover each use?",
+      "selector": ".//ARTICLE[@IDENTIFIER='009']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.10",
+      "reference": "Article 10",
+      "question": "How is processing of offence or conviction data authorised and safeguarded?",
+      "selector": ".//ARTICLE[@IDENTIFIER='010']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.12",
+      "reference": "Article 12",
+      "question": "How are requests authenticated, tracked to the applicable deadline and answered in an accessible form?",
+      "selector": ".//ARTICLE[@IDENTIFIER='012']"
+    },
+    {
+      "id": "art.13",
+      "reference": "Article 13",
+      "question": "Which information is presented when data is collected directly and how are later purpose changes communicated?",
+      "selector": ".//ARTICLE[@IDENTIFIER='013']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.14",
+      "reference": "Article 14",
+      "question": "Where data comes from elsewhere, how are the source, categories, timing and any exception to notice recorded?",
+      "selector": ".//ARTICLE[@IDENTIFIER='014']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.15",
+      "reference": "Article 15",
+      "question": "How can a person obtain access, a copy and the relevant context while protecting others?",
+      "selector": ".//ARTICLE[@IDENTIFIER='015']"
+    },
+    {
+      "id": "art.16",
+      "reference": "Article 16",
+      "question": "How does a correction or completion reach the systems holding the affected personal data?",
+      "selector": ".//ARTICLE[@IDENTIFIER='016']"
+    },
+    {
+      "id": "art.17",
+      "reference": "Article 17",
+      "question": "Which erasure grounds and exceptions govern deletion, including any public copies or links?",
+      "selector": ".//ARTICLE[@IDENTIFIER='017']"
+    },
+    {
+      "id": "art.18",
+      "reference": "Article 18",
+      "question": "How are restricted records marked and further processing blocked or specially authorised?",
+      "selector": ".//ARTICLE[@IDENTIFIER='018']"
+    },
+    {
+      "id": "art.19",
+      "reference": "Article 19",
+      "question": "How are corrections, erasure or restriction communicated to recipients and any exception documented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='019']"
+    },
+    {
+      "id": "art.20",
+      "reference": "Article 20",
+      "question": "Which data must be portable and how is usable export or direct transfer tested?",
+      "selector": ".//ARTICLE[@IDENTIFIER='020']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.21",
+      "reference": "Article 21",
+      "question": "How do objections stop relevant processing, particularly for direct marketing, and how are other decisions reviewed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']"
+    },
+    {
+      "id": "art.22",
+      "reference": "Article 22",
+      "question": "Which solely automated decisions have legal or similarly significant effects and what exceptions and remedies apply?",
+      "selector": ".//ARTICLE[@IDENTIFIER='022']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.24",
+      "reference": "Article 24",
+      "question": "How does the controller review the effectiveness of its measures when risks or purposes change?",
+      "selector": ".//ARTICLE[@IDENTIFIER='024']"
+    },
+    {
+      "id": "art.25.1",
+      "reference": "Article 25(1)",
+      "question": "At design time and in operation, how are risks translated into safeguards that enforce data protection principles?",
+      "selector": ".//ARTICLE[@IDENTIFIER='025']/PARAG[@IDENTIFIER='025.001']"
+    },
+    {
+      "id": "art.25.2",
+      "reference": "Article 25(2)",
+      "question": "Do default settings limit collection, use, retention and accessibility to what each purpose needs?",
+      "selector": ".//ARTICLE[@IDENTIFIER='025']/PARAG[@IDENTIFIER='025.002']"
+    },
+    {
+      "id": "art.26",
+      "reference": "Article 26",
+      "question": "How are joint responsibilities divided and the essence of the arrangement made available to individuals?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.27",
+      "reference": "Article 27",
+      "question": "Is a representative in the Union needed and how can people and authorities reach them?",
+      "selector": ".//ARTICLE[@IDENTIFIER='027']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.28",
+      "reference": "Article 28",
+      "question": "Which processor guarantees, contracts, subprocessor permissions, audit rights and end-of-service duties are documented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.29",
+      "reference": "Article 29",
+      "question": "How do staff and service accounts stay within authorised instructions or a documented legal requirement?",
+      "selector": ".//ARTICLE[@IDENTIFIER='029']"
+    },
+    {
+      "id": "art.30",
+      "reference": "Article 30",
+      "question": "Which processing records must each party keep and how do those records track actual system changes?",
+      "selector": ".//ARTICLE[@IDENTIFIER='030']"
+    },
+    {
+      "id": "art.32.1.a",
+      "reference": "Article 32(1)(a)",
+      "question": "Where are encryption and pseudonymisation appropriate, and how are keys or lookup tables controlled?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.001']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.32.1.b",
+      "reference": "Article 32(1)(b)",
+      "question": "How do tests exercise confidentiality, integrity, availability and resilience under realistic failure conditions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.001']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.32.1.c",
+      "reference": "Article 32(1)(c)",
+      "question": "What recovery targets and restoration drills demonstrate timely access to personal data after an incident?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.001']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.32.1.d",
+      "reference": "Article 32(1)(d)",
+      "question": "How often are safeguards tested, evaluated and improved, and who records the results?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.001']/ALINEA/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "art.32.2",
+      "reference": "Article 32(2)",
+      "question": "Which accidental and unlawful disclosure, access, loss or alteration scenarios informed the security assessment?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']/PARAG[@IDENTIFIER='032.002']"
+    },
+    {
+      "id": "art.33",
+      "reference": "Article 33",
+      "question": "How do processors escalate breaches and controllers record risk, notification decisions, timing and follow-up?",
+      "selector": ".//ARTICLE[@IDENTIFIER='033']"
+    },
+    {
+      "id": "art.34",
+      "reference": "Article 34",
+      "question": "How are high-risk breaches communicated to affected people and exceptions justified?",
+      "selector": ".//ARTICLE[@IDENTIFIER='034']"
+    },
+    {
+      "id": "art.35",
+      "reference": "Article 35",
+      "question": "What triggers an impact assessment before processing, which harms are assessed and when must it be revisited?",
+      "selector": ".//ARTICLE[@IDENTIFIER='035']"
+    },
+    {
+      "id": "art.36",
+      "reference": "Article 36",
+      "question": "When must the supervisory authority be consulted before processing can begin?",
+      "selector": ".//ARTICLE[@IDENTIFIER='036']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.37",
+      "reference": "Article 37",
+      "question": "Which criteria determine whether a data protection officer is required, and how is the decision documented?",
+      "selector": ".//ARTICLE[@IDENTIFIER='037']"
+    },
+    {
+      "id": "art.38",
+      "reference": "Article 38",
+      "question": "How is the data protection officer involved early and given independent access, time and resources?",
+      "selector": ".//ARTICLE[@IDENTIFIER='038']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.44",
+      "reference": "Article 44",
+      "question": "Where are third-country transfers and onward transfers identified, including remote access and service providers?",
+      "selector": ".//ARTICLE[@IDENTIFIER='044']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.45",
+      "reference": "Article 45",
+      "question": "Which recipients and transfers are covered by a current adequacy decision?",
+      "selector": ".//ARTICLE[@IDENTIFIER='045']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.46",
+      "reference": "Article 46",
+      "question": "In the absence of adequacy, which safeguards, rights and remedies support the transfer?",
+      "selector": ".//ARTICLE[@IDENTIFIER='046']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.49",
+      "reference": "Article 49",
+      "question": "If a derogation is used, which facts support its conditions and limits?",
+      "selector": ".//ARTICLE[@IDENTIFIER='049']",
+      "allow_exclusion": true
+    }
+  ]
+}

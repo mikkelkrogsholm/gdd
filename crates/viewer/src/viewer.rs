@@ -3,6 +3,7 @@ mod overview;
 mod projection;
 mod view_state;
 mod work;
+mod workspace_details;
 
 use std::sync::{Arc, mpsc};
 use std::thread;
@@ -119,13 +120,17 @@ impl Viewer {
         let graph = Arc::new(graph);
         let layout = LayoutState::start(Arc::clone(&graph), None, context);
         let filters = graph.initial_filters();
+        let mut camera = Camera::default();
+        if graph.is_workspace() {
+            camera.reset(Zoom::Fit);
+        }
         Self {
             visible: graph.visible(&filters),
             filters,
             graph,
             layout,
             pane: Pane::Nodes,
-            camera: Camera::default(),
+            camera,
             show_areas: true,
             area_geometry: None,
             router: RouteWorker::default(),
@@ -236,7 +241,14 @@ impl Viewer {
         }
     }
 
-    fn show(&mut self, ui: &mut Ui) {
+    pub(crate) fn selected_id(&self) -> Option<&str> {
+        let Selection::Node(i) = self.selected? else {
+            return None;
+        };
+        Some(&self.graph.nodes[i].id)
+    }
+
+    pub(crate) fn show(&mut self, ui: &mut Ui) {
         self.update_layout(ui.ctx());
         ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
         let compact = ui.available_width() < 960.0;
@@ -352,6 +364,9 @@ impl Viewer {
     }
 
     fn show_perspective(&mut self, ui: &mut Ui) {
+        if self.graph.is_workspace() {
+            return;
+        }
         let old_lens = self.filters.lens;
         egui::ComboBox::from_label("Perspective")
             .selected_text(self.filters.lens.label())
@@ -412,26 +427,33 @@ impl Viewer {
             &mut self.filters.relation,
             choices.relations.iter(),
         );
-        let community = filter_choice(
-            ui,
-            "Community",
-            &mut self.filters.community,
-            choices.communities.keys(),
-        );
-        let scenarios = ui
-            .checkbox(
-                &mut self.filters.show_scenarios,
-                format!("Show scenarios ({})", choices.scenario_count),
-            )
-            .changed();
+        let workspace = self.graph.is_workspace();
+        let community = !workspace
+            && filter_choice(
+                ui,
+                "Community",
+                &mut self.filters.community,
+                choices.communities.keys(),
+            );
+        let scenarios = (!workspace || choices.scenario_count > 0)
+            && ui
+                .checkbox(
+                    &mut self.filters.show_scenarios,
+                    format!("Show scenarios ({})", choices.scenario_count),
+                )
+                .changed();
         let mut fold = self.folded.is_some();
-        if ui.checkbox(&mut fold, "Fold communities").changed() {
+        if !workspace && ui.checkbox(&mut fold, "Fold communities").changed() {
             self.set_folded(fold);
             ui.ctx().request_repaint();
         }
         if ui.button("Reset filters").clicked() {
             self.set_folded(false);
-            self.filters = Filters::default();
+            self.filters = if workspace {
+                self.graph.initial_filters()
+            } else {
+                Filters::default()
+            };
             self.refresh();
         } else if kind || relation || community || scenarios {
             self.refresh();
@@ -528,7 +550,9 @@ impl Viewer {
                 if !self.visible.communities.is_empty() {
                     ui.collapsing("Community areas", |ui| self.show_community_legend(ui));
                 }
-                self.show_gaps(ui);
+                if !self.graph.is_workspace() {
+                    self.show_gaps(ui);
+                }
                 let mut picked = None;
                 if choose_first {
                     let query = self.filters.search.trim();
@@ -1109,6 +1133,12 @@ fn show_location(ui: &mut Ui, location: &gdd::bundle::Location) {
 }
 
 fn show_record_details(ui: &mut Ui, graph: &Graph, id: &str, details: &RecordDetails) {
+    if graph.is_workspace()
+        && let Some((_, record)) = details.references.first()
+    {
+        workspace_details::record(ui, record, details);
+        return;
+    }
     show_location(ui, &details.location);
     for (label, declared) in &details.references {
         ui.strong(*label);

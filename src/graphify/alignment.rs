@@ -10,13 +10,13 @@ use std::{fs, io, path::Path};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Mapping {
+pub(crate) struct Mapping {
     format: String,
     project: String,
-    source_id: String,
+    pub(crate) source_id: String,
     bindings: Vec<Binding>,
     #[serde(default)]
-    relations: BTreeMap<String, String>,
+    pub(crate) relations: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +70,17 @@ impl Intent {
 }
 
 impl Mapping {
+    pub(crate) fn review(model: &Path, path: &Path) -> io::Result<Self> {
+        Self::load(path, &Intent::load(model)?).map(|(mapping, _)| mapping)
+    }
+
+    pub(crate) fn targets(&self) -> BTreeSet<&str> {
+        self.bindings
+            .iter()
+            .flat_map(|b| b.targets.iter().map(String::as_str))
+            .collect()
+    }
+
     fn load(path: &Path, intent: &Intent) -> io::Result<(Self, String)> {
         let raw = fs::read(path)?;
         let mapping: Self = serde_json::from_value(decode_json(&raw)?)?;

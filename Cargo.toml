@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -18,7 +18,9 @@ include = [
     "/docs/tutorial/refined.gdd.json", "/docs/tutorial/evidence.gdd.json", "/examples/tutorial_prepare.rs",
     "/examples/tutorial_plan/*.rs", "/examples/tutorial_evidence/*.rs", "/docs/tutorial.md",
     "/docs/pdd.md", "/examples/pdd/**", "/examples/verus_host.rs",
-    "/docs/coverage.md", "/src/coverage/eu-cra.json", "/examples/coverage/**",
+    "/docs/coverage.md", "/src/coverage/*.json", "/examples/coverage/**",
+    "/docs/guard.md", "/templates/guard/wt.toml", "/examples/guard/*.json",
+    "/docs/workspaces.md", "/examples/workspaces/workspace.json", "/verification/cli/**", "/verification/pdd-output/**", "/verification/workspaces/**",
     "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md",
     "/examples/*.gdd.yaml", "/examples/note.fragment.yaml", "/examples/*.gddview",
     "/examples/concert*.records.yaml", "/examples/concert.snapshot.json",
@@ -70,6 +72,7 @@ num-bigint = "0.4"
 pulldown-cmark = { version = "0.13", default-features = false }
 oem_cp = "2.1.2"
 regex = { version = "1.13", default-features = false, features = ["std", "unicode-age"] }
+roxmltree = "0.21"
 ruff_python_ast = "=0.0.10"
 ruff_python_parser = "=0.0.10"
 ruff_text_size = "=0.0.10"
@@ -82,6 +85,7 @@ unicode-general-category = "1.1"
 unicode-ident = "1.0"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "json"] }
 url = "2.5"
+zip = { version = "9.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 time = { version = "0.3", features = ["parsing"] }

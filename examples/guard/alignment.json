@@ -1,0 +1,11 @@
+{
+  "format": "gdd-code-alignment/0.1",
+  "project": "quote-demo",
+  "source_id": "source.graphify",
+  "bindings": [
+    {"id": "code.quote", "targets": ["action.quote"], "selectors": [{"symbol": {"file": "quote.rs", "label": "quote()"}}]},
+    {"id": "code.discount", "targets": ["action.discount"], "selectors": [{"symbol": {"file": "discount.rs", "label": "discount()"}}]},
+    {"id": "code.tax", "targets": ["action.tax"], "selectors": [{"symbol": {"file": "tax.rs", "label": "tax()"}}]}
+  ],
+  "relations": {"calls": "calls"}
+}

@@ -1,0 +1,830 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.workspaces",
+    "title": "Workspace contracts",
+    "goal": "Workspace contracts for developers and agents.",
+    "scope": "Reviewed public behavior of this part of GDD."
+  },
+  "nodes": {
+    "component.workspaces": {
+      "kind": "component",
+      "description": "Workspace contracts",
+      "maturity": "specified",
+      "interfaces": [
+        "action.capture",
+        "action.impact",
+        "action.slice",
+        "action.compare",
+        "action.view"
+      ],
+      "boundary": {
+        "responsibility": "Workspace contracts.",
+        "rationale": "Isolate the versioned obligations of this interface.",
+        "excludes": [
+          "Authority over other projects and evidence issued by other hosts."
+        ]
+      }
+    },
+    "action.capture": {
+      "kind": "action",
+      "description": "Bind graph-local identities to their source snapshot.",
+      "maturity": "specified",
+      "behavior": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Two independent repositories use the same local ID and one working copy changes after capture.",
+            "scenarios": [
+              "scenario.boundary.capture"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Workspace contracts / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.capture": {
+      "kind": "rule",
+      "description": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.capture": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.capture": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Bind graph-local identities to their source snapshot.",
+        "then": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version."
+      }
+    },
+    "scenario.boundary.capture": {
+      "kind": "scenario",
+      "description": "Two independent repositories use the same local ID and one working copy changes after capture.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Two independent repositories use the same local ID and one working copy changes after capture.",
+        "when": "Bind graph-local identities to their source snapshot.",
+        "then": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version."
+      }
+    },
+    "action.impact": {
+      "kind": "action",
+      "description": "Trace declared consequences across member boundaries.",
+      "maturity": "specified",
+      "behavior": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A three-member cycle also has a provider with an unrelated consumer.",
+            "scenarios": [
+              "scenario.boundary.impact"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Workspace contracts / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.impact": {
+      "kind": "rule",
+      "description": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.impact": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.impact": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Trace declared consequences across member boundaries.",
+        "then": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check."
+      }
+    },
+    "scenario.boundary.impact": {
+      "kind": "scenario",
+      "description": "A three-member cycle also has a provider with an unrelated consumer.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A three-member cycle also has a provider with an unrelated consumer.",
+        "when": "Trace declared consequences across member boundaries.",
+        "then": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check."
+      }
+    },
+    "action.slice": {
+      "kind": "action",
+      "description": "Retrieve a bounded neighborhood.",
+      "maturity": "specified",
+      "behavior": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A remote member outside a one-hop slice disappears and a selected node is later corrupted.",
+            "scenarios": [
+              "scenario.boundary.slice"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Workspace contracts / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.slice": {
+      "kind": "rule",
+      "description": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.slice": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.slice": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Retrieve a bounded neighborhood.",
+        "then": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass."
+      }
+    },
+    "scenario.boundary.slice": {
+      "kind": "scenario",
+      "description": "A remote member outside a one-hop slice disappears and a selected node is later corrupted.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A remote member outside a one-hop slice disappears and a selected node is later corrupted.",
+        "when": "Retrieve a bounded neighborhood.",
+        "then": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass."
+      }
+    },
+    "action.compare": {
+      "kind": "action",
+      "description": "Revisit conclusions after a change.",
+      "maturity": "specified",
+      "behavior": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A provider changes while a disconnected product retains its inputs.",
+            "scenarios": [
+              "scenario.boundary.compare"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Workspace contracts / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.compare": {
+      "kind": "rule",
+      "description": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.compare": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.compare": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Revisit conclusions after a change.",
+        "then": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof."
+      }
+    },
+    "scenario.boundary.compare": {
+      "kind": "scenario",
+      "description": "A provider changes while a disconnected product retains its inputs.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A provider changes while a disconnected product retains its inputs.",
+        "when": "Revisit conclusions after a change.",
+        "then": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof."
+      }
+    },
+    "action.view": {
+      "kind": "action",
+      "description": "Present connected workspace records in the native viewer.",
+      "maturity": "specified",
+      "behavior": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Two graphs have colliding local IDs in the visible slice.",
+            "scenarios": [
+              "scenario.boundary.view"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Workspace contracts / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.view": {
+      "kind": "rule",
+      "description": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.view": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.view": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Present connected workspace records in the native viewer.",
+        "then": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty."
+      }
+    },
+    "scenario.boundary.view": {
+      "kind": "scenario",
+      "description": "Two graphs have colliding local IDs in the visible slice.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Two graphs have colliding local IDs in the visible slice.",
+        "when": "Present connected workspace records in the native viewer.",
+        "then": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.exercise.scenario.normal.capture",
+      "from": "scenario.normal.capture",
+      "to": "action.capture",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.capture",
+      "from": "scenario.normal.capture",
+      "to": "rule.capture",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.capture",
+      "from": "scenario.boundary.capture",
+      "to": "action.capture",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.capture",
+      "from": "scenario.boundary.capture",
+      "to": "rule.capture",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.capture",
+      "from": "action.capture",
+      "to": "component.workspaces",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.capture",
+      "from": "rule.capture",
+      "to": "action.capture",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.impact",
+      "from": "scenario.normal.impact",
+      "to": "action.impact",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.impact",
+      "from": "scenario.normal.impact",
+      "to": "rule.impact",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.impact",
+      "from": "scenario.boundary.impact",
+      "to": "action.impact",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.impact",
+      "from": "scenario.boundary.impact",
+      "to": "rule.impact",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.impact",
+      "from": "action.impact",
+      "to": "component.workspaces",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.impact",
+      "from": "rule.impact",
+      "to": "action.impact",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.slice",
+      "from": "scenario.normal.slice",
+      "to": "action.slice",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.slice",
+      "from": "scenario.normal.slice",
+      "to": "rule.slice",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.slice",
+      "from": "scenario.boundary.slice",
+      "to": "action.slice",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.slice",
+      "from": "scenario.boundary.slice",
+      "to": "rule.slice",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.slice",
+      "from": "action.slice",
+      "to": "component.workspaces",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.slice",
+      "from": "rule.slice",
+      "to": "action.slice",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.compare",
+      "from": "scenario.normal.compare",
+      "to": "action.compare",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.compare",
+      "from": "scenario.normal.compare",
+      "to": "rule.compare",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.compare",
+      "from": "scenario.boundary.compare",
+      "to": "action.compare",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.compare",
+      "from": "scenario.boundary.compare",
+      "to": "rule.compare",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.compare",
+      "from": "action.compare",
+      "to": "component.workspaces",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.compare",
+      "from": "rule.compare",
+      "to": "action.compare",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.view",
+      "from": "scenario.normal.view",
+      "to": "action.view",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.view",
+      "from": "scenario.normal.view",
+      "to": "rule.view",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.view",
+      "from": "scenario.boundary.view",
+      "to": "action.view",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.view",
+      "from": "scenario.boundary.view",
+      "to": "rule.view",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.view",
+      "from": "action.view",
+      "to": "component.workspaces",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.view",
+      "from": "rule.view",
+      "to": "action.view",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.view.slice",
+      "from": "action.view",
+      "to": "action.slice",
+      "relation": "calls"
+    },
+    {
+      "id": "edge.impact.slice",
+      "from": "action.impact",
+      "to": "action.slice",
+      "relation": "calls"
+    },
+    {
+      "id": "edge.compare.slice",
+      "from": "action.compare",
+      "to": "action.slice",
+      "relation": "calls"
+    }
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "Workspace contracts",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "1e00e7f9e8f9aed2bff0b1353aa211d26b24e2a24bcb2d474032885e57b3d325"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

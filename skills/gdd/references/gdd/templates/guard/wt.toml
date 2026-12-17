@@ -1,0 +1,12 @@
+# Install a reviewed Guard policy in this clone before using these hooks.
+[pre-start]
+gdd = "gdd guard start"
+
+[pre-commit]
+gdd = "gdd guard check --staged"
+
+[pre-merge]
+gdd = "gdd guard check --base={{ target }}"
+
+[post-merge]
+gdd = "gdd guard status --record"

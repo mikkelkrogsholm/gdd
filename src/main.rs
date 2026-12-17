@@ -1,11 +1,17 @@
 #[path = "cli/coverage.rs"]
 mod coverage_cli;
+#[path = "cli/guard.rs"]
+mod guard_cli;
+#[path = "cli/law.rs"]
+mod law_cli;
 #[path = "cli/pdd.rs"]
 mod pdd_cli;
 #[path = "cli/wiki.rs"]
 mod wiki_cli;
 #[path = "cli/work.rs"]
 mod work_cli;
+#[path = "cli/workspace.rs"]
+mod workspace_cli;
 
 use std::fs::File;
 use std::io::{self, Write};
@@ -77,6 +83,9 @@ enum WorkflowCommand {
         run: PathBuf,
         #[arg(long, allow_negative_numbers = true)]
         event: PathBuf,
+        /// For accept events, rerun Guard on HEAD and require a matching host code revision.
+        #[arg(long, requires = "host_context")]
+        require_guard: bool,
     },
     /// Replay a run journal and assess its current gates.
     #[command(args_override_self = true)]
@@ -155,6 +164,16 @@ enum GraphifyCommand {
 enum Command {
     /// List this CLI's version, commands, model formats and built-in profiles as JSON.
     Capabilities,
+    /// Publish or explore a versioned graph spanning independent projects.
+    Workspace {
+        #[command(subcommand)]
+        command: workspace_cli::Command,
+    },
+    /// Enforce reviewed architecture and behavior on a Git tree.
+    Guard {
+        #[command(subcommand)]
+        command: guard_cli::GuardCommand,
+    },
     /// Show scoped work packages, blockers, implementation checks and issue links.
     Work(work_cli::WorkArgs),
     /// Inspect project wiki sections, graph references and open questions.
@@ -214,6 +233,11 @@ enum Command {
     Pdd(pdd_cli::Args),
     /// Compare a project to an independent requirement profile, such as eu-cra.
     Coverage(coverage_cli::Args),
+    /// Fetch, inspect or check the official XML behind built-in EU catalogs.
+    Law {
+        #[command(subcommand)]
+        command: law_cli::Command,
+    },
     /// Summarize scoped assessments and open questions from one model capture.
     #[command(args_override_self = true)]
     Status {
@@ -472,8 +496,28 @@ fn workflow_command(command: WorkflowCommand) -> io::Result<ExitCode> {
             write_output(output.as_deref(), &result)?;
             result.report.exit_code()
         }
-        WorkflowCommand::Event { run, event, .. } => {
+        WorkflowCommand::Event {
+            run,
+            event,
+            require_guard,
+            ..
+        } => {
             let event = read_input(cli_path(event))?;
+            if require_guard {
+                if validation::to_json(&event)?["type"] != "accept" {
+                    return Err(io::Error::other(
+                        "--require-guard applies to accept events only.",
+                    ));
+                }
+                let context = host
+                    .as_ref()
+                    .ok_or_else(|| io::Error::other("Guard requires a host context."))?;
+                let check = gdd::guard::check_acceptance(&path, &run, context)?;
+                if check.exit_code() != 0 {
+                    write_json(&mut io::stderr(), &check)?;
+                    return Ok(ExitCode::from(check.exit_code()));
+                }
+            }
             let result =
                 gdd::workflow_run::advance_run(&path, &cli_path(run), &event, host.as_ref())?;
             write_output(output.as_deref(), &result)?;
@@ -566,7 +610,18 @@ fn capabilities() -> io::Result<()> {
         .filter(|command| !command.is_hide_set())
         .map(|command| command.get_name())
         .collect();
-    let cra = gdd::coverage::Profile::parse(gdd::coverage::CRA)?;
+    let profiles = gdd::coverage::law::BUILTINS
+        .iter()
+        .map(|law| {
+            let profile = law.profile()?;
+            Ok(serde_json::json!({
+                "id": profile.id, "version": profile.version,
+                "requirements": profile.requirements.len(), "celex": law.celex(),
+                "source": profile.source, "source_sha256": profile.source_sha256,
+                "archive": law.archive()
+            }))
+        })
+        .collect::<io::Result<Vec<_>>>()?;
     write_output(
         None,
         &serde_json::json!({
@@ -580,11 +635,7 @@ fn capabilities() -> io::Result<()> {
                 gdd::graphify::NODE_LINK_PROFILE,
                 gdd::graphify::AST_PROFILE
             ],
-            "coverage_profiles": [{
-                "id": cra.id,
-                "version": cra.version,
-                "requirements": cra.requirements.len()
-            }]
+            "coverage_profiles": profiles
         }),
     )
 }
@@ -592,6 +643,8 @@ fn capabilities() -> io::Result<()> {
 fn run() -> io::Result<ExitCode> {
     match Cli::parse().command {
         Command::Capabilities => capabilities()?,
+        Command::Workspace { command } => return workspace_cli::run(command),
+        Command::Guard { command } => return guard_cli::run(command),
         Command::Work(args) => work_cli::show(args)?,
         Command::Wiki(args) => return wiki_cli::show(args),
         Command::Issues { command } => work_cli::issue_command(command)?,
@@ -654,6 +707,7 @@ fn run() -> io::Result<ExitCode> {
         Command::Graphify { command } => return graphify_command(command),
         Command::Pdd(args) => return pdd_cli::show(args),
         Command::Coverage(args) => return coverage_cli::show(args),
+        Command::Law { command } => return law_cli::run(command),
         Command::Status {
             path,
             run,

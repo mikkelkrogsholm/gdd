@@ -1,0 +1,728 @@
+{
+  "format": "gdd-workspace-slice/0.1",
+  "workspace": "workspace.gdd",
+  "revision": "sha256:b17075bb592d3232af3ecb9d98f319c0a3f8d30a78843aa132d3c8dc30d4a0cc",
+  "operation": "impact",
+  "scope": [
+    "reports::action.render"
+  ],
+  "graphs": {
+    "cli": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/cli/gdd.json",
+      "project": "project.gdd.cli",
+      "title": "CLI delivery contract",
+      "spec_revision": "sha256:74aa99075d3896dca214d45c39d084eab52e2b8c6cc9d94fb7e7335cb1d5c476",
+      "records_revision": "sha256:0055cfe0059dd3e884392ed8d9560b4aaad4e8121d07649b8a27003c5635f416",
+      "catalog": "3af02a1fc2dfee41c4e9782a04cf994fb041f240d0627baf4043a9889b4e27cb",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "reports": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/pdd-output/gdd.json",
+      "project": "project.gdd.pdd_output",
+      "title": "PDD report contract",
+      "spec_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b",
+      "records_revision": "sha256:40e29bd319ed74c10164fe899963f10c512669bef0c6df93b18d738470bf831f",
+      "catalog": "8f7ab0784237c7b55cf1d344d384399161ebf79b3f11acd05f6902622d649dca",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    }
+  },
+  "nodes": {
+    "cli::action.pdd": {
+      "distance": 1,
+      "via": {
+        "parent": "reports::action.render",
+        "edge": "workspace/link.print",
+        "reverse": true
+      },
+      "node": {
+        "id": "cli::action.pdd",
+        "kind": "action",
+        "file": "gdd.json",
+        "pointer": "/nodes/action.pdd",
+        "declaration": {
+          "behavior": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+          "contract": {
+            "context": {},
+            "dependencies_complete": true,
+            "effects_complete": true,
+            "error_cases": {},
+            "errors": {},
+            "external_effects": [],
+            "input": {
+              "selection": {
+                "type": "string"
+              }
+            },
+            "output": {
+              "type": "object"
+            },
+            "postconditions": [
+              "The text route exposes the check revision and the JSON route and strict gate retain their behavior."
+            ],
+            "preconditions": [],
+            "risks": {
+              "atomicity": {
+                "rationale": "The decision performs no writes.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "authorization": {
+                "rationale": "The selector reads facts without changing authority.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "boundaries": {
+                "rationale": "The plan has a current check but lacks evidence and the user enables strict mode.",
+                "relevant": true,
+                "scenarios": [
+                  "scenario.boundary.pdd"
+                ]
+              },
+              "concurrency": {
+                "rationale": "The function operates on an immutable capture.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "idempotency": {
+                "rationale": "The same captured inputs yield the same decision.",
+                "relevant": false,
+                "scenarios": []
+              }
+            }
+          },
+          "description": "Deliver PDD results to a terminal or a structured consumer.",
+          "kind": "action",
+          "maturity": "specified",
+          "source_refs": [
+            {
+              "purpose": "contract",
+              "selector": {
+                "kind": "markdown-heading",
+                "value": "CLI delivery contract / Independent challenges"
+              },
+              "source": "source.claims"
+            }
+          ]
+        },
+        "sources": {
+          "source.claims": {
+            "format": "text/markdown",
+            "normative": true,
+            "revision": {
+              "sha256": "63fcb1cf7af8000de8a7a9707b6958abe4cafd647e9079946647defd8c35ac81"
+            },
+            "role": "knowledge",
+            "title": "CLI delivery contract",
+            "uri": "claims.md"
+          }
+        },
+        "binding": {
+          "path": "src/cli/pdd.rs",
+          "symbol": "show",
+          "sha256": "2ce368b670338ea5785f52a49e21c724105607fd2111a09d0b7f300a35e7186f"
+        },
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "cli::check.pdd": {
+      "distance": 3,
+      "via": {
+        "parent": "cli::rule.pdd",
+        "edge": "cli::record/check.pdd/rule.pdd",
+        "reverse": true
+      },
+      "node": {
+        "id": "cli::check.pdd",
+        "kind": "check",
+        "file": "records.json",
+        "pointer": "/records/check.pdd",
+        "declaration": {
+          "description": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+          "kind": "check",
+          "method": "rust-tests",
+          "negative_controls": [
+            "strict-and-planning"
+          ],
+          "required_environment": [
+            "rustc",
+            "tests"
+          ],
+          "scope": [
+            "rule.pdd",
+            "scenario.normal.pdd",
+            "scenario.boundary.pdd"
+          ],
+          "spec_revision": "sha256:74aa99075d3896dca214d45c39d084eab52e2b8c6cc9d94fb7e7335cb1d5c476"
+        },
+        "sources": {},
+        "binding": {
+          "path": "tests/rust_workspace_self.rs",
+          "symbol": "cli_exposes_check_revision",
+          "sha256": "d363f0d940f53b9fc09fe51e33515e82ffea31f0d3bc008701b14550add613d7"
+        },
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "cli::rule.pdd": {
+      "distance": 2,
+      "via": {
+        "parent": "cli::action.pdd",
+        "edge": "cli::edge.constrain.pdd",
+        "reverse": true
+      },
+      "node": {
+        "id": "cli::rule.pdd",
+        "kind": "rule",
+        "file": "gdd.json",
+        "pointer": "/nodes/rule.pdd",
+        "declaration": {
+          "annotations": {
+            "gdd.pdd": {
+              "rust-tests": {
+                "assumptions": [
+                  "The fixture and the host's expected results were reviewed separately."
+                ],
+                "claims": {
+                  "action.pdd": [
+                    0
+                  ]
+                },
+                "kind": "test",
+                "outside": [
+                  "Unknown consumers, deployment policy and unobserved runtime behavior."
+                ]
+              }
+            }
+          },
+          "description": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+          "kind": "rule",
+          "maturity": "specified",
+          "rule": {
+            "blocking": true,
+            "category": "invariant",
+            "scope": "targeted",
+            "statement": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+            "verification": [
+              "rust-tests"
+            ]
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "cli::scenario.boundary.pdd": {
+      "distance": 2,
+      "via": {
+        "parent": "cli::action.pdd",
+        "edge": "cli::edge.exercise.scenario.boundary.pdd",
+        "reverse": true
+      },
+      "node": {
+        "id": "cli::scenario.boundary.pdd",
+        "kind": "scenario",
+        "file": "gdd.json",
+        "pointer": "/nodes/scenario.boundary.pdd",
+        "declaration": {
+          "description": "The plan has a current check but lacks evidence and the user enables strict mode.",
+          "kind": "scenario",
+          "scenario": {
+            "category": "boundary",
+            "given": "The plan has a current check but lacks evidence and the user enables strict mode.",
+            "then": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+            "when": "Deliver PDD results to a terminal or a structured consumer."
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "cli::scenario.normal.pdd": {
+      "distance": 2,
+      "via": {
+        "parent": "cli::action.pdd",
+        "edge": "cli::edge.exercise.scenario.normal.pdd",
+        "reverse": true
+      },
+      "node": {
+        "id": "cli::scenario.normal.pdd",
+        "kind": "scenario",
+        "file": "gdd.json",
+        "pointer": "/nodes/scenario.normal.pdd",
+        "declaration": {
+          "description": "All reviewed inputs are present.",
+          "kind": "scenario",
+          "scenario": {
+            "category": "normal",
+            "given": "All reviewed inputs are present.",
+            "then": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
+            "when": "Deliver PDD results to a terminal or a structured consumer."
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "reports::action.render": {
+      "distance": 0,
+      "via": null,
+      "node": {
+        "id": "reports::action.render",
+        "kind": "action",
+        "file": "gdd.json",
+        "pointer": "/nodes/action.render",
+        "declaration": {
+          "behavior": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+          "contract": {
+            "context": {},
+            "dependencies_complete": true,
+            "effects_complete": true,
+            "error_cases": {},
+            "errors": {},
+            "external_effects": [],
+            "input": {
+              "selection": {
+                "type": "string"
+              }
+            },
+            "output": {
+              "type": "object"
+            },
+            "postconditions": [
+              "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved."
+            ],
+            "preconditions": [],
+            "risks": {
+              "atomicity": {
+                "rationale": "The decision performs no writes.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "authorization": {
+                "rationale": "The selector reads facts without changing authority.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "boundaries": {
+                "rationale": "Two plans with the same ID have different revisions.",
+                "relevant": true,
+                "scenarios": [
+                  "scenario.boundary.render"
+                ]
+              },
+              "concurrency": {
+                "rationale": "The function operates on an immutable capture.",
+                "relevant": false,
+                "scenarios": []
+              },
+              "idempotency": {
+                "rationale": "The same captured inputs yield the same decision.",
+                "relevant": false,
+                "scenarios": []
+              }
+            }
+          },
+          "description": "Render PDD obligations for a human reader.",
+          "kind": "action",
+          "maturity": "specified",
+          "source_refs": [
+            {
+              "purpose": "contract",
+              "selector": {
+                "kind": "markdown-heading",
+                "value": "PDD report contract / Independent challenges"
+              },
+              "source": "source.claims"
+            }
+          ]
+        },
+        "sources": {
+          "source.claims": {
+            "format": "text/markdown",
+            "normative": true,
+            "revision": {
+              "sha256": "0739a206c2b5c8613eb4a6426e61646d0380257bed39737a9a8088232d1efe64"
+            },
+            "role": "knowledge",
+            "title": "PDD report contract",
+            "uri": "claims.md"
+          }
+        },
+        "binding": {
+          "path": "src/model/pdd.rs",
+          "symbol": "Plan::text",
+          "sha256": "f522518b82854141054c2479cda8df0c166bfd019d3eed92e6c79838259a04b1"
+        },
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "reports::check.render": {
+      "distance": 2,
+      "via": {
+        "parent": "reports::rule.render",
+        "edge": "reports::record/check.render/rule.render",
+        "reverse": true
+      },
+      "node": {
+        "id": "reports::check.render",
+        "kind": "check",
+        "file": "records.json",
+        "pointer": "/records/check.render",
+        "declaration": {
+          "description": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+          "kind": "check",
+          "method": "rust-tests",
+          "negative_controls": [
+            "same-plan-new-revision"
+          ],
+          "required_environment": [
+            "rustc",
+            "tests"
+          ],
+          "scope": [
+            "rule.render",
+            "scenario.normal.render",
+            "scenario.boundary.render"
+          ],
+          "spec_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b"
+        },
+        "sources": {},
+        "binding": {
+          "path": "tests/rust_workspace_self.rs",
+          "symbol": "report_names_check_revision",
+          "sha256": "d363f0d940f53b9fc09fe51e33515e82ffea31f0d3bc008701b14550add613d7"
+        },
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "reports::rule.render": {
+      "distance": 1,
+      "via": {
+        "parent": "reports::action.render",
+        "edge": "reports::edge.constrain.render",
+        "reverse": true
+      },
+      "node": {
+        "id": "reports::rule.render",
+        "kind": "rule",
+        "file": "gdd.json",
+        "pointer": "/nodes/rule.render",
+        "declaration": {
+          "annotations": {
+            "gdd.pdd": {
+              "rust-tests": {
+                "assumptions": [
+                  "The fixture and the host's expected results were reviewed separately."
+                ],
+                "claims": {
+                  "action.render": [
+                    0
+                  ]
+                },
+                "kind": "test",
+                "outside": [
+                  "Unknown consumers, deployment policy and unobserved runtime behavior."
+                ]
+              }
+            }
+          },
+          "description": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+          "kind": "rule",
+          "maturity": "specified",
+          "rule": {
+            "blocking": true,
+            "category": "invariant",
+            "scope": "targeted",
+            "statement": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+            "verification": [
+              "rust-tests"
+            ]
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "reports::scenario.boundary.render": {
+      "distance": 1,
+      "via": {
+        "parent": "reports::action.render",
+        "edge": "reports::edge.exercise.scenario.boundary.render",
+        "reverse": true
+      },
+      "node": {
+        "id": "reports::scenario.boundary.render",
+        "kind": "scenario",
+        "file": "gdd.json",
+        "pointer": "/nodes/scenario.boundary.render",
+        "declaration": {
+          "description": "Two plans with the same ID have different revisions.",
+          "kind": "scenario",
+          "scenario": {
+            "category": "boundary",
+            "given": "Two plans with the same ID have different revisions.",
+            "then": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+            "when": "Render PDD obligations for a human reader."
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    },
+    "reports::scenario.normal.render": {
+      "distance": 1,
+      "via": {
+        "parent": "reports::action.render",
+        "edge": "reports::edge.exercise.scenario.normal.render",
+        "reverse": true
+      },
+      "node": {
+        "id": "reports::scenario.normal.render",
+        "kind": "scenario",
+        "file": "gdd.json",
+        "pointer": "/nodes/scenario.normal.render",
+        "declaration": {
+          "description": "All reviewed inputs are present.",
+          "kind": "scenario",
+          "scenario": {
+            "category": "normal",
+            "given": "All reviewed inputs are present.",
+            "then": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+            "when": "Render PDD obligations for a human reader."
+          }
+        },
+        "sources": {},
+        "binding": null,
+        "evidence": null,
+        "edges": []
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "cli::edge.constrain.pdd",
+      "from": "cli::rule.pdd",
+      "to": "cli::action.pdd",
+      "relation": "constrains",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/5",
+      "issue": null
+    },
+    {
+      "id": "cli::edge.exercise.scenario.boundary.pdd",
+      "from": "cli::scenario.boundary.pdd",
+      "to": "cli::action.pdd",
+      "relation": "exercises",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/2",
+      "issue": null
+    },
+    {
+      "id": "cli::edge.exercise.scenario.normal.pdd",
+      "from": "cli::scenario.normal.pdd",
+      "to": "cli::action.pdd",
+      "relation": "exercises",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/0",
+      "issue": null
+    },
+    {
+      "id": "cli::edge.verify.scenario.boundary.pdd",
+      "from": "cli::scenario.boundary.pdd",
+      "to": "cli::rule.pdd",
+      "relation": "verifies",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/3",
+      "issue": null
+    },
+    {
+      "id": "cli::edge.verify.scenario.normal.pdd",
+      "from": "cli::scenario.normal.pdd",
+      "to": "cli::rule.pdd",
+      "relation": "verifies",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/1",
+      "issue": null
+    },
+    {
+      "id": "cli::record/check.pdd/rule.pdd",
+      "from": "cli::check.pdd",
+      "to": "cli::rule.pdd",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.pdd",
+      "issue": null
+    },
+    {
+      "id": "cli::record/check.pdd/scenario.boundary.pdd",
+      "from": "cli::check.pdd",
+      "to": "cli::scenario.boundary.pdd",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.pdd",
+      "issue": null
+    },
+    {
+      "id": "cli::record/check.pdd/scenario.normal.pdd",
+      "from": "cli::check.pdd",
+      "to": "cli::scenario.normal.pdd",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.pdd",
+      "issue": null
+    },
+    {
+      "id": "reports::edge.constrain.render",
+      "from": "reports::rule.render",
+      "to": "reports::action.render",
+      "relation": "constrains",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/5",
+      "issue": null
+    },
+    {
+      "id": "reports::edge.exercise.scenario.boundary.render",
+      "from": "reports::scenario.boundary.render",
+      "to": "reports::action.render",
+      "relation": "exercises",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/2",
+      "issue": null
+    },
+    {
+      "id": "reports::edge.exercise.scenario.normal.render",
+      "from": "reports::scenario.normal.render",
+      "to": "reports::action.render",
+      "relation": "exercises",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/0",
+      "issue": null
+    },
+    {
+      "id": "reports::edge.verify.scenario.boundary.render",
+      "from": "reports::scenario.boundary.render",
+      "to": "reports::rule.render",
+      "relation": "verifies",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/3",
+      "issue": null
+    },
+    {
+      "id": "reports::edge.verify.scenario.normal.render",
+      "from": "reports::scenario.normal.render",
+      "to": "reports::rule.render",
+      "relation": "verifies",
+      "role": "review",
+      "basis": "declared",
+      "source": "gdd.json#/edges/1",
+      "issue": null
+    },
+    {
+      "id": "reports::record/check.render/rule.render",
+      "from": "reports::check.render",
+      "to": "reports::rule.render",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.render",
+      "issue": null
+    },
+    {
+      "id": "reports::record/check.render/scenario.boundary.render",
+      "from": "reports::check.render",
+      "to": "reports::scenario.boundary.render",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.render",
+      "issue": null
+    },
+    {
+      "id": "reports::record/check.render/scenario.normal.render",
+      "from": "reports::check.render",
+      "to": "reports::scenario.normal.render",
+      "relation": "checks",
+      "role": "review",
+      "basis": "declared",
+      "source": "records.json#/records/check.render",
+      "issue": null
+    },
+    {
+      "id": "workspace/link.print",
+      "from": "cli::action.pdd",
+      "to": "reports::action.render",
+      "relation": "calls",
+      "role": "dependency",
+      "basis": "declared",
+      "source": "src/cli/pdd.rs, DisplayFormat::Text calls plan.text()",
+      "issue": null
+    }
+  ],
+  "products": {
+    "product.cli": {
+      "title": "GDD terminal reports",
+      "roots": [
+        "cli::action.pdd"
+      ]
+    },
+    "product.library": {
+      "title": "GDD Rust reporting API",
+      "roots": [
+        "reports::action.render"
+      ]
+    }
+  },
+  "requirements": [
+    "cli::rule.pdd",
+    "reports::rule.render"
+  ],
+  "scenarios": [
+    "cli::scenario.boundary.pdd",
+    "cli::scenario.normal.pdd",
+    "reports::scenario.boundary.render",
+    "reports::scenario.normal.render"
+  ],
+  "checks": [
+    "cli::check.pdd",
+    "reports::check.render"
+  ],
+  "frontier": {},
+  "gaps": [],
+  "complete": true
+}

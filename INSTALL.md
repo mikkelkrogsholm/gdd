@@ -1,6 +1,7 @@
 # Install and start
 
 - [Install the Rust CLI](#install-the-rust-cli-and-viewer) for local checks.
+- [Upgrade from 1.0](#upgrade-from-10) to use Workspaces, Guard and the EU source commands.
 - [Use the agent skill](#install-the-standalone-agent-skill) with an existing coding agent.
 - [Migrate an integration](docs/rust-migration.md) or [replay Python 0.8.0](#install-the-tagged-python-cli).
 
@@ -11,7 +12,7 @@ install directory. If you have the release source, start in its root directory
 and skip the clone. The CLI works on its own. The viewer is optional.
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v1.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 ```
 
@@ -28,7 +29,7 @@ gdd --version
 gdd capabilities
 ```
 
-Expect `gdd 1.0.0` and a JSON report named `gdd-capabilities/1`. Set the same
+Expect `gdd 1.1.0` and a JSON report named `gdd-capabilities/1`. Set the same
 PATH in the shell that launches your agent. If another installation still wins,
 check `type -a gdd` and the agent's environment. Keep the release, its agent
 skill and the project model format visible in handoffs.
@@ -38,6 +39,14 @@ For desktop use, install the viewer from the same checkout.
 ```sh
 cargo install --locked --path crates/viewer --root "$GDD_INSTALL_ROOT"
 gdd-viewer --version
+```
+
+To run the repository's verification suites, install the optional runner
+from the same full checkout.
+
+```sh
+cargo install --locked --path crates/conformance --root "$GDD_INSTALL_ROOT"
+gdd-conformance --version
 ```
 
 The extracted `gdd` Cargo source package contains the CLI and Rust library.
@@ -73,6 +82,36 @@ gdd-viewer "$GDD_PROJECT/graph.gddview"
 The [Rust graph-to-code tutorial](docs/tutorial.md) takes a fresh draft through
 implementation, a failing subtraction control, evidence review and a later edit.
 
+## Upgrade from 1.0
+
+Existing GDD 0.2 and 0.3 models, records and `.gddview` files can stay in
+place. To try the upgrade alongside your current installation, run the
+following from a directory outside the existing checkout.
+
+```sh
+git clone --branch v1.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-1.1.0
+cd gdd-1.1.0
+GDD_INSTALL_ROOT="$HOME/.local/gdd-1.1.0"
+cargo install --locked --path . --root "$GDD_INSTALL_ROOT"
+export PATH="$GDD_INSTALL_ROOT/bin:$PATH"
+gdd --version
+gdd capabilities
+```
+
+Check for `gdd 1.1.0` and the `workspace`, `guard` and `law` commands.
+Install the viewer and runner from the same directory if you use them.
+Update the agent skill separately, then restart the agent so it sees the new
+skill and PATH. To switch back, restore the previous PATH and skill.
+
+- **Workspaces** can use a published directory or a detached `.gddslice`.
+  Rebuild development indexes from their source registries before relying on
+  reviewed pins or host assessments. [Try Workspaces](docs/workspaces.md).
+- **Guard** runs only when invoked or configured. Review its policy and
+  external tools before [installing any hooks](docs/guard.md).
+- **Coverage** includes four EU profiles. The catalog review works offline.
+  [Source lookup](docs/coverage.md#look-up-and-check-the-law) can read a
+  saved XML archive or contact the EU Publications Office.
+
 ## Install the standalone agent skill
 
 The fastest route is to point an agent at [GDD.md](GDD.md) or the local
@@ -80,8 +119,8 @@ The fastest route is to point an agent at [GDD.md](GDD.md) or the local
 No global configuration is needed. The skill includes references, an asset
 verifier and examples. Install the CLI separately to run checks.
 
-For a portable copy, extract `gdd-skill-1.0.0.zip` from the
-[release assets](https://github.com/mikkelkrogsholm/gdd/releases) into a fresh
+For a portable copy, extract `gdd-skill-1.1.0.zip` from the
+[release assets](https://github.com/mikkelkrogsholm/gdd/releases/tag/v1.1.0) into a fresh
 directory. Compare the SHA-256 digest of the downloaded archive with the
 corresponding line in `SHA256SUMS` before using it. Set `GDD_SKILL_COPY` to
 the absolute path of the extracted `gdd` directory. Alternatively, copy the

@@ -1,0 +1,196 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.pdd_output",
+    "title": "PDD report contract",
+    "goal": "PDD report contract for developers and agents.",
+    "scope": "Reviewed public behavior of this part of GDD."
+  },
+  "nodes": {
+    "component.pdd_output": {
+      "kind": "component",
+      "description": "PDD report contract",
+      "maturity": "specified",
+      "interfaces": [
+        "action.render"
+      ],
+      "boundary": {
+        "responsibility": "PDD report contract.",
+        "rationale": "Isolate the versioned obligations of this interface.",
+        "excludes": [
+          "Authority over other projects and evidence issued by other hosts."
+        ]
+      }
+    },
+    "action.render": {
+      "kind": "action",
+      "description": "Render PDD obligations for a human reader.",
+      "maturity": "specified",
+      "behavior": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The selector reads facts without changing authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The same captured inputs yield the same decision.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The function operates on an immutable capture.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision performs no writes.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Two plans with the same ID have different revisions.",
+            "scenarios": [
+              "scenario.boundary.render"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "PDD report contract / Independent challenges"
+          }
+        }
+      ]
+    },
+    "rule.render": {
+      "kind": "rule",
+      "description": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.render": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The fixture and the host's expected results were reviewed separately."
+            ],
+            "outside": [
+              "Unknown consumers, deployment policy and unobserved runtime behavior."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.render": {
+      "kind": "scenario",
+      "description": "All reviewed inputs are present.",
+      "scenario": {
+        "category": "normal",
+        "given": "All reviewed inputs are present.",
+        "when": "Render PDD obligations for a human reader.",
+        "then": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved."
+      }
+    },
+    "scenario.boundary.render": {
+      "kind": "scenario",
+      "description": "Two plans with the same ID have different revisions.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Two plans with the same ID have different revisions.",
+        "when": "Render PDD obligations for a human reader.",
+        "then": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.exercise.scenario.normal.render",
+      "from": "scenario.normal.render",
+      "to": "action.render",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.render",
+      "from": "scenario.normal.render",
+      "to": "rule.render",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.render",
+      "from": "scenario.boundary.render",
+      "to": "action.render",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.render",
+      "from": "scenario.boundary.render",
+      "to": "rule.render",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.render",
+      "from": "action.render",
+      "to": "component.pdd_output",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.render",
+      "from": "rule.render",
+      "to": "action.render",
+      "relation": "constrains"
+    }
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "PDD report contract",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "0739a206c2b5c8613eb4a6426e61646d0380257bed39737a9a8088232d1efe64"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.pdd_output",
+  "records": {
+    "check.render": {
+      "kind": "check",
+      "description": "Text identifies each selected check by its ID and immutable revision. Missing selections remain unresolved.",
+      "spec_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b",
+      "scope": [
+        "rule.render",
+        "scenario.normal.render",
+        "scenario.boundary.render"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "same-plan-new-revision"
+      ]
+    }
+  }
+}

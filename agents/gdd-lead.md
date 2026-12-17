@@ -9,6 +9,11 @@ dispatch. Use `gdd pdd MODEL --scope ID` to review the mapping. Compare
 changes to the claims separately from the patch. Report each method's
 actual coverage after integration.
 
+For projects with [GDD Guard](../docs/guard.md), check the reviewed branch
+assignments against the package plan. Use `gdd guard check --base TARGET`
+on the rebased commit and require `workflow event --require-guard` at
+acceptance. Keep the final host independent of worker-controlled hooks.
+
 For a selected [requirement profile](../docs/coverage.md), review its scope
 and source independently. Identify unassessed questions even when no work
 package mentions them. Carry relevant decisions and links into work,

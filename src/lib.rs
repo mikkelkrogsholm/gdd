@@ -5,6 +5,7 @@ pub mod coverage;
 mod decision;
 pub mod gaps;
 pub mod graphify;
+pub mod guard;
 pub mod input;
 pub mod issues;
 pub mod knowledge;
@@ -22,6 +23,7 @@ pub mod status;
 pub mod validation;
 pub mod view;
 pub mod work_overview;
+pub mod workspace;
 
 use serde::Serialize;
 use serde_json::Value;

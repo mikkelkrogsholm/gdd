@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/tool/law/0.1/law.schema.json",
+  "title": "GDD reviewed passage and XML source check",
+  "oneOf": [
+    { "$ref": "#/$defs/passage" },
+    { "$ref": "#/$defs/report" }
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "sha": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "celex": { "type": "string", "pattern": "^0[0-9]{4}[LR][0-9]{4}-[0-9]{8}$" },
+    "ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "passage": {
+      "type": "object",
+      "required": ["format", "profile", "id", "reference", "question", "celex", "source", "archive", "source_sha256", "selector", "text", "xml"],
+      "properties": {
+        "format": { "const": "gdd-law-passage/0.1" },
+        "profile": { "$ref": "#/$defs/text" },
+        "id": { "$ref": "#/$defs/text" },
+        "reference": { "$ref": "#/$defs/text" },
+        "question": { "$ref": "#/$defs/text" },
+        "celex": { "$ref": "#/$defs/celex" },
+        "source": { "$ref": "#/$defs/text" },
+        "archive": { "$ref": "#/$defs/text" },
+        "source_sha256": { "$ref": "#/$defs/sha" },
+        "selector": { "$ref": "#/$defs/text" },
+        "text": { "$ref": "#/$defs/text" },
+        "xml": { "$ref": "#/$defs/text" }
+      }
+    },
+    "report": {
+      "type": "object",
+      "required": ["format", "checks", "exit_code"],
+      "properties": {
+        "format": { "const": "gdd-law-check/0.1" },
+        "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
+        "exit_code": { "enum": [0, 1, 2] }
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["profile", "status", "live", "expected_celex", "observed_celex", "expected_sha256", "observed_sha256", "section_sha256", "changed", "unresolved", "error"],
+      "properties": {
+        "profile": { "$ref": "#/$defs/text" },
+        "status": { "enum": ["MATCH", "CHANGED", "UNKNOWN"] },
+        "live": { "type": "boolean" },
+        "expected_celex": { "$ref": "#/$defs/celex" },
+        "observed_celex": { "anyOf": [{ "$ref": "#/$defs/celex" }, { "type": "null" }] },
+        "expected_sha256": { "$ref": "#/$defs/sha" },
+        "observed_sha256": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
+        "section_sha256": { "type": "object", "additionalProperties": { "$ref": "#/$defs/sha" } },
+        "changed": { "$ref": "#/$defs/ids" },
+        "unresolved": { "$ref": "#/$defs/ids" },
+        "error": { "anyOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }
+      }
+    }
+  }
+}

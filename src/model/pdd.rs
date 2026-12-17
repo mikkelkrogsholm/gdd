@@ -128,9 +128,10 @@ impl Plan {
             }
             writeln!(
                 s,
-                "  Scenarios {}\n  Plan {}",
+                "  Scenarios {}\n  Plan {}\n  Check revision {}",
                 o.scenarios.join(", "),
-                o.plan_id.as_deref().unwrap_or("unresolved")
+                o.plan_id.as_deref().unwrap_or("unresolved"),
+                o.check_revision.as_deref().unwrap_or("unresolved")
             )
             .unwrap();
             if let Some(plan) = &o.plan {

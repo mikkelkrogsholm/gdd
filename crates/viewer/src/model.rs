@@ -675,7 +675,7 @@ impl Graph {
         )
     }
 
-    fn project(
+    pub(crate) fn project(
         input: ViewInput,
         sources: BTreeMap<String, Source>,
         mut nodes: Vec<Node>,
@@ -742,14 +742,18 @@ impl Graph {
         })
     }
 
+    pub fn is_workspace(&self) -> bool {
+        self.input.overview().project["workspace"] == true
+    }
+
     pub fn initial_filters(&self) -> Filters {
-        let show_scenarios = self.input.artifact().is_some_and(|data| {
-            data["scope"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|id| data["model"]["nodes"][id.as_str().unwrap()]["kind"] == "scenario")
-        });
+        let show_scenarios =
+            self.is_workspace()
+                || self.input.artifact().is_some_and(|data| {
+                    data["scope"].as_array().unwrap().iter().any(|id| {
+                        data["model"]["nodes"][id.as_str().unwrap()]["kind"] == "scenario"
+                    })
+                });
         Filters {
             show_scenarios,
             ..Default::default()

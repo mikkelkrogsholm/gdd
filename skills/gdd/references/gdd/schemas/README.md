@@ -6,9 +6,18 @@ All schemas use JSON Schema Draft 2020-12 and can be used with an existing schem
 `gdd capabilities` response. Consumers can ignore extra fields and query
 available interfaces without loading a model.
 
+[workspace.schema.json](workspace.schema.json) describes the optional
+[workspace manifest](../docs/workspaces.md). Publication also checks local
+resource paths, identity collisions, link endpoints and any model pins.
+
 [coverage.schema.json](coverage.schema.json) describes the optional profile,
 project assessment and coverage report. The [guide](../docs/coverage.md)
 explains revision checks, exclusions and evidence.
+
+[law.schema.json](law.schema.json) describes the source passage returned by
+`gdd law show` and the XML comparisons returned by `gdd law check` in JSON mode.
+The [source guide](../docs/coverage.md#look-up-and-check-the-law) explains the
+difference between checking a local file and checking the EU index.
 
 [pdd.schema.json](pdd.schema.json) describes the language-neutral
 `gdd-pdd/0.1` projection and the optional method intent mapping under

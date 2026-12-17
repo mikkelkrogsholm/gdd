@@ -1,0 +1,270 @@
+{
+  "format": "gdd-coverage-profile/0.1",
+  "id": "eu-nis2",
+  "version": "0.1.0",
+  "title": "EU NIS2 · entity and service review",
+  "scope": "One entity, service, jurisdiction and review period. Use the directive to structure questions for essential and important entities. Identify the applicable national transposition, authorities, implementing acts and sector rules before deciding obligations. This EU baseline does not assess national compliance.",
+  "source": "https://eur-lex.europa.eu/eli/dir/2022/2555/2022-12-27/eng",
+  "source_sha256": "09f11cc43002d6ba6e056ef39f0d4f76bcb27641637fe274c969644f8fe75198",
+  "requirements": [
+    {
+      "id": "art.2",
+      "reference": "Article 2",
+      "question": "Which services, entity types, size thresholds, exceptions and individual designations were assessed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='002']"
+    },
+    {
+      "id": "annex.i",
+      "reference": "Annex I",
+      "question": "Which listed sectors of high criticality and entity descriptions match the services?",
+      "selector": "./CONS.DOC/CONS.ANNEX[1]"
+    },
+    {
+      "id": "annex.ii",
+      "reference": "Annex II",
+      "question": "Which other listed sectors and entity descriptions were considered?",
+      "selector": "./CONS.DOC/CONS.ANNEX[2]"
+    },
+    {
+      "id": "art.3",
+      "reference": "Article 3",
+      "question": "What supports classification as an essential or important entity and who maintains the registration details?",
+      "selector": ".//ARTICLE[@IDENTIFIER='003']"
+    },
+    {
+      "id": "art.4",
+      "reference": "Article 4",
+      "question": "Which sector-specific Union rules may replace particular risk management, reporting or supervisory requirements?",
+      "selector": ".//ARTICLE[@IDENTIFIER='004']"
+    },
+    {
+      "id": "art.5",
+      "reference": "Article 5",
+      "question": "Which stricter national cybersecurity requirements must the assessment also address?",
+      "selector": ".//ARTICLE[@IDENTIFIER='005']"
+    },
+    {
+      "id": "art.6",
+      "reference": "Article 6",
+      "question": "How are the relevant systems, services, dependencies, risks, threats and incidents defined for this review?",
+      "selector": ".//ARTICLE[@IDENTIFIER='006']"
+    },
+    {
+      "id": "art.26",
+      "reference": "Article 26",
+      "question": "Which Member States have jurisdiction and is a representative in the Union required?",
+      "selector": ".//ARTICLE[@IDENTIFIER='026']"
+    },
+    {
+      "id": "art.41",
+      "reference": "Article 41",
+      "question": "Which national laws implement this directive for the entity, with which authorities, procedures and effective dates?",
+      "selector": ".//ARTICLE[@IDENTIFIER='041']"
+    },
+    {
+      "id": "art.20.1",
+      "reference": "Article 20(1)",
+      "question": "Where does the management body approve the risk measures and oversee their implementation?",
+      "selector": ".//ARTICLE[@IDENTIFIER='020']/PARAG[@IDENTIFIER='020.001']"
+    },
+    {
+      "id": "art.20.2",
+      "reference": "Article 20(2)",
+      "question": "What training equips management to recognise and assess risks and what training is offered to personnel?",
+      "selector": ".//ARTICLE[@IDENTIFIER='020']/PARAG[@IDENTIFIER='020.002']"
+    },
+    {
+      "id": "art.21.1",
+      "reference": "Article 21(1)",
+      "question": "How do the measures reflect exposure, size, state of the art, costs and potential impact on services and recipients?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.001']"
+    },
+    {
+      "id": "art.21.2",
+      "reference": "Article 21(2)",
+      "question": "How does the assessment cover all relevant hazards, including the physical environment of network and information systems?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']"
+    },
+    {
+      "id": "art.21.2.a",
+      "reference": "Article 21(2)(a)",
+      "question": "Who owns the risk analysis and information security policies and how do architectural changes trigger review?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.21.2.b",
+      "reference": "Article 21(2)(b)",
+      "question": "How are incidents detected, triaged, contained, investigated and closed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.21.2.c",
+      "reference": "Article 21(2)(c)",
+      "question": "How do backup, restore, disaster recovery and crisis exercises demonstrate service continuity?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.21.2.d",
+      "reference": "Article 21(2)(d)",
+      "question": "Which direct supplier and service provider relationships affect the service and how are their risks controlled?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "art.21.2.e",
+      "reference": "Article 21(2)(e)",
+      "question": "How are security requirements enforced during procurement, development, maintenance, vulnerability handling and disclosure?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "art.21.2.f",
+      "reference": "Article 21(2)(f)",
+      "question": "What tests or reviews measure whether risk controls actually work?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[6]/NP"
+    },
+    {
+      "id": "art.21.2.g",
+      "reference": "Article 21(2)(g)",
+      "question": "How are basic cyber hygiene and training maintained across the workforce?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[7]/NP"
+    },
+    {
+      "id": "art.21.2.h",
+      "reference": "Article 21(2)(h)",
+      "question": "Which cryptographic and encryption policies apply and who reviews their use?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[8]/NP"
+    },
+    {
+      "id": "art.21.2.i",
+      "reference": "Article 21(2)(i)",
+      "question": "How do staff changes, access reviews and asset inventories stay consistent?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[9]/NP"
+    },
+    {
+      "id": "art.21.2.j",
+      "reference": "Article 21(2)(j)",
+      "question": "Where are stronger authentication, protected communications and emergency channels appropriate and tested?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.002']/ALINEA/LIST/ITEM[10]/NP"
+    },
+    {
+      "id": "art.21.3",
+      "reference": "Article 21(3)",
+      "question": "How are supplier vulnerabilities, secure development practices and relevant coordinated assessments reflected in decisions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.003']"
+    },
+    {
+      "id": "art.21.4",
+      "reference": "Article 21(4)",
+      "question": "How are gaps escalated and corrective measures implemented without undue delay?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.004']"
+    },
+    {
+      "id": "art.21.5",
+      "reference": "Article 21(5)",
+      "question": "Which implementing acts or sector-specific technical requirements apply to these services?",
+      "selector": ".//ARTICLE[@IDENTIFIER='021']/PARAG[@IDENTIFIER='021.005']"
+    },
+    {
+      "id": "art.23.1",
+      "reference": "Article 23(1)",
+      "question": "Who notifies the relevant CSIRT or authority, and when must service recipients be informed?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.001']"
+    },
+    {
+      "id": "art.23.2",
+      "reference": "Article 23(2)",
+      "question": "How will potentially affected recipients learn about significant threats, remedies and protective actions?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.002']"
+    },
+    {
+      "id": "art.23.3",
+      "reference": "Article 23(3)",
+      "question": "Which operational, financial and third-party impacts determine whether an incident is significant?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.003']"
+    },
+    {
+      "id": "art.23.4",
+      "reference": "Article 23(4)",
+      "question": "Which notification sequence and exceptions apply to the service, including any special rule for trust service providers?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']"
+    },
+    {
+      "id": "art.23.4.a",
+      "reference": "Article 23(4)(a)",
+      "question": "Who records awareness and sends the early warning, including suspected malicious causes or cross-border impact?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']/ALINEA/LIST/ITEM[1]/NP"
+    },
+    {
+      "id": "art.23.4.b",
+      "reference": "Article 23(4)(b)",
+      "question": "How is the incident notification prepared with the initial assessment, impact and available indicators?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']/ALINEA/LIST/ITEM[2]/NP"
+    },
+    {
+      "id": "art.23.4.c",
+      "reference": "Article 23(4)(c)",
+      "question": "Who can provide a requested intermediate status report?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']/ALINEA/LIST/ITEM[3]/NP"
+    },
+    {
+      "id": "art.23.4.d",
+      "reference": "Article 23(4)(d)",
+      "question": "What information and deadlines govern the final report, including causes, mitigation and cross-border effects?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']/ALINEA/LIST/ITEM[4]/NP"
+    },
+    {
+      "id": "art.23.4.e",
+      "reference": "Article 23(4)(e)",
+      "question": "How are continuing incidents covered by a progress report and a subsequent final report?",
+      "selector": ".//ARTICLE[@IDENTIFIER='023']/PARAG[@IDENTIFIER='023.004']/ALINEA/LIST/ITEM[5]/NP"
+    },
+    {
+      "id": "art.24",
+      "reference": "Article 24",
+      "question": "Where is a cybersecurity certification scheme required and which products, services or processes are covered?",
+      "selector": ".//ARTICLE[@IDENTIFIER='024']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.27",
+      "reference": "Article 27",
+      "question": "Which providers must submit registry information and how are changes reported?",
+      "selector": ".//ARTICLE[@IDENTIFIER='027']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.28",
+      "reference": "Article 28",
+      "question": "How do domain registration services maintain accurate data, handle access requests and protect personal data?",
+      "selector": ".//ARTICLE[@IDENTIFIER='028']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.29",
+      "reference": "Article 29",
+      "question": "Which voluntary information-sharing arrangements, safeguards and notifications apply?",
+      "selector": ".//ARTICLE[@IDENTIFIER='029']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.32",
+      "reference": "Article 32",
+      "question": "How would an essential entity supply the evidence required in supervision or an audit?",
+      "selector": ".//ARTICLE[@IDENTIFIER='032']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.33",
+      "reference": "Article 33",
+      "question": "How would an important entity respond to a supervisory request following indications of non-compliance?",
+      "selector": ".//ARTICLE[@IDENTIFIER='033']",
+      "allow_exclusion": true
+    },
+    {
+      "id": "art.35",
+      "reference": "Article 35",
+      "question": "How are cybersecurity and data protection reviews coordinated where an issue also involves a personal data breach?",
+      "selector": ".//ARTICLE[@IDENTIFIER='035']",
+      "allow_exclusion": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "format": "gdd-workspace/0.1",
+  "id": "workspace.demo",
+  "repositories": {
+    "terminal": { "path": "terminal", "revision": "HEAD" },
+    "library": { "path": "library", "revision": "HEAD" }
+  },
+  "graphs": {
+    "cli": {
+      "repository": "terminal",
+      "model": "cli/gdd.json",
+      "bindings": {
+        "action.pdd": { "path": "command.rs", "symbol": "show" },
+        "check.pdd": { "path": "tests.rs", "symbol": "cli_exposes_check_revision" }
+      }
+    },
+    "reports": {
+      "repository": "library",
+      "model": "reports/gdd.json",
+      "bindings": {
+        "action.render": { "path": "report.rs", "symbol": "Plan::text" },
+        "check.render": { "path": "tests.rs", "symbol": "report_names_check_revision" }
+      }
+    },
+    "decisions": {
+      "repository": "library",
+      "model": "kernel/gdd.json",
+      "bindings": {
+        "action.gate": { "path": "decision.rs", "symbol": "gate" },
+        "action.evidence": { "path": "decision.rs", "symbol": "observation" }
+      }
+    }
+  },
+  "links": [
+    {
+      "id": "link.print",
+      "from": "cli::action.pdd",
+      "relation": "calls",
+      "to": "reports::action.render",
+      "basis": "declared",
+      "source": "terminal/command.rs invokes plan.text() in the text branch",
+      "to_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b"
+    },
+    {
+      "id": "link.verdict",
+      "from": "reports::action.render",
+      "relation": "depends_on",
+      "to": "decisions::action.gate",
+      "basis": "declared",
+      "source": "library/report.rs includes the strict gate result in the header"
+    }
+  ],
+  "products": {
+    "product.cli": { "title": "GDD terminal reports", "roots": ["cli::action.pdd"] },
+    "product.library": { "title": "GDD Rust reporting API", "roots": ["reports::action.render"] }
+  }
+}

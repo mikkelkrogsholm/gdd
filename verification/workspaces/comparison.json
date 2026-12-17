@@ -1,0 +1,237 @@
+{
+  "format": "gdd-workspace-comparison/0.1",
+  "workspace": "workspace.gdd",
+  "before": "sha256:b17075bb592d3232af3ecb9d98f319c0a3f8d30a78843aa132d3c8dc30d4a0cc",
+  "after": "sha256:c82b191665a409f4a4cf79955587a629c51b625161f9b21eb6a9db7d71a42308",
+  "before_graphs": {
+    "cli": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/cli/gdd.json",
+      "project": "project.gdd.cli",
+      "title": "CLI delivery contract",
+      "spec_revision": "sha256:74aa99075d3896dca214d45c39d084eab52e2b8c6cc9d94fb7e7335cb1d5c476",
+      "records_revision": "sha256:0055cfe0059dd3e884392ed8d9560b4aaad4e8121d07649b8a27003c5635f416",
+      "catalog": "3af02a1fc2dfee41c4e9782a04cf994fb041f240d0627baf4043a9889b4e27cb",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "decisions": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/gdd.json",
+      "project": "project.gdd",
+      "title": "GDD decision checks",
+      "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+      "records_revision": "sha256:219c3ac620442fa48d45de147980145ac72394f15b27962bd7867ce217236086",
+      "catalog": "60e7596e55182c12e3ac6995d3d89a45199646e9fd08386354ee1a33012c196f",
+      "nodes": 20,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "reports": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/pdd-output/gdd.json",
+      "project": "project.gdd.pdd_output",
+      "title": "PDD report contract",
+      "spec_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b",
+      "records_revision": "sha256:40e29bd319ed74c10164fe899963f10c512669bef0c6df93b18d738470bf831f",
+      "catalog": "8f7ab0784237c7b55cf1d344d384399161ebf79b3f11acd05f6902622d649dca",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "workspace": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/workspaces/gdd.json",
+      "project": "project.gdd.workspaces",
+      "title": "Workspace contracts",
+      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "records_revision": "sha256:78f825f7cae309359242c4bad7027b3a99ca4e99a725c77359a64efcaf97cf93",
+      "catalog": "2dd91fa8029e308dc442167f1dbbd9ede6c2c3517ca6d7648e8dd763c0eb94d8",
+      "nodes": 26,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    }
+  },
+  "after_graphs": {
+    "cli": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/cli/gdd.json",
+      "project": "project.gdd.cli",
+      "title": "CLI delivery contract",
+      "spec_revision": "sha256:74aa99075d3896dca214d45c39d084eab52e2b8c6cc9d94fb7e7335cb1d5c476",
+      "records_revision": "sha256:0055cfe0059dd3e884392ed8d9560b4aaad4e8121d07649b8a27003c5635f416",
+      "catalog": "3af02a1fc2dfee41c4e9782a04cf994fb041f240d0627baf4043a9889b4e27cb",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "decisions": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/gdd.json",
+      "project": "project.gdd",
+      "title": "GDD decision checks",
+      "spec_revision": "sha256:e47352a63944bcc4645391c56acaade33a7a36e848bbcb6c3d858570d7b28a6c",
+      "records_revision": "sha256:219c3ac620442fa48d45de147980145ac72394f15b27962bd7867ce217236086",
+      "catalog": "60e7596e55182c12e3ac6995d3d89a45199646e9fd08386354ee1a33012c196f",
+      "nodes": 20,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "reports": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/pdd-output/gdd.json",
+      "project": "project.gdd.pdd_output",
+      "title": "PDD report contract",
+      "spec_revision": "sha256:4ff57ee09275fb4de67efc115040c6fccb8746205bee8ef7c8dbc2172378114b",
+      "records_revision": "sha256:40e29bd319ed74c10164fe899963f10c512669bef0c6df93b18d738470bf831f",
+      "catalog": "abdcc03b1f732192081690594da655516deb109257d0e7ff8f5927e2530b526f",
+      "nodes": 6,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    },
+    "workspace": {
+      "repository": "gdd",
+      "revision": "worktree",
+      "model": "verification/workspaces/gdd.json",
+      "project": "project.gdd.workspaces",
+      "title": "Workspace contracts",
+      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "records_revision": "sha256:78f825f7cae309359242c4bad7027b3a99ca4e99a725c77359a64efcaf97cf93",
+      "catalog": "2dd91fa8029e308dc442167f1dbbd9ede6c2c3517ca6d7648e8dd763c0eb94d8",
+      "nodes": 26,
+      "omitted_records": {},
+      "unspecified_dependencies": [],
+      "missing_files": []
+    }
+  },
+  "conclusions": {
+    "cli::action.pdd": {
+      "basis": "RECHECK",
+      "changed_inputs": [
+        "reports::action.render"
+      ],
+      "old_products": [
+        "product.cli"
+      ],
+      "new_products": [
+        "product.cli"
+      ],
+      "implementation": "UNKNOWN"
+    },
+    "decisions::action.authority": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "decisions::action.conflict": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "decisions::action.evidence": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "decisions::action.gate": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "decisions::action.impact": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "reports::action.render": {
+      "basis": "RECHECK",
+      "changed_inputs": [
+        "reports::action.render"
+      ],
+      "old_products": [
+        "product.library"
+      ],
+      "new_products": [
+        "product.library"
+      ],
+      "implementation": "UNKNOWN"
+    },
+    "workspace::action.capture": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [
+        "product.workspace"
+      ],
+      "new_products": [
+        "product.workspace"
+      ],
+      "implementation": "UNKNOWN"
+    },
+    "workspace::action.compare": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [
+        "product.workspace"
+      ],
+      "new_products": [
+        "product.workspace"
+      ],
+      "implementation": "UNKNOWN"
+    },
+    "workspace::action.impact": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [
+        "product.workspace"
+      ],
+      "new_products": [
+        "product.workspace"
+      ],
+      "implementation": "UNKNOWN"
+    },
+    "workspace::action.slice": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [],
+      "new_products": [],
+      "implementation": "UNKNOWN"
+    },
+    "workspace::action.view": {
+      "basis": "UNCHANGED",
+      "changed_inputs": [],
+      "old_products": [
+        "product.workspace"
+      ],
+      "new_products": [
+        "product.workspace"
+      ],
+      "implementation": "UNKNOWN"
+    }
+  },
+  "gaps": []
+}
