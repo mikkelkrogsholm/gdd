@@ -4,6 +4,9 @@ The GDD skill uses a portable `SKILL.md` entry and bundled references. That
 format is a portability design; it does not establish successful execution on
 every agent runtime.
 
+For the native tool release see the [Rust handoff](#rust-10-handoff).
+The table below records earlier Python wheel trials.
+
 | Runtime | Observed scope | Evidence |
 | --- | --- | --- |
 | Native Codex agents | Installed-wheel fresh-project and existing-code journeys, including bounded changes and controls | [Repository readiness](../evidence/repository-readiness.md) |
@@ -15,6 +18,39 @@ that they have no Claude subscription available here. These are separate facts;
 a locally cached login does not establish usable service access. No login
 changes, subscription purchase, runtime installation or fallback paid route was
 performed. Issue #10 remains open.
+
+## Rust 1.0 handoff
+
+Two separate Codex agents used a copied skill and a local development build of
+the Rust 1.0.0 CLI in isolation. Each received the project directory and a task.
+The second agent had the first agent's files and handoff, with no prior chat
+history. Neither used a repository checkout of GDD, an external service for
+project data, a Graphify export or a desktop UI.
+
+The synthetic Python project began with a one-function policy allowing two
+book renewals when no hold was outstanding. It contained a short requirements
+file and two tests. The baseline was `may_renew(renewals, has_hold)`, returning
+`not has_hold and renewals < 2`.
+
+| Task | Result | Control |
+| --- | --- | --- |
+| Allow three renewals and establish a model | The agent created `action.renew`, `rule.renewal` and four scenarios. Ten input combinations passed. | The checks rejected the old limit, a fourth renewal and an ignored hold. |
+| Deny suspended members while preserving existing callers | The next agent retained both IDs, added two scenarios and an optional `suspended=False` parameter. Thirty combinations passed. | The checks rejected five variants including an ignored suspension and an incorrect default. |
+
+Both revisions passed scoped readiness and wiki checks. The first agent also
+demonstrated an evidence pass using a local context it supplied. Replaying
+both revisions without that context gave **UNKNOWN** for strict PDD, even
+with the Python tests passing. The second agent kept the previous results
+as history. Membership-aware callers still have to supply the suspension flag.
+This trial exercised continuity on one local example. It did not test a real
+membership lookup, a production system or a second agent runtime.
+
+Between runs, the skill gained a missing invoice example and more explicit
+guidance about independently trusted execution. The copied invoice model
+also passed `gdd wiki --check`. To repeat the handoff, provide the baseline
+above to a fresh agent with the first task, then start a separate session on
+its resulting directory with only the second task. Check the stable IDs and
+run the tests independently. Preserve old evidence when revisions change.
 
 ## Claude Code project-local setup
 

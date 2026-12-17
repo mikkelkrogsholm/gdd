@@ -33,14 +33,16 @@ gdd-conformance --checkout /path/to/gdd verify-install \
 ```
 
 The runner stages checkout fixtures in a fresh temporary directory outside the
-checkout and invokes both programs directly. Its 34 controls cover GDD 0.2 and
+checkout and invokes both programs directly. Its 40 controls cover GDD 0.2 and
 0.3 inspection, byte-for-byte regeneration of both concert views and the
 concert application gallery view, product perspectives,
 boundaries, planned review, acceptance, project creation, readiness, diff and
 static import observation with an explicit CPython target. It compares parsed
 read-only output and exit codes, validates the checked-in perspectives schema
 and boundaries, and checks the bytes of files that must survive inspection or
-refused initialization.
+refused initialization. The final six controls check version discovery,
+capabilities, PDD without executed checks, the offline CRA profile and the
+different outcomes for a mapped requirement with missing evidence.
 
 The `gdd-verify-install/0.1` JSON receipt records both executable SHA-256 digests
 and the expected and observed exit codes of each attempted control. The first

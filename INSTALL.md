@@ -1,18 +1,43 @@
 # Install and start
 
+- [Install the Rust CLI](#install-the-rust-cli-and-viewer) for local checks.
+- [Use the agent skill](#install-the-standalone-agent-skill) with an existing coding agent.
+- [Migrate an integration](docs/rust-migration.md) or [replay Python 0.8.0](#install-the-tagged-python-cli).
+
 ## Install the Rust CLI and viewer
 
-From the root of the current Rust checkout, use Rust 1.95+ and Cargo. These
-POSIX shell commands install both executables in a dedicated directory and
-select them for the current shell. Cargo needs network access for the first
+Use Rust 1.95+ and Cargo. The following POSIX shell commands use a separate
+install directory. If you have the release source, start in its root directory
+and skip the clone. The CLI works on its own. The viewer is optional.
+
+```sh
+git clone --branch v1.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+cd gdd
+```
+
+Check for an older installation with `command -v gdd`. Keep historical Python
+environments separate when reproducing an old result. Cargo needs network access for the first
 build unless its registry and locked dependencies are already cached. For a
 cached build, set `CARGO_NET_OFFLINE=true` in the environment.
 
 ```sh
 GDD_INSTALL_ROOT="$HOME/.local/gdd-native"
 cargo install --locked --path . --root "$GDD_INSTALL_ROOT"
-cargo install --locked --path crates/viewer --root "$GDD_INSTALL_ROOT"
 export PATH="$GDD_INSTALL_ROOT/bin:$PATH"
+gdd --version
+gdd capabilities
+```
+
+Expect `gdd 1.0.0` and a JSON report named `gdd-capabilities/1`. Set the same
+PATH in the shell that launches your agent. If another installation still wins,
+check `type -a gdd` and the agent's environment. Keep the release, its agent
+skill and the project model format visible in handoffs.
+
+For desktop use, install the viewer from the same checkout.
+
+```sh
+cargo install --locked --path crates/viewer --root "$GDD_INSTALL_ROOT"
+gdd-viewer --version
 ```
 
 The extracted `gdd` Cargo source package contains the CLI and Rust library.
@@ -41,11 +66,70 @@ for navigation and system requirements.
 ```sh
 gdd view "$GDD_PROJECT/gdd.json" --output "$GDD_PROJECT/graph.gddview"
 gdd validate "$GDD_PROJECT/gdd.json" --profile visualization --view "$GDD_PROJECT/graph.gddview"
+# Desktop only
 gdd-viewer "$GDD_PROJECT/graph.gddview"
 ```
 
 The [Rust graph-to-code tutorial](docs/tutorial.md) takes a fresh draft through
 implementation, a failing subtraction control, evidence review and a later edit.
+
+## Install the standalone agent skill
+
+The fastest route is to point an agent at [GDD.md](GDD.md) or the local
+[SKILL.md](skills/gdd/SKILL.md) and give it a task and target project.
+No global configuration is needed. The skill includes references, an asset
+verifier and examples. Install the CLI separately to run checks.
+
+For a portable copy, extract `gdd-skill-1.0.0.zip` from the
+[release assets](https://github.com/mikkelkrogsholm/gdd/releases) into a fresh
+directory. Compare the SHA-256 digest of the downloaded archive with the
+corresponding line in `SHA256SUMS` before using it. Set `GDD_SKILL_COPY` to
+the absolute path of the extracted `gdd` directory. Alternatively, copy the
+same files from a clean checkout.
+
+```sh
+GDD_SKILL_COPY="$(mktemp -d)/gdd"
+cp -R skills/gdd "$GDD_SKILL_COPY"
+```
+
+Keep `SKILL.md`, `agents/`, `references/` and `scripts/` together. Exclude
+any local build directory `scripts/target` if you have run Cargo there.
+To check the reference index and try the bundled model, run
+
+```sh
+cargo run --locked --target-dir "$HOME/.cache/gdd/skill-assets" \
+  --manifest-path "$GDD_SKILL_COPY/scripts/Cargo.toml" -- verify "$GDD_SKILL_COPY"
+gdd pdd "$GDD_SKILL_COPY/references/gdd/examples/pdd/model.gdd.json" \
+  --scope action.match --format text
+```
+
+Expect a valid, ready action with UNKNOWN evidence. The index checks the copied
+reference files. It cannot authenticate the release or validate a project's
+behavior.
+
+For automatic discovery, place that folder under the skill directory supported
+by the chosen runtime. For example, to create a fresh local copy under
+`~/.agents/skills` without replacing an existing skill, run
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+dest="$HOME/.agents/skills/gdd"
+mkdir "$dest" && cp -R "$GDD_SKILL_COPY/." "$dest/"
+```
+
+If that name already exists, compare the two versions before replacing your
+local copy. Start a new agent session and give it the project and task. For
+example, ask it to use `$gdd` to explain the impact of a proposed change.
+For an agent without skill discovery, provide the full path to
+`$GDD_SKILL_COPY/SKILL.md` in the prompt. Keep the project itself outside
+the skill directory.
+
+## Agent runtimes and verified scope
+
+See [runtime trials](docs/runtime-trials.md) for what has actually been exercised.
+The task guides work with local files. Tool execution, permissions and installed
+skill discovery depend on the host. A full checkout is required to reproduce
+the test hosts and some historical examples.
 
 ## Install the tagged Python CLI
 
@@ -146,20 +230,7 @@ Read the JSON checks and their dimensions, particularly when FAIL and UNKNOWN
 occur together. [VALIDATOR.md](VALIDATOR.md) documents commands and links the
 canonical assessment and trust contracts.
 
-## Install the standalone agent skill
-
-[skills/gdd](skills/gdd/SKILL.md) is a self-contained skill folder. Keep
-`SKILL.md`, `references/`, and `scripts/` together. It can be used independently
-of this checkout after installing the CLI.
-
-From the repository root, use `rsync` to copy the skill into a fresh directory.
-The anchored exclusion skips Cargo output from an earlier verifier build in
-`skills/gdd/scripts/target` and preserves all other skill files.
-
-```sh
-GDD_SKILL_COPY="$(mktemp -d)/gdd"
-rsync -a --exclude='/scripts/target' skills/gdd/ "$GDD_SKILL_COPY/"
-```
+### Historical Python skill
 
 From an installed wheel you can instead copy the included skill asset. This
 example uses the environment created in the wheel-installation recipe above:
@@ -176,42 +247,11 @@ shutil.copytree(source, Path(sys.argv[1]))
 PY
 ```
 
-For a copy from the current Rust checkout, Cargo can build the verifier into
-a cache outside the skill and check the installed references from any directory.
-
-```sh
-cargo run --locked --target-dir "$HOME/.cache/gdd/skill-assets" \
-  --manifest-path "$GDD_SKILL_COPY/scripts/Cargo.toml" -- verify "$GDD_SKILL_COPY"
-```
-
 For a copy from the tagged v0.8.0 wheel, use its bundled Python verifier.
 
 ```sh
 "$GDD_ENV_DIR/venv/bin/python" -I "$GDD_SKILL_COPY/scripts/verify_assets.py"
 ```
-
-Move the reviewed copy to the location documented by your runtime or point the
-agent directly at its `SKILL.md`. Installation location and skill discovery
-depend on the agent; the repository does not automatically edit those settings.
-Give the agent a brief, the intended project location and the skill. Follow its
-workflow to capture sources and questions, refine an implementable scope,
-produce a graph view and verify a bounded change. Existing-code work starts
-with the [Graphify adapter](GRAPHIFY.md), preserves original observations,
-and requires explicit review before observations become accepted intent.
-
-## Agent runtimes and verified scope
-
-Native Codex agents completed the installed-skill new-project and existing-code
-journeys recorded in [repository readiness](evidence/repository-readiness.md).
-Claude Code 2.1.186 discovered the project-local skill at
-`.claude/skills/gdd/SKILL.md`, but both journey attempts failed before model/tool
-execution because service authentication was rejected. The maintainer has no
-Claude subscription available here; it is not a verified journey runtime.
-
-See [runtime setup and trial boundaries](docs/runtime-trials.md) for the tested
-copy command, `/gdd` starting prompt, discovery confirmation and bounded rerun
-instructions. No runtime-specific metadata was required for project skill
-discovery. Existing `agents/openai.yaml` is retained for its original runtime.
 
 ## Optional browser checks
 

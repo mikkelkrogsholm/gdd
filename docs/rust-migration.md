@@ -6,6 +6,24 @@ The current checkout provides the `gdd` Rust library and CLI. The
 replay. The table below maps documented Python entry points to the Rust APIs
 and identifies which renderer each implementation accepts.
 
+## Move an existing project to the 1.0 tools
+
+1. Preserve the old model, records, wiki, views and code revision. Keep a
+   pinned 0.8.0 environment for historical HTML and Python integrations.
+2. Install the [Rust CLI and portable skill](../INSTALL.md) separately from the
+   old wheel. Confirm `gdd --version` and inspect `gdd capabilities` in the
+   environment your agent actually uses.
+3. Validate a copy of the original manifest. Explicit `gdd/0.2` and
+   `gdd/0.3` inputs are supported. Changing the tool version requires no
+   automatic schema rewrite. Compare `gdd snapshot` and `gdd status` with
+   the prior results, including the dimensions that remain unassessed.
+4. Save any new graph views to fresh `.gddview` paths. Keep older HTML files
+   with their tagged renderer. Rebuild API integrations against the Rust
+   library or call the CLI using its versioned JSON reports.
+5. Preserve provenance for earlier receipts. For changed inputs, run current
+   checks before claiming the evidence still applies. Select PDD obligations
+   and optional requirement profiles for the project's actual scope.
+
 ## Recover the Python sources
 
 The [v0.8.0 tag](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825) contains the released `gdd_validator/`

@@ -74,7 +74,7 @@ its own JSON receipt.
 Release mode runs every full check, then uses `cargo install --locked --path`
 to install optimized builds of `gdd`, `gdd-viewer` and `gdd-conformance`
 under the output directory's `install/` prefix. From outside the checkout it
-runs the 34 installed CLI controls with the workspace-built `gdd` as their
+runs the 40 installed CLI controls with the workspace-built `gdd` as their
 reference, checks that the installed viewer loads and prints `--help` headlessly,
 and runs the installed quote workflow demo through its failing baseline and
 accepted repair. It retains the `gdd`, `gdd-tutorial-add` and `gdd-concert`
@@ -134,7 +134,7 @@ with `cargo run --offline --locked -p gdd-conformance -- design --output native-
 Use a new file path for each receipt.
 
 To exercise a separately installed native CLI, run the
-[34 installed CLI controls](conformance/README.md#installed-native-cli).
+[40 installed CLI controls](conformance/README.md#installed-native-cli).
 
 ### Browser checks
 

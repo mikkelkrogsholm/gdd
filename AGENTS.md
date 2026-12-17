@@ -1,3 +1,14 @@
+# Using GDD or contributing to it
+
+If a user gave you this repository as a method for their own project, start
+with [GDD.md](GDD.md) and use the [portable skill](skills/gdd/SKILL.md).
+Follow the target project's instructions there. The guidance below applies to
+changes in the GDD repository itself.
+
+For a contribution, read [CONTRIBUTING.md](CONTRIBUTING.md). Use a focused
+regression check, keep example revisions consistent and verify release assets
+when changing the CLI, packaging or standalone skill.
+
 # Repository language
 
 All repository prose must be English: documentation, comments, user-facing

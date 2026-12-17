@@ -1,13 +1,10 @@
 # Proposed compatibility and 1.0 policy
 
-**Status: PARTIALLY ADOPTED — GDD 0.2 lifecycle, independent contract versions
-and Python verification policy accepted October 20, 2026; 1.0 criteria pending.**
-This is the bounded design response to
-[issue #15](https://github.com/mikkelkrogsholm/gdd/issues/15), originally based on
-package 0.8.0 development at `b5bfcce`. [RELEASING.md](../../RELEASING.md)
-records the three active decisions. Only the 1.0 readiness criteria remain
-proposed. No version, supported format, interpreter requirement or normative
-asset bytes change as a result of these decisions.
+**Historical proposal.** The current [package policy](../../RELEASING.md#compatibility-for-1x)
+defines the 1.0 Rust tool release and retains explicit 0.2 support through 1.x.
+The criteria below for a future 1.0 graph standard remain proposals. The
+original discussion belongs to [issue #15](https://github.com/mikkelkrogsholm/gdd/issues/15)
+and began with the 0.8.0 Python package.
 
 ## Decisions recommended
 
@@ -95,20 +92,8 @@ these decisions. They are not completed by this document. PyPI publication
 (#17), release tagging and any support removal remain separate maintainer
 choices; this proposal authorizes none of them.
 
-## Decision record to complete
+## Current decision record
 
-The maintainer accepted the GDD 0.2 lifecycle on October 20, 2026: full
-0.2 support throughout package 0.x; the 1.0 support decision remains deferred.
-The maintainer also accepted independent contract versions and a single
-compatibility overview on October 20, 2026. RELEASING.md contains that inventory.
-The maintainer accepted the Python verification policy on October 20, 2026:
-keep `>=3.11`, report actual coverage and require full local tests, conformance
-and installed-wheel verification before declaring a new minor line supported.
-No runtime implementation, version bump or metadata change is required for these
-three adopted decisions.
-
-After discussion, record accept/revise/defer for the remaining 1.0 criteria,
-the approved wording and the deciding date in RELEASING.md. Update this
-proposal's status and issue #15 accordingly. File concrete follow-up issues only
-for adopted changes that require implementation; do not close #15 while its
-required maintainer decisions are pending.
+Use [RELEASING.md](../../RELEASING.md) for active compatibility commitments,
+native package verification and the scope of the Rust release. The Python
+verification rules above apply to their historical distribution.

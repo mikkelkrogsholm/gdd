@@ -5,6 +5,26 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 1.0.0 — December 2026
+
+The first stable Rust tool release includes the CLI, library, native viewer,
+conformance runner and portable coding-agent skill. The graph standard stays
+at draft 0.3. Existing 0.2 inputs retain explicit validation and replay.
+
+**Moving from 0.8.0.** The Rust tools replace the Python distribution on
+this branch. Use [the migration guide](docs/rust-migration.md) for library
+integrations and [the historical tag](https://github.com/mikkelkrogsholm/gdd/releases/tag/v0.8.0)
+to replay the Python wheel and HTML renderer. Save new native views as
+`.gddview`. The old starter ZIP is available in the tagged Python tree.
+
+- Discover the installed package with `gdd --version` and supported commands,
+  graph formats and profiles with `gdd capabilities`.
+- Start from one [agent guide](GDD.md) and a [self-contained skill](skills/gdd/SKILL.md).
+  Carry the same graph across planning, code changes, rewrites and handoffs.
+- Check the installed tools from a fresh recipient with 40 controls, including
+  PDD, independent requirement catalogs and the difference between mapping
+  and executed evidence. See [the release checks](RELEASING.md).
+
 - Add optional [requirement profiles](docs/coverage.md) to the Rust CLI
   and library. `gdd coverage` supports local catalogs, an offline EU CRA
   manufacturer review, revision comparisons and separate thresholds for

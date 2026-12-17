@@ -276,3 +276,43 @@ fn wiki_starter_is_navigable_before_the_first_build() {
     assert!(graph.contains("wiki/project.md"));
     assert!(gdd::init_project_with_wiki(&draft, "project.first", "Existing").is_err());
 }
+
+#[test]
+fn discovery_works_outside_a_project_and_matches_real_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let invoke = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_gdd"))
+            .current_dir(dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        out.stdout
+    };
+    let info: Value = serde_json::from_slice(&invoke(&["capabilities"])).unwrap();
+    let schema: Value =
+        serde_json::from_str(include_str!("../schemas/capabilities.schema.json")).unwrap();
+    jsonschema::draft202012::options()
+        .offline()
+        .build(&schema)
+        .unwrap()
+        .validate(&info)
+        .unwrap();
+    assert_eq!(info["tool"]["version"], env!("CARGO_PKG_VERSION"));
+    let version = String::from_utf8(invoke(&["--version"])).unwrap();
+    assert_eq!(version.trim(), concat!("gdd ", env!("CARGO_PKG_VERSION")));
+    for command in info["commands"].as_array().unwrap() {
+        invoke(&[command.as_str().unwrap(), "--help"]);
+    }
+    assert!(files_in(dir.path()).is_empty());
+    invoke(&["init", "project", "--wiki"]);
+    let model: Value =
+        serde_json::from_slice(&fs::read(dir.path().join("project/gdd.json")).unwrap()).unwrap();
+    assert_eq!(model["format"], info["default_model_format"]);
+    assert!(
+        info["model_formats"]
+            .as_array()
+            .unwrap()
+            .contains(&model["format"])
+    );
+}

@@ -85,6 +85,11 @@ fn main() -> ExitCode {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
     }
+    if matches!(args.as_slice(), [flag] if flag == OsStr::new("--version") || flag == OsStr::new("-V"))
+    {
+        println!("gdd-viewer {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     let Some(inputs) = inputs(&args) else {
         eprintln!("{USAGE}");
         return ExitCode::FAILURE;

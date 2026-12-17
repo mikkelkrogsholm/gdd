@@ -12,13 +12,13 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use gdd::validation::{self, Activity, Profile, ValidationOptions};
 use gdd::{DEFAULT_PROJECT_ID, DEFAULT_TITLE, bundle, init_project};
 use serde::Serialize;
 
 #[derive(Parser)]
-#[command(about = "Graph-Driven Development project tools")]
+#[command(version, about = "Graph-Driven Development project tools")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -153,6 +153,8 @@ enum GraphifyCommand {
 
 #[derive(Subcommand)]
 enum Command {
+    /// List this CLI's version, commands, model formats and built-in profiles as JSON.
+    Capabilities,
     /// Show scoped work packages, blockers, implementation checks and issue links.
     Work(work_cli::WorkArgs),
     /// Inspect project wiki sections, graph references and open questions.
@@ -556,8 +558,40 @@ fn graphify_command(command: GraphifyCommand) -> io::Result<ExitCode> {
     Ok(ExitCode::from(report.exit_code()))
 }
 
+/// Discover the installed interface without reading a project or contacting a service.
+fn capabilities() -> io::Result<()> {
+    let cli = Cli::command();
+    let commands: Vec<_> = cli
+        .get_subcommands()
+        .filter(|command| !command.is_hide_set())
+        .map(|command| command.get_name())
+        .collect();
+    let cra = gdd::coverage::Profile::parse(gdd::coverage::CRA)?;
+    write_output(
+        None,
+        &serde_json::json!({
+            "format": "gdd-capabilities/1",
+            "tool": {"name": "gdd", "version": env!("CARGO_PKG_VERSION")},
+            "commands": commands,
+            "model_formats": ["gdd/0.2", "gdd/0.3"],
+            "default_model_format": "gdd/0.3",
+            "graphify_profiles": [
+                gdd::graphify::SCHEMA_V1_PROFILE,
+                gdd::graphify::NODE_LINK_PROFILE,
+                gdd::graphify::AST_PROFILE
+            ],
+            "coverage_profiles": [{
+                "id": cra.id,
+                "version": cra.version,
+                "requirements": cra.requirements.len()
+            }]
+        }),
+    )
+}
+
 fn run() -> io::Result<ExitCode> {
     match Cli::parse().command {
+        Command::Capabilities => capabilities()?,
         Command::Work(args) => work_cli::show(args)?,
         Command::Wiki(args) => return wiki_cli::show(args),
         Command::Issues { command } => work_cli::issue_command(command)?,

@@ -1,5 +1,6 @@
 //! Exercise an installed native CLI from a temporary recipient with real checkout fixtures.
 
+mod agent;
 mod models;
 mod observer;
 mod project;
@@ -15,7 +16,7 @@ use std::{
     process::{Command, ExitCode, Output, Stdio},
 };
 
-pub(super) const TOTAL: usize = 34;
+pub(super) const TOTAL: usize = 40;
 
 const FIXTURES: &[&str] = &[
     "examples/concert.gdd.yaml",
@@ -41,6 +42,10 @@ const FIXTURES: &[&str] = &[
     "examples/agent-native/model.records.json",
     "examples/agent-native/REQUIREMENTS.md",
     "examples/agent-native/host.acceptance.json",
+    "examples/pdd/model.gdd.json",
+    "examples/pdd/records.json",
+    "examples/coverage/release.json",
+    "examples/coverage/release-assessment.json",
     "docs/tutorial/refined.gdd.json",
     "schemas/perspectives.schema.json",
 ];
@@ -280,6 +285,7 @@ pub(super) fn run(
         models::check(&mut runner)?;
         project::check(&mut runner)?;
         observer::check(&mut runner)?;
+        agent::check(&mut runner)?;
         ensure!(
             controls.len() == TOTAL,
             "expected {TOTAL} installed controls"

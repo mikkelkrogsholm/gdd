@@ -45,7 +45,7 @@ fn require_pass(checks: &[Check], path: &Path) -> Result<(), ProjectionError> {
                     .file
                     .as_deref()
                     .unwrap_or_else(|| path.to_str().unwrap_or("<input>")),
-                &d.location.pointer,
+                d.location.pointer,
                 d.message
             ));
         }

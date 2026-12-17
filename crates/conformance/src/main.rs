@@ -22,7 +22,7 @@ use std::process::ExitCode;
 
 /// Execute GDD conformance cases and local checkout checks.
 #[derive(Parser)]
-#[command(name = "gdd-conformance")]
+#[command(name = "gdd-conformance", version)]
 struct Cli {
     /// GDD checkout (or fixture root for a named suite). Defaults to the current checkout.
     #[arg(long, value_name = "PATH")]

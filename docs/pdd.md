@@ -121,6 +121,12 @@ This profile assumes a trusted installation, execution environment and independe
 
 Run the optional integration tests explicitly with a trusted Verus path.
 
+The test process must use the Rust toolchain required by the selected Verus
+release. If the verifier uses a separate rustup installation, set `RUSTUP_HOME`
+and `RUSTUP_TOOLCHAIN` for the test process. The `GDD_VERUS_RUSTUP_HOME`
+option in the [decision verification guide](../verification/README.md)
+belongs to the separate `verify_gdd` example.
+
 ```sh
 GDD_VERUS="$(command -v verus)" cargo test --locked -p gdd --features verus \
   --test rust_pdd real_verus -- --ignored

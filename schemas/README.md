@@ -2,6 +2,10 @@
 
 All schemas use JSON Schema Draft 2020-12 and can be used with an existing schema validator. They define representation, not a complete GDD validator.
 
+[capabilities.schema.json](capabilities.schema.json) describes the
+`gdd capabilities` response. Consumers can ignore extra fields and query
+available interfaces without loading a model.
+
 [coverage.schema.json](coverage.schema.json) describes the optional profile,
 project assessment and coverage report. The [guide](../docs/coverage.md)
 explains revision checks, exclusions and evidence.

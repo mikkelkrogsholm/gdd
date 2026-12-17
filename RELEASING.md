@@ -1,24 +1,43 @@
 # Versions and releases
 
+**GDD 1.0.0 is a release of the Rust tools and portable skill.** The graph
+standard remains draft 0.3. The CLI continues to validate and replay explicit
+0.2 input. Projects can upgrade the tools without migrating their models.
+
 GDD tracks these version lines independently.
 
 | Surface | Current version | Meaning |
 | --- | --- | --- |
-| Rust crate and CLI | `gdd` 0.1.0 in Cargo.toml | Current source package and command-line tools |
+| Rust crate and CLI | `gdd` 1.0.0 in Cargo.toml | Current source package and command-line tools |
 | Tagged Python package and CLI | 0.8.0 | Released Python APIs and HTML generation in the [v0.8.0 checkout](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825) |
 | GDD standard | Draft 0.3; explicit 0.2 support | Document schemas and interpretation contracts |
 | Tagged HTML viewer renderer | 0.4.0 | Generated HTML renderer; profile remains `gdd-viewer-html/0.1` |
-| Native viewer generator | 0.1.0 | Portable desktop artifact with profile `gdd-viewer-native/0.1` |
+| Desktop app, conformance runner and skill verifier | 1.0.0 | Tools shipped from this release |
+| Native view generator | 0.1.0 | Portable desktop artifact with profile `gdd-viewer-native/0.1` |
 
 Git tags identify **package releases** and use `vMAJOR.MINOR.PATCH`, starting
 with `v0.7.0`. A tag does not change the standard's version or certify it.
 There are no retroactive release tags for earlier development commits.
 
-Before 1.0, minor releases may include clearly announced public API changes;
-patch releases are compatible fixes and documentation/packaging corrections.
-Document breaking changes and migration steps. Preserve the semantics of
-explicitly supported GDD formats; new interpretation requirements need a new
-format version. Renderer changes have their own version and artifact checks.
+## Compatibility for 1.x
+
+The public surface comprises documented CLI commands, options, report
+semantics and exit codes, documented public Rust APIs, and supported model
+inputs. Consumers should check machine-readable format identifiers and use
+JSON fields, since human-readable diagnostics and presentation may evolve.
+The portable skill follows the tools. Its guidance and optional examples
+can improve independently of the model formats.
+
+- A patch fixes behavior within the published contracts or corrects packaging
+  and documentation. A minor release can add backward-compatible features.
+- An incompatible change to a promised interface requires a new major package
+  release, with a description, migration guidance and a pinned replay route.
+- Version the affected format separately if its interpretation changes. The
+  draft standard can evolve while 1.x keeps accepting existing supported input.
+  Never silently reinterpret checks, identifiers or evidence.
+- The verifier examples, experimental check hosts, internal test fixtures and
+  draft proposals describe their own scope. The 1.x package does not promise
+  that an external agent, checker or service is available.
 
 Published tags are immutable. Never force-update or reuse a tag. A correction
 to published release contents requires a new package version and tag. Contributors
@@ -26,18 +45,17 @@ use CHANGELOG's Unreleased section; the maintainer chooses the next version.
 
 Integrations using the Rust source can follow the [Rust API migration guide](docs/rust-migration.md).
 Existing Python releases and their verification evidence remain tied to their
-original tags. The source cutover assigns no new public release tag.
+original tags.
 
 ## GDD 0.2 compatibility — adopted October 20, 2026
 
 Keep full explicit GDD 0.2 validation and legacy replay throughout the package
-0.x series. Preserve the 0.2 schemas, version dispatch and legacy replay checks,
+1.x series. Preserve the 0.2 schemas, version dispatch and legacy replay checks,
 including the installed native CLI controls and the tagged Python wheel checks.
 New features need not be backported to the 0.2 format. Do not silently migrate
 inputs or reduce support to loading only.
 
-The support set for package 1.0 remains a separate maintainer decision. This
-policy neither promises 0.2 support after 0.x nor schedules its removal. Any
+The 1.0 release retains the 0.2 support set adopted during 0.x. Any
 later reduction requires an explicit decision, announced deprecation, migration
 guidance preserving source provenance and a pinned historical replay route.
 
@@ -48,8 +66,8 @@ viewer renderer retain independent versions. Change only the affected contract;
 do not force unrelated formats to move together. Exact format and profile
 identifiers select compatibility; the package version is not a substitute.
 
-Documented machine-readable structures, status values, exit codes and public
-Python APIs are public contracts. A change to required structure or documented
+Documented machine-readable structures, status values, exit codes and documented Rust
+APIs are public contracts. Python interfaces belong to their tagged release. A change to required structure or documented
 interpretation requires a new affected format or profile identifier. A fix that
 restores the existing documented contract does not itself require a new format
 identifier. New contracts must document their scope and compatibility rules.
@@ -65,8 +83,13 @@ HTML implementations. Update the relevant row when its contract changes.
 
 | Surface | Current identifier or version | Version changes when |
 | --- | --- | --- |
-| Rust crate / CLI | `gdd` 0.1.0 in Cargo.toml | Native tool behavior or Rust API changes |
+| Rust crate / CLI | `gdd` 1.0.0 in Cargo.toml | Native tool behavior or Rust API changes |
 | Tagged package / CLI / public Python API | 0.8.0 | Distributed behavior or public API changes; package rules above apply |
+| Desktop viewer, conformance runner, portable skill and verifier | 1.0.0 | Versioned with the package, independently of generated views |
+| CLI discovery | `gdd-capabilities/1` | Required discovery fields or their meaning change |
+| PDD | `gdd-pdd/0.1` | Meaning of claim plans, checks or evidence gates changes |
+| Requirement coverage | `gdd-coverage-profile/0.1`, `gdd-assessment/0.1`, `gdd-coverage/0.1` | Version each affected document independently |
+| Built-in manufacturer catalog | `eu-cra` 0.1.0 | Source selection, questions or scope change |
 | Model and fragment | `gdd/0.3`, `gdd-fragment/0.3`; explicit `gdd/0.2`, `gdd-fragment/0.2` support | Required structure or interpretation changes |
 | Extensions | `gdd-extension/0.2` | Extension contract changes |
 | Product extension and advisory perspectives | `gdd.product` 0.1.0; `gdd-perspectives/0.1` | Exact hashed optional extension semantics or projection contract changes; supported on unchanged GDD 0.2/0.3 cores |
@@ -82,7 +105,7 @@ HTML implementations. Update the relevant row when its contract changes.
 | Graphify observations and proposals | `gdd-observations/0.2`, `gdd-graphify-proposal/0.2` | The affected adapter output contract changes |
 | Graphify input profiles | `graphify-node-link-v1`, `graphify-0.9.75-ast`, `graphify-0.9.75-node-link` | A change to the producer schema or its interpretation needs a new profile |
 | Tagged Python viewer | Renderer 0.4.0; `gdd-viewer-html/0.1`; `gdd-view/0.3`, `gdd-view-state/0.3` | Renderer implementation, verification profile or serialized projection changes independently |
-| Native viewer | Generator `gdd-viewer` 0.1.0, profile `gdd-viewer-native/0.1`, format `gdd-native-view/0.1` | Changes to the generator, interpretation profile and portable file contract are versioned independently. See the [artifact contract](VIEWER.md#share-a-native-view). |
+| Native viewer | Generator `gdd-viewer` 0.1.0, profile `gdd-viewer-native/0.1`, format `gdd-native-view/0.1`, state `gdd-native-view-state/0.1` | Changes to the generator, interpretation profile and portable file contract are versioned independently. See the [artifact contract](VIEWER.md#share-a-native-view). |
 
 ## Python compatibility — adopted October 20, 2026
 
@@ -110,12 +133,19 @@ for every listed line. The receipts preserve the initial failed wheel attempt
 and the successful corrected rerun separately. Adoption of this policy creates
 no new execution claims.
 
-## Compatibility decisions still under discussion
+## Release boundaries
 
-[The compatibility and 1.0 policy proposal](docs/proposals/version-policy.md)
-records the adopted 0.2 lifecycle, independent contract version and Python
-verification decisions. Measurable 1.0 criteria remain pending for issue #15.
-Those proposed criteria do not change active policy or authorize a release.
+The [original policy proposal](docs/proposals/version-policy.md) separates
+package readiness from standard readiness. For the Rust release, check the
+actual Cargo archives and installed tools, the portable skill, working
+documentation, versioned interfaces and legacy replay. Keep a reproducible
+record of the checks and limitations alongside the assets. The historical
+Python wheel belongs to its own release. There is no 1.0 wheel.
+
+The draft standard, external value trial and broader runtime trials remain
+separate work. Report the [runtime evidence](docs/runtime-trials.md) at the
+scope actually tested. A passing local verification run cannot certify a
+regulation or demonstrate general performance on other projects.
 
 ## Verify the native distribution locally
 
@@ -154,7 +184,7 @@ Keep the following artifacts in the output directory.
   The `concert-requirements-a` logs must show two passes and eight specific
   assertion mismatches (Cargo exit 101). The `concert-requirements-b` logs must
   show all ten cases passing (exit 0). Both steps record the real exit codes.
-- `verify-install.json` records the installed CLI's 34 controls and the
+- `verify-install.json` records the installed CLI's 40 controls and the
   identities of the installed and source-built executables. The source-built
   executable comes from the workspace build's Cargo artifact report.
 - `installed-viewer-help.stdout.txt` captures the installed desktop executable's
@@ -216,6 +246,27 @@ Use the [pinned Python v0.8.0 worktree](INSTALL.md#install-from-source) for
 the [wheel, release procedure and browser checks from that revision](https://github.com/mikkelkrogsholm/gdd/blob/0dbb10b8c193f55c9777405de3f4ae22ac2d0825/RELEASING.md).
 The [migration source recovery instructions](docs/rust-migration.md#recover-the-python-sources)
 identify the intermediate Python packaging and test scripts used during the port.
+
+## Distribute a portable skill
+
+From the same clean Git revision used for the native verification, produce
+an archive containing the tracked skill. Keep the root directory named `gdd`.
+Run the following from the repository root with a fresh destination.
+
+```sh
+out=$(mktemp -d)
+version=$(cargo run --locked -q -p gdd --bin gdd -- --version | cut -d' ' -f2)
+git archive --format=zip --prefix=gdd/ HEAD:skills/gdd > "$out/gdd-skill-$version.zip"
+unzip -q "$out/gdd-skill-$version.zip" -d "$out/check"
+cargo run --locked --manifest-path "$out/check/gdd/scripts/Cargo.toml" \
+  --target-dir "$out/verify" -- verify "$out/check/gdd"
+```
+
+Run the installed CLI on the extracted skill's bundled examples from outside
+the checkout. Check each published asset against `SHA256SUMS`. Keep release
+receipts free of private paths, credentials and project inputs. Native binaries
+are platform-specific. Label the tested operating system and architecture for
+any attached builds.
 
 ## Tag and publish on GitHub
 
