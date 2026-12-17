@@ -7,6 +7,11 @@ continues to govern until a visible authorized model change replaces it.
 
 Use the [shared wiki](gdd/docs/knowledge.md) for the observed business behavior, requests for change and the reasons behind existing exceptions. Link one source section for each claim and preserve the original input. A question owned by the domain team can settle a conflict before the agent changes that behavior.
 
+If no Graphify export or extractor is available, trace entry points, calls,
+tests and data boundaries directly. Record source locations and confidence.
+Use [the new model guide](new-project.md) to create a model when authorized.
+Skip the import steps below in that case. No synthetic export is required.
+
 If Graphify data already exists, preserve that file. If it must be produced, use
 an available Graphify tool with known provenance; this skill installs no extractor
 and assumes no implicit extraction route. For a standard versioned Graphify
@@ -69,3 +74,22 @@ actual requirements and code, and refine a bounded implementation target through
 [the new-project route](new-project.md). Report observation integrity separately
 from model validity/readiness. Continue implementation only when its own mandate,
 readiness, and prerequisites are established.
+
+## Modernize or rewrite
+
+Keep the requested scope. The existing graph describes the baseline. A target
+design can preserve public behavior while changing components and languages.
+
+1. Capture the old version, representative inputs, observed outputs, integration
+   boundaries and known defects. Record which differences the owner accepts.
+2. Design the intended graph from the requirements. Record why a boundary moves,
+   keep stable domain IDs and identify contracts that callers still rely on.
+3. Prepare independent checks for parity and for intentional changes. Include
+   failure paths, stored data, migrations and rollback where relevant.
+4. Use the [change guide](change.md) to implement and integrate. Compare the
+   same inputs against both versions. Report exact matches, justified differences,
+   failures and untested environments separately. Never silently replace a
+   reference output with the new implementation's output.
+5. Exercise a later change against the integrated result. Recheck old contracts
+   and explain any remaining difference between observed and intended structure
+   with the [alignment guide](gdd/docs/alignment.md).

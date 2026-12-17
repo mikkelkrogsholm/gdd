@@ -2,21 +2,21 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "18ba2c51747c83aed4512443506c18f6c57ff103",
+    "git_base_revision": "351166a95741c14d0fcac463787851d2af8535d2",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
     {
       "path": "references/gdd/AGENTS.md",
       "source": "AGENTS.md",
-      "sha256": "a6eb2146756e1ee4f1c168888acb8defe12e7d9b26a137aa08c32ae22fc737b0",
-      "bytes": 1896
+      "sha256": "5a2428eb5070066e1d9da375aef0e79a65cb3ac7779043b9ac193e9c22bae95a",
+      "bytes": 2405
     },
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "6c75980ddd8d89f2937e2cca1d57d5413217edc135d9f1056a5200f560e4bfd8",
-      "bytes": 4618
+      "sha256": "9a3770db8bbc7dee1ddf4f2a61f9315ffc992ac04cfe975b638ee1a6ca1f03c1",
+      "bytes": 6368
     },
     {
       "path": "references/gdd/GRAPHIFY.md",
@@ -39,8 +39,8 @@
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "d41e0f3b2db16b6d55184cfcd9d515c5edb521dbd93e64595cc70041c1a5d3d3",
-      "bytes": 19359
+      "sha256": "bc50605a882e1521daf56793b49742941c223bd9bfe36229173cc802c732e91e",
+      "bytes": 20190
     },
     {
       "path": "references/gdd/VIEWER.md",
@@ -111,8 +111,8 @@
     {
       "path": "references/gdd/docs/pdd.md",
       "source": "docs/pdd.md",
-      "sha256": "ea6781c0c9ab7e1d9471da8c5ae677f1cc99c0c0a16d9855b99592c226ac7777",
-      "bytes": 12060
+      "sha256": "6409509e50de5de57da1652ca7cbdeab75cc4bf99e6a1a63e7304ef633d7c2fa",
+      "bytes": 12407
     },
     {
       "path": "references/gdd/docs/work-overview.md",
@@ -145,6 +145,42 @@
       "bytes": 649
     },
     {
+      "path": "references/gdd/examples/knowledge/gdd-graph.md",
+      "source": "examples/knowledge/gdd-graph.md",
+      "sha256": "11ce86746046fb331ffcdd52543c8c0bcdeaffd1d692bc7d9bc0ca073a8833c1",
+      "bytes": 1830
+    },
+    {
+      "path": "references/gdd/examples/knowledge/model.gdd.json",
+      "source": "examples/knowledge/model.gdd.json",
+      "sha256": "5e82563aa34d49be3628284d0bcd73c85f4d686c0f7aa2136040a4f091853af7",
+      "bytes": 5680
+    },
+    {
+      "path": "references/gdd/examples/knowledge/request.json",
+      "source": "examples/knowledge/request.json",
+      "sha256": "2e7d83eeccba9d9fbc2232361f4fb999b561e32dd8b8bafed5f445ec01235bed",
+      "bytes": 775
+    },
+    {
+      "path": "references/gdd/examples/knowledge/wiki/requests.md",
+      "source": "examples/knowledge/wiki/requests.md",
+      "sha256": "03a9a878376519b955d13d724c2721f0e89f55b63ef0cba70888a992ab3a3b4d",
+      "bytes": 582
+    },
+    {
+      "path": "references/gdd/examples/knowledge/wiki/rounding.md",
+      "source": "examples/knowledge/wiki/rounding.md",
+      "sha256": "baf579bdf302591ee6d284490b0cca783ea061472480fcf805377a64add4f580",
+      "bytes": 715
+    },
+    {
+      "path": "references/gdd/examples/knowledge/workshop.md",
+      "source": "examples/knowledge/workshop.md",
+      "sha256": "b39c9b42e2b7009e4a77dbd19d90ff9c00c71a9175952e00ff498be5b6515132",
+      "bytes": 215
+    },
+    {
       "path": "references/gdd/examples/pdd/model.gdd.json",
       "source": "examples/pdd/model.gdd.json",
       "sha256": "a14ca8121c343e83d51e1d21607a9b6685d0b4d1a8809bc54ae49a4e3c050f38",
@@ -171,14 +207,20 @@
     {
       "path": "references/gdd/schemas/README.md",
       "source": "schemas/README.md",
-      "sha256": "9b71c6997032a58c8ddb0d50419b517d1690e1d0d363b454c78deca6380d052a",
-      "bytes": 5811
+      "sha256": "901bc9c8944db6526989263038a73d7852a2f2124e6f981c4bb02c659549f166",
+      "bytes": 5998
     },
     {
       "path": "references/gdd/schemas/boundaries.schema.json",
       "source": "schemas/boundaries.schema.json",
       "sha256": "9d030fddaaeb53147be7b02a27636048cca1e5bb0a40d6a713c47843ae2834d7",
       "bytes": 6603
+    },
+    {
+      "path": "references/gdd/schemas/capabilities.schema.json",
+      "source": "schemas/capabilities.schema.json",
+      "sha256": "45973badec95b6c5d3551d2679b34ed14849c9096c545d9c26570abf64868fed",
+      "bytes": 1308
     },
     {
       "path": "references/gdd/schemas/code-observation.schema.json",
@@ -400,14 +442,20 @@
   "repository_only_links": [
     {
       "from": "AGENTS.md",
-      "href": "evidence/README.md",
-      "source_target": "evidence/README.md",
+      "href": "skills/gdd/SKILL.md",
+      "source_target": "skills/gdd/SKILL.md",
       "role": "optional-repository-reference"
     },
     {
       "from": "AGENTS.md",
       "href": "CONTRIBUTING.md",
       "source_target": "CONTRIBUTING.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "AGENTS.md",
+      "href": "evidence/README.md",
+      "source_target": "evidence/README.md",
       "role": "optional-repository-reference"
     },
     {
@@ -654,24 +702,6 @@
       "from": "docs/inspection.md",
       "href": "tutorial.md",
       "source_target": "docs/tutorial.md",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "docs/knowledge.md",
-      "href": "../examples/knowledge/model.gdd.json",
-      "source_target": "examples/knowledge/model.gdd.json",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "docs/knowledge.md",
-      "href": "../examples/knowledge/wiki/rounding.md",
-      "source_target": "examples/knowledge/wiki/rounding.md",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "docs/knowledge.md",
-      "href": "../examples/knowledge/wiki/requests.md",
-      "source_target": "examples/knowledge/wiki/requests.md",
       "role": "optional-repository-reference"
     },
     {

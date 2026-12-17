@@ -9,7 +9,7 @@ and record its actual SHA-256. Keep inferred requirements visibly proposed. Use 
 small Markdown knowledge file or the project's existing wiki/OKF; do not add a
 knowledge system just to satisfy the method.
 
-Use the installed Rust CLI (`gdd`) and desktop viewer (`gdd-viewer`). From the
+Use the Rust CLI (`gdd`). The desktop viewer (`gdd-viewer`) is optional. From the
 parent directory, create a draft in a new directory named `project`.
 
 ```sh
@@ -32,13 +32,13 @@ normative contract/design sources. A contract source used for readiness must be
 materialized within the bundle with its verified revision.
 
 From the same parent directory, validate the model, export the portable view
-to a new file, and verify the view against the manifest. Open the file on a
-desktop and close the viewer when you have inspected the graph.
+to a new file, and verify the view against the manifest. On a desktop, you can inspect the graph with the optional final command.
 
 ```sh
 gdd validate project/gdd.json --profile model
 gdd view project/gdd.json --output project/graph.gddview
 gdd validate project/gdd.json --profile visualization --view project/graph.gddview
+# Optional on a desktop
 gdd-viewer project/graph.gddview
 ```
 

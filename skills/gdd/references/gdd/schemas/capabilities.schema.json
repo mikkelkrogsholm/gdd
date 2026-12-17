@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/tool/capabilities/1/capabilities.schema.json",
+  "title": "GDD CLI capabilities",
+  "type": "object",
+  "required": ["format", "tool", "commands", "model_formats", "default_model_format", "graphify_profiles", "coverage_profiles"],
+  "properties": {
+    "format": { "const": "gdd-capabilities/1" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "gdd" },
+        "version": { "$ref": "#/$defs/text" }
+      }
+    },
+    "commands": { "$ref": "#/$defs/names" },
+    "model_formats": { "$ref": "#/$defs/names" },
+    "default_model_format": { "$ref": "#/$defs/text" },
+    "graphify_profiles": { "$ref": "#/$defs/names" },
+    "coverage_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "version", "requirements"],
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "version": { "$ref": "#/$defs/text" },
+          "requirements": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "names": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+  }
+}

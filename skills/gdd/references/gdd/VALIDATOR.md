@@ -22,6 +22,21 @@ The five validations yield model-PASS, backend-readiness-PASS, screen-readiness-
 
 Repeat `--scope` and `--profile` for multiple selections. `--output report.json` saves the report in a new file; existing files are not overwritten. Validation exit 0 means all reported requested checks are PASS/GRANTED; 1 means at least one FAIL/DENIED; 2 means UNKNOWN/UNRESOLVED without a known failure. In Rust, `report.result("readiness")` aggregates the readiness checks with FAIL before UNKNOWN before PASS.
 
+## Discover the installed CLI
+
+`gdd --version` prints the package version. `gdd capabilities` emits
+[`gdd-capabilities/1`](schemas/capabilities.schema.json) as JSON without
+reading a project, running checks or connecting to a service. Inspect
+`commands` for top-level commands, `model_formats` for accepted inputs,
+`default_model_format` for new drafts, `graphify_profiles` for importer
+profiles and `coverage_profiles` for built-in requirement catalogs. Each catalog
+lists its ID, version and question count. Local catalogs stay project-specific.
+
+Use names as keys. Order is unspecified and readers should ignore extra fields.
+For flags, run `gdd COMMAND --help`. A capability describes the CLI binary.
+The availability of external checkers, agent permissions and evidence for a
+specific project must be established separately.
+
 ## Compare a project to a requirement profile
 
 `gdd coverage MODEL --profile eu-cra|FILE [--assessment FILE]` inspects

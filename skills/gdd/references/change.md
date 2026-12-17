@@ -38,6 +38,16 @@ Inspect [PDD obligations](gdd/docs/pdd.md) before editing. Compare the
 result on the integrated revision against the original claims, explicitly
 tracking any changed preconditions, trusted code, missing routes and open checks.
 
+The CLI inspects submitted evidence. It does not record an execution merely
+because the agent ran a test. Use [the host API](gdd/HOST.md) or an existing
+project integration to bind results to actual inputs and revisions. Never
+invent trust in a hand-written host context. If there is no trusted host, keep
+the test output, describe the result and leave the evidence gate UNKNOWN.
+Record the difference between a local demonstration and an independent
+attestation in the handoff. The `--code-root` option requires `--host-context`.
+If the project has no trusted host input, inspect the plan without those flags
+and run the project tests separately.
+
 Save `gdd pdd MODEL --scope ID --format text` before implementation. This
 plans checks and can exit successfully with unresolved evidence. After the
 host records its checks, run the strict assessment on the integrated code.
@@ -110,3 +120,15 @@ authorization. Model/asset/check-plan drift needs a new plan/run; retain history
 Deliver the scope, changed IDs, revisions, actual code and tests, raw evidence,
 current results, and remaining questions. If required gates are UNKNOWN or denied,
 report the accomplished bounded work and the specific unresolved dependent action.
+
+## Hand off to another agent
+
+Leave a short record in the project's existing handoff location. Include the
+task and accepted boundaries, base and resulting revisions, affected IDs, changed
+files, reproduction commands, actual outcomes, evidence locations and open
+questions. Record any uncommitted changes separately from the commit ID.
+
+To resume, verify those revisions against the checkout and re-read the changed
+contracts. Use `gdd status` and `gdd impact` for the target. Recheck any evidence
+affected by drift. Preserve unrelated work and prior results. Continue from the
+current integrated state instead of rebuilding a new model from scratch.

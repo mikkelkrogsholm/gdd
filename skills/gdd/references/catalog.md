@@ -5,6 +5,10 @@ The routed GDD guidance, normative chapters, role guides, and schemas below
 are exact copies of the authoritative repository files. All are available
 when this skill folder is installed alone. Read only the relevant material.
 
+The [invoice wiki](gdd/examples/knowledge/model.gdd.json) and its
+[graph navigation](gdd/examples/knowledge/gdd-graph.md) can be inspected with
+`gdd wiki references/gdd/examples/knowledge/model.gdd.json --check`.
+
 Two read-only examples include models and check plans. Inspect the
 [matching example](gdd/examples/pdd/model.gdd.json) or
 [GDD's own decisions](gdd/verification/README.md) with the Rust CLI.
@@ -45,12 +49,19 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
 | `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
+| `examples/knowledge/gdd-graph.md` | [examples/knowledge/gdd-graph.md](gdd/examples/knowledge/gdd-graph.md) |
+| `examples/knowledge/model.gdd.json` | [examples/knowledge/model.gdd.json](gdd/examples/knowledge/model.gdd.json) |
+| `examples/knowledge/request.json` | [examples/knowledge/request.json](gdd/examples/knowledge/request.json) |
+| `examples/knowledge/wiki/requests.md` | [examples/knowledge/wiki/requests.md](gdd/examples/knowledge/wiki/requests.md) |
+| `examples/knowledge/wiki/rounding.md` | [examples/knowledge/wiki/rounding.md](gdd/examples/knowledge/wiki/rounding.md) |
+| `examples/knowledge/workshop.md` | [examples/knowledge/workshop.md](gdd/examples/knowledge/workshop.md) |
 | `examples/pdd/model.gdd.json` | [examples/pdd/model.gdd.json](gdd/examples/pdd/model.gdd.json) |
 | `examples/pdd/records.json` | [examples/pdd/records.json](gdd/examples/pdd/records.json) |
 | `extensions/product-0.1.json` | [extensions/product-0.1.json](gdd/extensions/product-0.1.json) |
 | `extensions/product-0.1.json` | [gdd_validator/extensions/product-0.1.json](gdd/gdd_validator/extensions/product-0.1.json) |
 | `schemas/README.md` | [schemas/README.md](gdd/schemas/README.md) |
 | `schemas/boundaries.schema.json` | [schemas/boundaries.schema.json](gdd/schemas/boundaries.schema.json) |
+| `schemas/capabilities.schema.json` | [schemas/capabilities.schema.json](gdd/schemas/capabilities.schema.json) |
 | `schemas/code-observation.schema.json` | [schemas/code-observation.schema.json](gdd/schemas/code-observation.schema.json) |
 | `schemas/coverage.schema.json` | [schemas/coverage.schema.json](gdd/schemas/coverage.schema.json) |
 | `schemas/design-review.schema.json` | [schemas/design-review.schema.json](gdd/schemas/design-review.schema.json) |
@@ -128,9 +139,6 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `examples/graphify/README.md`
 - `examples/graphify/export.schema-v1.json`
 - `examples/graphify/producer-evidence.json`
-- `examples/knowledge/model.gdd.json`
-- `examples/knowledge/wiki/requests.md`
-- `examples/knowledge/wiki/rounding.md`
 - `examples/pdd/current.rs`
 - `examples/pdd/negative.rs`
 - `examples/pdd/pairs.py`
@@ -140,6 +148,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `examples/product/partial.gdd.json`
 - `examples/product/refactoring.gdd.json`
 - `research/2026-10-13-existing-work.md`
+- `skills/gdd/SKILL.md`
 - `src/decision.rs`
 - `src/model/authorization.rs`
 - `src/model/context.rs`

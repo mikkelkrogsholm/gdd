@@ -5,6 +5,10 @@ The routed GDD guidance, normative chapters, role guides, and schemas below
 are exact copies of the authoritative repository files. All are available
 when this skill folder is installed alone. Read only the relevant material.
 
+The [invoice wiki](gdd/examples/knowledge/model.gdd.json) and its
+[graph navigation](gdd/examples/knowledge/gdd-graph.md) can be inspected with
+`gdd wiki references/gdd/examples/knowledge/model.gdd.json --check`.
+
 Two read-only examples include models and check plans. Inspect the
 [matching example](gdd/examples/pdd/model.gdd.json) or
 [GDD's own decisions](gdd/verification/README.md) with the Rust CLI.

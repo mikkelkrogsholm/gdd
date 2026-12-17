@@ -1,6 +1,36 @@
 # GDD — entry point for agents
 
-Reading guide for the 0.3 draft. Normative requirements are in [SPEC.md](SPEC.md) and the chapters it references.
+Use this guide when a user points you at GDD from another project.
+Work in that project. Keep its existing instructions, files and uncommitted
+changes intact outside the requested change. A request to develop GDD itself
+follows [the contributor instructions](AGENTS.md).
+
+## Start here
+
+1. Identify the requested outcome, project root and permitted actions. Read the
+   local instructions. Look for a manifest, records and wiki before creating
+   anything. Reuse an existing model even if its filename differs from `gdd.json`.
+2. Run `gdd --version` and `gdd capabilities` if available. The [1.0.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v1.0.0/INSTALL.md)
+   includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
+   without installing the tools. Report which checks you could actually run.
+3. Choose the starting point below. If you have the portable skill, use its
+   matching task guide. A link to this page is sufficient to begin.
+
+| Starting point | First useful result |
+| --- | --- |
+| Brief or idea | Preserve the brief. Use `gdd init NEW_DIRECTORY --wiki` for a new draft. Show the intended behavior, open questions and next check. |
+| Existing code without a graph | Read the code and tests. Map what exists, optionally with [Graphify](GRAPHIFY.md). Separate observations, proposed changes and accepted requirements. |
+| Existing graph | Use `gdd status MODEL --scope ID`, `gdd impact MODEL --scope ID` and `gdd context MODEL --scope ID`. Explain what the requested change can affect. |
+| Review only | Use inspection commands. Report gaps, supporting sources and uncertainty. Leave the project untouched. |
+
+Replace `MODEL` with the manifest path and `ID` with an actual graph node ID.
+If the task includes implementation, carry it through integration and verification
+within the project mandate. A planning request can end with an open draft.
+
+## Model, build and check
+
+Normative requirements are in [SPEC.md](SPEC.md) and the chapters it references.
+New graphs use draft 0.3. Preserve explicit 0.2 input and its historical records.
 
 1. Read the format version, model manifest and trusted mandate. Do not assume an approval mode.
 2. Register input as sources and maintain the [shared project wiki](docs/knowledge.md). Search it for existing standards and decisions. Link graph records to exact sections and wiki sections back to graph IDs. Keep stakeholder requests, observed behavior and adopted rules distinguishable.
@@ -36,8 +66,6 @@ with `--diff`. Report assessment, mapping and verification separately.
 ## Agent workflow
 
 Use [WORKFLOW.md](WORKFLOW.md) for concrete development plans and run events, and the [lead](agents/gdd-lead.md)/[worker](agents/gdd-worker.md) instructions in existing agents. The graph's context closure is the reading basis; the plan's scope and explicit file areas determine the work. Workflow 0.1 is a tool layer above GDD 0.2/0.3 and grants no independent authorization or evidence.
-
-Repository documentation, example prose and user-facing output must be English. Preserve identifiers, proper names and intentional Unicode test data. Follow [AGENTS.md](AGENTS.md) when updating generated or revision-bound assets.
 
 
 For 0.3, read each relevant component's responsibility, boundary rationale and

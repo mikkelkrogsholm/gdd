@@ -17,7 +17,7 @@ const CATALOG: &str = "references/catalog.md";
 const FORMAT: &str = "gdd-skill-assets/1";
 
 #[derive(Parser)]
-#[command(about = "Maintain the portable GDD skill's reference files")]
+#[command(version, about = "Maintain the portable GDD skill's reference files")]
 struct Args {
     #[command(subcommand)]
     command: Command,
