@@ -21,7 +21,7 @@ mod publication;
 pub use publication::{AdvanceResult, advance_run, create_run};
 mod replay;
 const MAX_RECEIPTS: usize = 999_999;
-pub use replay::{PackagePhase, PackageState, RunPhase, RunState};
+pub use replay::{Block, PackagePhase, PackageState, RunPhase, RunState};
 
 #[derive(Debug)]
 pub struct JournalError {

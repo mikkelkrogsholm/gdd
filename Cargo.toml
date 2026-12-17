@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "1.1.0"
+version = "2.0.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -17,7 +17,7 @@ include = [
     "/templates/project/*.json", "/templates/project/SOURCES.md", "/templates/wiki/project.md", "/tests/*.rs", "/tests/fixtures/*.rs",
     "/docs/tutorial/refined.gdd.json", "/docs/tutorial/evidence.gdd.json", "/examples/tutorial_prepare.rs",
     "/examples/tutorial_plan/*.rs", "/examples/tutorial_evidence/*.rs", "/docs/tutorial.md",
-    "/docs/pdd.md", "/examples/pdd/**", "/examples/verus_host.rs",
+    "/docs/pdd.md", "/docs/verification-profiles.md", "/examples/pdd/**", "/examples/verus_host.rs",
     "/docs/coverage.md", "/src/coverage/*.json", "/examples/coverage/**",
     "/docs/guard.md", "/templates/guard/wt.toml", "/examples/guard/*.json",
     "/docs/workspaces.md", "/examples/workspaces/workspace.json", "/verification/cli/**", "/verification/pdd-output/**", "/verification/workspaces/**",

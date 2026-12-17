@@ -51,6 +51,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/knowledge.md` | [docs/knowledge.md](gdd/docs/knowledge.md) |
 | `docs/model-diff.md` | [docs/model-diff.md](gdd/docs/model-diff.md) |
 | `docs/pdd.md` | [docs/pdd.md](gdd/docs/pdd.md) |
+| `docs/verification-profiles.md` | [docs/verification-profiles.md](gdd/docs/verification-profiles.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
 | `docs/workspaces.md` | [docs/workspaces.md](gdd/docs/workspaces.md) |
 | `examples/coverage/decisions-assessment.json` | [examples/coverage/decisions-assessment.json](gdd/examples/coverage/decisions-assessment.json) |
@@ -122,6 +123,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/pdd-output/gdd-graph.md` | [verification/pdd-output/gdd-graph.md](gdd/verification/pdd-output/gdd-graph.md) |
 | `verification/pdd-output/gdd.json` | [verification/pdd-output/gdd.json](gdd/verification/pdd-output/gdd.json) |
 | `verification/pdd-output/records.json` | [verification/pdd-output/records.json](gdd/verification/pdd-output/records.json) |
+| `verification/profiles.md` | [verification/profiles.md](gdd/verification/profiles.md) |
 | `verification/records.json` | [verification/records.json](gdd/verification/records.json) |
 | `verification/wiki/decisions.md` | [verification/wiki/decisions.md](gdd/verification/wiki/decisions.md) |
 | `verification/workspace.json` | [verification/workspace.json](gdd/verification/workspace.json) |
@@ -194,6 +196,9 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `src/model/planning.rs`
 - `src/report.rs`
 - `tests/rust_decisions.rs`
+- `tests/rust_guard.rs`
+- `tests/rust_verification_profiles.rs`
+- `tests/rust_workflow_block.rs`
 - `tests/rust_workspace.rs`
 - `tests/rust_workspace_assets.rs`
 - `tests/rust_workspace_review.rs`

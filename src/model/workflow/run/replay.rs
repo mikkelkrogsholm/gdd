@@ -20,8 +20,18 @@ pub enum RunPhase {
 pub enum PackagePhase {
     Pending,
     Dispatched,
+    Blocked,
     Submitted,
     Integrated,
+}
+
+/// A host-observed interruption. There is deliberately no field for raw
+/// prompts, provider responses, executable instructions or evidence.
+#[derive(Clone, Debug, Serialize)]
+pub struct Block {
+    pub reason: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub check: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -30,6 +40,8 @@ pub struct PackageState {
     pub attempt: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_code_revision: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block: Option<Block>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Json>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -41,6 +53,7 @@ impl Default for PackageState {
             status: PackagePhase::Pending,
             attempt: None,
             base_code_revision: None,
+            block: None,
             result: None,
             integration: None,
         }
@@ -142,6 +155,30 @@ impl RunState {
                     package.base_code_revision = Some(self.code_revision.clone());
                     self.attempts.push(attempt.into());
                 }
+                "block" => {
+                    if package.status != PackagePhase::Dispatched
+                        || package.attempt.as_deref() != Some(string(event, "attempt"))
+                    {
+                        return Err(JournalError::invalid(
+                            "Only the current dispatched attempt can be blocked.",
+                        ));
+                    }
+                    let check = get(event, "check").and_then(text);
+                    if check.is_some_and(|id| {
+                        !items(declaration(), "required_checks")
+                            .iter()
+                            .any(|r| strings(r, "checks").any(|candidate| candidate == id))
+                    }) {
+                        return Err(JournalError::invalid(
+                            "Blocked check is outside the package's required plans.",
+                        ));
+                    }
+                    package.block = Some(Block {
+                        reason: string(event, "reason").into(),
+                        check: check.map(str::to_owned),
+                    });
+                    package.status = PackagePhase::Blocked;
+                }
                 "submit" => {
                     if package.status != PackagePhase::Dispatched
                         || package.attempt.as_deref() != Some(string(event, "attempt"))
@@ -193,7 +230,7 @@ impl RunState {
                 "retry" => {
                     if !matches!(
                         package.status,
-                        PackagePhase::Dispatched | PackagePhase::Submitted
+                        PackagePhase::Dispatched | PackagePhase::Submitted | PackagePhase::Blocked
                     ) {
                         return Err(JournalError::invalid(
                             "Only unfinished attempts can be retried.",

@@ -16,6 +16,11 @@ parent directory, create a draft in a new directory named `project`.
 gdd init project --wiki --project-id project.example --title "Example project"
 ```
 
+When the agreed requirements specify a minimum test depth, check
+`gdd capabilities` for `verification_profiles` and add a supported
+`--verification-profile` level to the initialization command. Review
+[action overrides](gdd/docs/verification-profiles.md) before binding plans.
+
 Use `project/wiki/project.md` to capture the outcome, relevant standards and unresolved choices. Follow the [wiki guide](gdd/docs/knowledge.md) to pin an adopted source or publish browsable backlinks. Open `project/gdd-graph.md` to follow those backlinks. Read the draft manifest at `project/gdd.json` and its `records.json` ledger. Fill the project's real goal
 and preserve the input as a source. The scaffold contains no trusted mandate or
 implementation evidence. If initialization is unavailable, install the documented

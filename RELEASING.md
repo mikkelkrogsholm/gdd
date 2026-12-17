@@ -1,6 +1,8 @@
 # Versions and releases
 
-**GDD 1.1.0 adds Workspaces, Guard and EU source lookup.** The graph
+**GDD 2.0.0 adds verification profiles and blocked workflow attempts.**
+The [Rust API migration guide](docs/rust-migration.md#upgrade-a-rust-integration-from-1x)
+covers the new enum variant and struct fields. The graph
 standard remains draft 0.3. The CLI continues to validate and replay explicit
 0.2 input. Projects can upgrade the tools without migrating their models.
 
@@ -8,18 +10,18 @@ GDD tracks these version lines independently.
 
 | Surface | Current version | Meaning |
 | --- | --- | --- |
-| Rust crate and CLI | `gdd` 1.1.0 in Cargo.toml | Current source package and command-line tools |
+| Rust crate and CLI | `gdd` 2.0.0 in Cargo.toml | Current source package and command-line tools |
 | Tagged Python package and CLI | 0.8.0 | Released Python APIs and HTML generation in the [v0.8.0 checkout](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825) |
 | GDD standard | Draft 0.3; explicit 0.2 support | Document schemas and interpretation contracts |
 | Tagged HTML viewer renderer | 0.4.0 | Generated HTML renderer; profile remains `gdd-viewer-html/0.1` |
-| Desktop app, conformance runner and skill verifier | 1.1.0 | Tools shipped from this release |
+| Desktop app, conformance runner and skill verifier | 2.0.0 | Tools shipped from this release |
 | Native view generator | 0.1.0 | Portable desktop artifact with profile `gdd-viewer-native/0.1` |
 
 Git tags identify **package releases** and use `vMAJOR.MINOR.PATCH`, starting
 with `v0.7.0`. A tag does not change the standard's version or certify it.
 There are no retroactive release tags for earlier development commits.
 
-## Compatibility for 1.x
+## Compatibility for 2.x
 
 The public surface comprises documented CLI commands, options, report
 semantics and exit codes, documented public Rust APIs, and supported model
@@ -33,10 +35,10 @@ can improve independently of the model formats.
 - An incompatible change to a promised interface requires a new major package
   release, with a description, migration guidance and a pinned replay route.
 - Version the affected format separately if its interpretation changes. The
-  draft standard can evolve while 1.x keeps accepting existing supported input.
+  draft standard can evolve while 2.x keeps accepting existing supported input.
   Never silently reinterpret checks, identifiers or evidence.
 - The verifier examples, experimental check hosts, internal test fixtures and
-  draft proposals describe their own scope. The 1.x package does not promise
+  draft proposals describe their own scope. The 2.x package does not promise
   that an external agent, checker or service is available.
 
 Published tags are immutable. Never force-update or reuse a tag. A correction
@@ -50,12 +52,12 @@ original tags.
 ## GDD 0.2 compatibility — adopted October 20, 2026
 
 Keep full explicit GDD 0.2 validation and legacy replay throughout the package
-1.x series. Preserve the 0.2 schemas, version dispatch and legacy replay checks,
+1.x and 2.x series. Preserve the 0.2 schemas, version dispatch and legacy replay checks,
 including the installed native CLI controls and the tagged Python wheel checks.
 New features need not be backported to the 0.2 format. Do not silently migrate
 inputs or reduce support to loading only.
 
-The 1.x releases retain the 0.2 support set adopted during 0.x. Any
+The 2.x releases retain the 0.2 support set adopted during 0.x. Any
 later reduction requires an explicit decision, announced deprecation, migration
 guidance preserving source provenance and a pinned historical replay route.
 
@@ -83,11 +85,12 @@ HTML implementations. Update the relevant row when its contract changes.
 
 | Surface | Current identifier or version | Version changes when |
 | --- | --- | --- |
-| Rust crate / CLI | `gdd` 1.1.0 in Cargo.toml | Native tool behavior or Rust API changes |
+| Rust crate / CLI | `gdd` 2.0.0 in Cargo.toml | Native tool behavior or Rust API changes |
 | Tagged package / CLI / public Python API | 0.8.0 | Distributed behavior or public API changes; package rules above apply |
-| Desktop viewer, conformance runner, portable skill and verifier | 1.1.0 | Versioned with the package, independently of generated views |
+| Desktop viewer, conformance runner, portable skill and verifier | 2.0.0 | Versioned with the package, independently of generated views |
 | CLI discovery | `gdd-capabilities/1` | Required discovery fields or their meaning change |
 | PDD | `gdd-pdd/0.1` | Meaning of claim plans, checks or evidence gates changes |
+| [Verification profiles](docs/verification-profiles.md) | `gdd-verification/0.1` in a 0.3 manifest | Level requirements, override precedence or evidence semantics change |
 | Requirement coverage | `gdd-coverage-profile/0.1`, `gdd-assessment/0.1`, `gdd-coverage/0.1` | Version each affected document independently |
 | Built-in EU catalogs | `eu-cra`, `eu-gdpr`, `eu-nis2` and `eu-ai-act`, each 0.1.0 | Version the affected catalog when source selection, questions or scope change |
 | Reviewed EU source lookup and comparison | `gdd-law-passage/0.1`, `gdd-law-check/0.1` | Citation or source comparison contracts change |
@@ -96,7 +99,7 @@ HTML implementations. Update the relevant row when its contract changes.
 | Product extension and advisory perspectives | `gdd.product` 0.1.0; `gdd-perspectives/0.1` | Exact hashed optional extension semantics or projection contract changes; supported on unchanged GDD 0.2/0.3 cores |
 | Records, reports and snapshots | `gdd-records/0.2`, `gdd-report/0.2`, `gdd-snapshot/0.2` | The affected serialized contract changes |
 | Context, parallel planning and import audit | `gdd-context/0.2`, `gdd-parallel-plan/0.2`, `gdd-import-audit/0.2` | The affected projection or planning contract changes |
-| Workplan and workflow result | `gdd-workplan/0.1`, `gdd-workflow-result/0.1` | The affected workflow contract changes |
+| Workplan and workflow result | `gdd-workplan/0.1`, `gdd-workplan/0.2`, `gdd-workflow-result/0.1` | The affected workflow contract changes |
 | Runs, events, status and dispatch | `gdd-run/0.1`, `gdd-run-event/0.1`, `gdd-run-status/0.1`, `gdd-dispatch/0.1` | The affected execution or dispatch contract changes |
 | Host checks and code snapshots | `gdd-host-check/0.1`, `gdd-code-snapshot/0.1` | Host evidence or code identity contract changes |
 | Project initialization | `gdd-init/0.1` | Initialization result contract changes |
@@ -143,7 +146,7 @@ package readiness from standard readiness. For the Rust release, check the
 actual Cargo archives and installed tools, the portable skill, working
 documentation, versioned interfaces and legacy replay. Keep a reproducible
 record of the checks and limitations alongside the assets. The historical
-Python wheel belongs to its own release. The 1.x tools ship as Rust packages.
+Python wheel belongs to its own release. The 2.x tools ship as Rust packages.
 
 The draft standard, external value trial and broader runtime trials remain
 separate work. Report the [runtime evidence](docs/runtime-trials.md) at the

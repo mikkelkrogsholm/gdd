@@ -546,6 +546,15 @@ fn packet<'a>(
         unreachable!()
     };
     out.extend(fields);
+    if super::verification::profile(&model.manifest.value).is_some() {
+        let levels: BTreeMap<_, _> = selected
+            .implementation_targets
+            .iter()
+            .filter(|id| model.kind(id) == Some("action"))
+            .map(|&id| (id, super::verification::level(&model.manifest.value, id)))
+            .collect();
+        out.insert("verification_levels".into(), json!(levels));
+    }
     if let Some(index) = knowledge {
         let targets = context
             .nodes

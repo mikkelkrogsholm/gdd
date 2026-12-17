@@ -46,6 +46,8 @@ pub struct WorkPackage {
     pub attempt: Option<String>,
     pub available: bool,
     pub blockers: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub verification_levels: BTreeMap<String, String>,
     pub verification: Option<CheckResult>,
     pub evidence: Vec<WorkCheck>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -95,6 +97,7 @@ fn describe(check: &Check) -> String {
             check
                 .diagnostics
                 .iter()
+                .filter(|diagnostic| diagnostic.message != check.reason)
                 .map(|diagnostic| diagnostic.message.as_str()),
         )
         .collect::<Vec<_>>()
@@ -162,11 +165,10 @@ fn assess_work_checks(
                 .and_then(|id| record_checks.get(id.as_str()))
                 .copied()
                 .unwrap_or(&check.check_id);
-            let rule = check
-                .check_id
-                .starts_with("implementation.required.")
-                .then(|| check.scope.first().cloned())
-                .flatten();
+            let rule = (check.check_id.starts_with("implementation.required.")
+                || check.check_id.starts_with(crate::verification::GAP_PREFIX))
+            .then(|| check.scope.first().cloned())
+            .flatten();
             WorkCheck {
                 id: id.to_owned(),
                 rule,
@@ -316,6 +318,7 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
         let phase = match state.status {
             PackagePhase::Pending => "pending",
             PackagePhase::Dispatched => "dispatched",
+            PackagePhase::Blocked => "blocked",
             PackagePhase::Submitted => "submitted",
             PackagePhase::Integrated => "integrated",
         };
@@ -328,8 +331,11 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
             blockers.extend(gates.iter().cloned());
         }
         let scope: Vec<_> = strings(packet, "scope").map(str::to_owned).collect();
+        let verification_levels = crate::model::entries(packet, "verification_levels")
+            .filter_map(|(id, level)| text(level).map(|name| (id.clone(), name.to_owned())))
+            .collect();
         let nodes = package_nodes(packet);
-        let (verification, evidence) = match &evidence_context {
+        let (mut verification, evidence) = match &evidence_context {
             None => (None, Vec::new()),
             Some(_) if !plan_current => unavailable_verification(
                 "Rebuild the workplan for the current model and check declarations.",
@@ -342,6 +348,18 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
             }
             Some((_, false)) => package_checks(packet, &nodes, &checks),
         };
+        if let Some(block) = &state.block {
+            let check = block
+                .check
+                .as_deref()
+                .map_or(String::new(), |id| format!(" at {id}"));
+            blockers.push(format!(
+                "Attempt {} blocked{check} ({}). Review before an explicit retry.",
+                state.attempt.as_deref().unwrap_or_default(),
+                block.reason
+            ));
+            verification = verification.max(Some(CheckResult::Unknown));
+        }
         packages.push(WorkPackage {
             id: id.into(),
             scope,
@@ -350,6 +368,7 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
             attempt: state.attempt.clone(),
             available,
             blockers,
+            verification_levels,
             verification,
             evidence,
             issue: None,
@@ -420,6 +439,9 @@ pub fn work_overview_text(overview: &WorkOverview, scope: &[String]) -> String {
             verified
         )
         .unwrap();
+        for (id, level) in &p.verification_levels {
+            writeln!(output, "  {id} · {level}").unwrap();
+        }
         for reason in &p.blockers {
             writeln!(output, "  {reason}").unwrap();
         }

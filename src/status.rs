@@ -575,6 +575,13 @@ pub fn status_text(status: &ProjectStatus) -> String {
                     p["attempt"].as_str().unwrap_or("None")
                 )
                 .unwrap();
+                if let Some(reason) = p["block"]["reason"].as_str() {
+                    writeln!(
+                        text,
+                        "    Blocked ({reason}). Review before an explicit retry."
+                    )
+                    .unwrap();
+                }
             }
         }
     } else if let Some(error) = &status.workflow_error {

@@ -67,6 +67,9 @@ impl Viewer {
                     if let Some(attempt) = &package.attempt {
                         ui.label(format!("Attempt: {attempt}"));
                     }
+                    for (id, level) in &package.verification_levels {
+                        ui.label(format!("{id} · {level}"));
+                    }
                     for id in &package.scope {
                         if selected != Some(id.as_str())
                             && let Some(index) = graph.nodes.iter().position(|n| n.id == *id)
@@ -95,7 +98,10 @@ impl Viewer {
                         work.evidence_revision.as_deref(),
                     );
                 });
-            if selected.is_none() && package.phase == "pending" && section.body_returned.is_none() {
+            if selected.is_none()
+                && matches!(package.phase.as_str(), "pending" | "blocked")
+                && section.body_returned.is_none()
+            {
                 for reason in &package.blockers {
                     ui.label(reason);
                 }

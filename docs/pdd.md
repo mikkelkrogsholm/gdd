@@ -36,6 +36,12 @@ Read the postcondition, assumptions, exclusions, scenarios and negative control.
 
 ## Map claims before implementation
 
+If the model uses [verification profiles](verification-profiles.md), read
+the effective level for each target action. Each postcondition must meet
+that level independently. `gdd pdd` reports the level next to the action
+and missing coverage under `gaps`. Strict mode, the records assessor and
+workflow acceptance apply the same minimum.
+
 1. Preserve the authoritative action contract. Write the preconditions, promised results, error cases and effects. Record any unresolved interpretation as a question.
 2. Connect a blocking rule by `constrains` and scenarios by `verifies` and `exercises`. Each name in `rule.verification` is required. Choose a method the implementation host can support. Give independent checks distinct labels.
 3. Identify the precise claims, their assumptions, how to challenge them and what falls outside each method. Decide which remaining risks need another rule, scenario or integration check. An exclusion documents a boundary. It does not waive an obligation.

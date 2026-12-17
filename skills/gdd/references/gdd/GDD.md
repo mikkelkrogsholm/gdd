@@ -10,7 +10,7 @@ follows [the contributor instructions](AGENTS.md).
 1. Identify the requested outcome, project root and permitted actions. Read the
    local instructions. Look for a manifest, records and wiki before creating
    anything. Reuse an existing model even if its filename differs from `gdd.json`.
-2. Run `gdd --version` and `gdd capabilities` if available. The [1.1.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/INSTALL.md)
+2. Run `gdd --version` and `gdd capabilities` if available. The [2.0.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.0.0/INSTALL.md)
    includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
    without installing the tools. Report which checks you could actually run.
 3. Choose the starting point below. If you have the portable skill, use its
@@ -58,6 +58,11 @@ For the initial action in a fresh `project` scaffold, run
 For another scope, supply its manifest path and target node ID. Model, readiness, authorization and implementation are reported separately under the [validation contract](standard/VALIDATION.md). Do not invent tool results or treat planned tests as executed.
 
 Run `gdd pdd MODEL --scope ID --format text` to inspect the obligations.
+When the project selects a [verification profile](docs/verification-profiles.md),
+preserve the effective level for every target action. Treat unavailable tests
+as open evidence. If a dispatched worker stops, the host can use
+`gdd workflow block` and continue with independent available packages.
+Reconcile any partial changes and the actual worker state before retrying.
 Preserve the distinction between formal proof, testing, analysis and review.
 A project can use any language or checker. Verus is optional. Only a trusted
 host executes selected checks and supplies current evidence.

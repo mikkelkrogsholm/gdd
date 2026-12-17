@@ -7,7 +7,9 @@ use std::io;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
-use super::{context::ContextGraph, get, implementation, items, semantics, string};
+use super::{
+    Model, context::ContextGraph, get, implementation, items, semantics, string, verification,
+};
 use crate::bundle::Bundle;
 use crate::decision;
 use crate::input::Value;
@@ -38,6 +40,8 @@ pub struct Intent {
 pub struct Action {
     pub id: String,
     pub target: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verification_level: Option<verification::Level>,
     pub contract: Option<Json>,
     pub unmapped: Vec<usize>,
 }
@@ -96,6 +100,15 @@ impl Plan {
         for a in &self.actions {
             let area = if a.target { "target" } else { "context" };
             writeln!(s, "\n{} ({area})", a.id).unwrap();
+            if let Some(level) = a.verification_level {
+                writeln!(
+                    s,
+                    "  Verification {} · {}",
+                    level.name(),
+                    level.requirements()
+                )
+                .unwrap();
+            }
             if let Some(contract) = &a.contract {
                 for pre in contract["preconditions"].as_array().into_iter().flatten() {
                     writeln!(s, "  Given {pre}").unwrap();
@@ -152,7 +165,7 @@ impl Plan {
             }
         }
         for c in &self.other_checks {
-            if c.result != CheckResult::Pass {
+            if c.result != CheckResult::Pass && !c.check_id.starts_with(verification::GAP_PREFIX) {
                 writeln!(s, "{} {} {}", c.result, c.check_id, c.reason).unwrap();
                 for d in &c.diagnostics {
                     writeln!(s, "  {} {}", d.code, d.message).unwrap();
@@ -184,6 +197,32 @@ fn read_intent(node: &Value, method: &str) -> io::Result<Intent> {
         return Err(io::Error::other(
             "Use explicit assumptions and exclusions or empty lists.",
         ));
+    }
+    Ok(intent)
+}
+
+pub(super) fn mapped_intent(model: &Model<'_>, rule_id: &str, method: &str) -> io::Result<Intent> {
+    let node = model.nodes[rule_id];
+    let rule = get(node, "rule").expect("required rule");
+    let targets = model.targets(rule_id, "constrains");
+    let intent = read_intent(node, method)?;
+    for (action, indices) in &intent.claims {
+        let posts = model
+            .nodes
+            .get(action.as_str())
+            .filter(|node| string(node, "kind") == "action")
+            .and_then(|n| get(n, "contract"))
+            .map(|c| items(c, "postconditions"))
+            .unwrap_or_default();
+        if (string(rule, "scope") != "global" && !targets.contains(&action.as_str()))
+            || indices.is_empty()
+            || indices.iter().any(|&n| n >= posts.len())
+            || indices.iter().collect::<BTreeSet<_>>().len() != indices.len()
+        {
+            return Err(io::Error::other(format!(
+                "Invalid or unrelated postcondition reference on {action}."
+            )));
+        }
     }
     Ok(intent)
 }
@@ -247,6 +286,13 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
         .chain(evaluation.required.iter().map(|r| r.check.result))
         .collect();
     result.implementation = decision::required(&outcomes);
+    result.gaps.extend(
+        evaluation
+            .other
+            .iter()
+            .filter(|check| check.check_id.starts_with(verification::GAP_PREFIX))
+            .map(|check| check.reason.clone()),
+    );
     result.other_checks.extend(evaluation.other);
     let mut mapped: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     let mut scenarios: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
@@ -263,26 +309,7 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
         let node = model.nodes[req.rule];
         let rule = get(node, "rule").expect("required rule");
         let targets = model.targets(req.rule, "constrains");
-        let intent = read_intent(node, req.method).and_then(|i| {
-            for (action, indices) in &i.claims {
-                let posts = model
-                    .nodes
-                    .get(action.as_str())
-                    .and_then(|n| get(n, "contract"))
-                    .map(|c| items(c, "postconditions"))
-                    .unwrap_or_default();
-                if (string(rule, "scope") != "global" && !targets.contains(&action.as_str()))
-                    || indices.is_empty()
-                    || indices.iter().any(|&n| n >= posts.len())
-                    || indices.iter().collect::<BTreeSet<_>>().len() != indices.len()
-                {
-                    return Err(io::Error::other(format!(
-                        "Invalid or unrelated postcondition reference on {action}."
-                    )));
-                }
-            }
-            Ok(i)
-        });
+        let intent = mapped_intent(&model, req.rule, req.method);
         let intent = match intent {
             Ok(i) => {
                 for (action, indices) in &i.claims {
@@ -344,6 +371,7 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
         result.actions.push(Action {
             id: id.into(),
             target,
+            verification_level: verification::level(&manifest.value, id),
             contract: contract.map(to_json).transpose()?,
             unmapped,
         });

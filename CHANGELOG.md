@@ -5,10 +5,28 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.0.0 — December 17, 2026
+
+This major release changes the public Rust workflow API. [Upgrade from 1.x](INSTALL.md#upgrade-from-1x)
+without rewriting existing GDD 0.2 or 0.3 models.
+
+- Add optional [verification profiles](docs/verification-profiles.md) for
+  GDD 0.3. Set a project default and exact action overrides. Inspect levels
+  in PDD, Guard and workflow packets. Require coverage per postcondition
+  in records and acceptance. Flag lowered levels in model comparisons.
+- Record a stopped attempt with `gdd workflow block` or the `block` event.
+  Keep independent packages available, preserve the journal and require
+  explicit review and a fresh attempt to resume. The work overview and
+  native viewer surface the reason and the verification level.
+- Rust consumers matching `PackagePhase` exhaustively must handle `Blocked`.
+  [Update struct literals](docs/rust-migration.md#upgrade-a-rust-integration-from-1x)
+  for PDD actions, package states and the work overview. Upgrade readers
+  before using profiles or recording blocks in shared journals.
+
 ## 1.1.0 — December 17, 2026
 
 This minor release upgrades the Rust CLI and library, native viewer,
-conformance runner and portable agent skill. [Upgrade from 1.0](INSTALL.md#upgrade-from-10)
+conformance runner and portable agent skill. [Upgrade from 1.0](https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/INSTALL.md#upgrade-from-10)
 without migrating GDD 0.2 or 0.3 models.
 
 - Add opt-in [GDD Workspaces](docs/workspaces.md) for cross-repository

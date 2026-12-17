@@ -99,6 +99,11 @@ When a project declares a supported wiki page, new plans use `gdd-workplan/0.2`.
 
 ## Events and progress
 
+For a [profiled project](docs/verification-profiles.md), each package carries
+the effective `verification_levels` of its target actions. They are part of
+the verified packet. Profile gaps block acceptance while independent
+implementation work can proceed.
+
 All events require `expected_revision` from the latest status and a unique
 `idempotency_key`. Dispatch example:
 
@@ -115,12 +120,34 @@ All events require `expected_revision` from the latest status and a unique
 | Event | Precondition and effect |
 | --- | --- |
 | `dispatch` | Current package/readiness, implementation authorization, and host-confirmed implementation/code base. Returns the package; the host transports it to the agent. |
+| `block` | The host reports that the exact dispatched attempt stopped. Retains the attempt and reason, closes it to submissions and leaves the run active. |
 | `submit` | The same dispatched attempt. Stores `summary`, `artifact_uri`, and `changed_resources` as worker claims. |
 | `integrate` | Current submission, current authorization, review, and host-confirmed code/file result. Releases successors. |
 | `retry` | Only unfinished attempts. The next dispatch requires an attempt token never used before. |
 | `cancel` | Stops new development actions. Preserves code, artifacts, and late submissions. |
 | `resume` | Explicit resumption with current gates and a host-confirmed code base. Restarts no agent. |
 | `accept` | All packages integrated, current implementation evidence PASS, resolved acceptance questions, and acceptance authorization GRANTED. Terminal. |
+
+The host can [record an interruption](docs/verification-profiles.md#continue-when-a-worker-stops)
+with `gdd workflow block`, or send the equivalent JSON through `workflow event`.
+
+```json
+{
+  "type": "block",
+  "expected_revision": "sha256:...",
+  "idempotency_key": "stop.feature.1",
+  "package": "package.feature",
+  "attempt": "attempt.feature.1",
+  "reason": "interrupted",
+  "check": "check.feature"
+}
+```
+
+Use one of `policy`, `interrupted`, `unavailable` or `needs-review`. The optional
+`check` must belong to this package's required plans. Review partial work and
+observe the current mandate before a `retry` returns the package to pending.
+Use a new attempt on dispatch. The host must prevent concurrent writes by
+an old worker. Blocking preserves the journal and cannot stop a process.
 
 Submit contains an artifact URI and actual changed filenames. It can neither
 contain host-trust fields nor grant implementation-PASS. Integrate must contain

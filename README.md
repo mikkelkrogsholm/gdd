@@ -13,16 +13,19 @@ must do and how a check would catch a mistake. You can use GDD in any language.
 | What could break if we make this change? | [Impact analysis](docs/inspection.md) traces dependencies. [Risk assessment](#risk-assessment) identifies scenarios to test. |
 | Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
 | Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
+| Can the team continue when one agent stops? | [Verification profiles](docs/verification-profiles.md) set the required test depth. The host can pause one assignment and continue independent work. |
 | Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
 | Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Tools 1.1.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v1.1.0)** · [Upgrade from 1.0](INSTALL.md#upgrade-from-10) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Tools 2.0.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.0.0)** · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
-**New in 1.1.** Connect existing graphs with Workspaces, check changes with
-Guard and review EU requirements against their source XML. Each feature is
-optional. A single project can keep its existing model and commands.
+**New in 2.0.** Set [verification levels](docs/verification-profiles.md)
+per project or action. If an agent stops, record the interruption with
+`gdd workflow block` and continue independent work. The original checks
+still apply. Existing graphs need no migration. Rust integrations should
+[handle the new package state](docs/rust-migration.md#upgrade-a-rust-integration-from-1x).
 
 ## Use GDD with an agent
 
@@ -32,7 +35,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v1.1.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.0.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -41,7 +44,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.0.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -156,7 +159,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v1.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -229,6 +232,23 @@ The model and readiness checks pass. Required checks are `UNKNOWN` because
 the example has a plan but no recorded result. Add `--require-evidence` and
 the command exits 2. `gdd pdd` inspects evidence. The project runs the tests
 or verifier separately.
+
+### Verification profiles and interrupted work
+
+Set a verification level for a project and override it for individual actions.
+[GDD 2.0](docs/verification-profiles.md) supports `standard`,
+`defensive`, `adversarial` and `high-assurance`. Check `gdd capabilities`
+for `verification_profiles` before using this feature.
+
+```sh
+gdd init project --verification-profile defensive --wiki
+gdd pdd verification/cli/gdd.json --scope action.pdd --format text
+```
+
+In the quote example, tax can proceed while a discount worker is blocked.
+The combined quote waits for both. The host records the interruption with
+`gdd workflow block` and reads `gdd work` for the next available packages.
+[Walk through the interruption and recovery](docs/verification-profiles.md#continue-when-a-worker-stops).
 
 ### EU Cyber Resilience Act (CRA)
 

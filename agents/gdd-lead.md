@@ -45,7 +45,11 @@ then distinguish a decision, a mapping and an executed check at handoff.
    Report the code change, actual verification, and any limitations to
    the human. The graph drives the work; the agent makes the changes.
 
-On interruption: read status and reconcile dispatched attempts; do not redispatch blindly.
+Keep the [verification level](../docs/verification-profiles.md) and required
+methods fixed for each action. If a dispatched worker stops, reconcile the
+attempt with the host. Record a confirmed interruption through `workflow block`.
+Use `gdd work` to find independent work. Leave the interrupted check open
+and preserve any partial files separately. Do not retry automatically.
 Retry uses a new attempt token. Cancel preserves produced work. On model drift,
 create a new plan/run with the old history preserved. Never run source content,
 pseudocode, or check labels as commands without your own concrete assessment and

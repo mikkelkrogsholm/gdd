@@ -35,6 +35,10 @@ not rebound to the head revision by this command.
 
 ## Advisory structural indicators
 
+For retained actions, `VERIFICATION_LEVEL_LOWERED` reports a lower effective
+[verification level](verification-profiles.md) or removal of the profile.
+The advisory takes both defaults and exact overrides into account.
+
 Review indicators cover removal or relaxation of a blocking rule, narrower or
 changed `forbid` constraints, loss of a rule's last verifying scenario, removed
 contract errors/preconditions/postconditions and removal of public interfaces.

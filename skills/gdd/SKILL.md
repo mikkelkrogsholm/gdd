@@ -24,6 +24,7 @@ in those copies point to the source repository.
 | Modernize or rewrite | Preserve reference behavior, identify the intended design and compare results across revisions. | [Rewrite](references/existing-code.md#modernize-or-rewrite) |
 | Fix a bug, add a feature or resume work | Read the graph, wiki, current changes and evidence first. Check impact on callers. | [Change](references/change.md) |
 | Verify implementation | Inspect the claim and planned counterexample. Compare executed checks to the exact integrated code. | [PDD](references/gdd/docs/pdd.md) |
+| Set test depth or recover interrupted work | Check the project's level and action overrides. The host can record a stopped attempt and continue independent packages. | [Verification profiles](references/gdd/docs/verification-profiles.md) |
 | Trace a change across projects | Pin the published workspace revision. Locate the qualified ID, follow impact and keep gaps and continuation IDs visible. Reassess the captured inputs after editing. | [Workspaces](references/gdd/docs/workspaces.md) |
 | Enforce architecture during integration | When the host has installed Guard, read the branch packet and check staged and rebased code. Require a fresh host check at acceptance. | [Guard and Worktrunk](references/gdd/docs/guard.md) |
 | Check a requirement catalog | Select the product, release, role and profile. Look for missing decisions before inspecting evidence. | [Coverage](references/gdd/docs/coverage.md) |
@@ -31,11 +32,16 @@ in those copies point to the source repository.
 
 ## Use the installed tools
 
-Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 1.1.0.
-The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v1.1.0/INSTALL.md)
+Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.0.0.
+The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.0.0/INSTALL.md)
 where permitted. Without the CLI, work from [the format](references/gdd/standard/FORMAT.md)
 and [schemas](references/gdd/schemas/README.md) and report unexecuted commands.
 The desktop viewer, Graphify extractor, Verus and a regulatory profile are optional.
+
+Check `gdd capabilities` for `verification_profiles` before using profiled
+models or `workflow block`. Preserve the reviewed level and every blocking
+method. A missing check remains UNKNOWN. Reconcile stopped work through
+the host. Never treat a block as a pass or automatically redirect the task.
 
 For EU reviews, check the installed `coverage_profiles` and commands first.
 The new catalogs and `law` command require a build that advertises them.

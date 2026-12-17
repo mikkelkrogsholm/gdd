@@ -28,6 +28,7 @@ pub mod perspectives;
 mod planning;
 mod readiness;
 mod records;
+pub mod verification;
 pub mod workflow;
 
 use extensions::Definition;
@@ -688,6 +689,16 @@ impl<'a> Model<'a> {
 
     fn manifest_references(&mut self) {
         let manifest = &self.manifest.value;
+        if let Some(profile) = verification::profile(manifest) {
+            for (action, _) in entries(profile, "overrides") {
+                self.reference(
+                    action,
+                    ACTION,
+                    "",
+                    &format!("/project/verification_profile/overrides/{}", escape(action)),
+                );
+            }
+        }
         for (id, question) in entries(manifest, "questions") {
             for (index, target) in strings(question, "targets").enumerate() {
                 self.reference(target, &[], id, &format!("/targets/{index}"));
@@ -868,7 +879,7 @@ pub(crate) fn strings<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = &
     items(value, key).iter().filter_map(text)
 }
 
-fn entries<'a>(
+pub(crate) fn entries<'a>(
     value: &'a Value,
     key: &str,
 ) -> impl Iterator<Item = (&'a String, &'a Value)> + use<'a> {

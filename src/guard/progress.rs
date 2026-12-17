@@ -43,10 +43,16 @@ pub fn start() -> io::Result<(Value, u8)> {
         .collect::<Vec<_>>();
     let knowledge = KnowledgeIndex::from_bundle(&bundle)?.select(&ids, None)?;
     let file = local_file("gdd-guard-context.json")?;
-    let packet = json!({"format":"gdd-guard-context/0.1","result":"PASS","branch":branch,
+    let mut packet = json!({"format":"gdd-guard-context/0.1","result":"PASS","branch":branch,
         "candidate":report.candidate,"policy_revision":guard.revision,"model":policy.model,
         "task":task,"context":context,"nodes":nodes,"knowledge":knowledge,
         "graphify":policy.graphify,"tests":policy.tests,"path":file});
+    if let Some(profile) = bundle
+        .manifest()
+        .and_then(|doc| crate::verification::profile(&doc.value))
+    {
+        packet["verification_profile"] = to_json(profile)?;
+    }
     save(&file, &serde_json::to_vec_pretty(&packet)?)?;
     Ok((packet, 0))
 }

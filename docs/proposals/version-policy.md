@@ -1,7 +1,7 @@
 # Proposed compatibility and 1.0 policy
 
-**Historical proposal.** The current [package policy](../../RELEASING.md#compatibility-for-1x)
-defines the 1.0 Rust tool release and retains explicit 0.2 support through 1.x.
+**Historical proposal.** The current [package policy](../../RELEASING.md#compatibility-for-2x)
+retains explicit 0.2 support through the 2.x Rust tool releases.
 The criteria below for a future 1.0 graph standard remain proposals. The
 original discussion belongs to [issue #15](https://github.com/mikkelkrogsholm/gdd/issues/15)
 and began with the 0.8.0 Python package.

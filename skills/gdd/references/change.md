@@ -37,6 +37,8 @@ questions in the review. Recheck coverage on the integrated revision.
 Inspect [PDD obligations](gdd/docs/pdd.md) before editing. Compare the
 result on the integrated revision against the original claims, explicitly
 tracking any changed preconditions, trusted code, missing routes and open checks.
+Apply the [verification profile](gdd/docs/verification-profiles.md) per
+target action if selected. Keep independent packages separate in the plan.
 
 The CLI inspects submitted evidence. It does not record an execution merely
 because the agent ran a test. Use [the host API](gdd/HOST.md) or an existing
@@ -90,6 +92,9 @@ the authorized patch, review the real changed files, and integrate against the
 latest combined code base. Register submit as worker claims; register integrate
 only after verified actual integration and review. Reconcile status after an
 interruption; a recovered event dispatches no replacement automatically.
+If the host confirms that a worker stopped, record the exact attempt with
+`gdd workflow block`. Review the saved head and `gdd work` for available
+independent packages. Preserve unresolved checks for a reviewed retry.
 
 Execute the selected meaningful checks on the combined result. Check architecture
 rules against actual implementation relationships as needed; declared `imports`

@@ -127,7 +127,9 @@ pub(super) fn evaluate<'a>(
             "CHECK_PLAN_MISSING",
             "Required check set is absent.",
         ));
-        return result;
+        if super::verification::profile(&model.manifest.value).is_none() {
+            return result;
+        }
     }
     let revision = model.bundle.snapshot().map(|s| s.revision.as_str());
     let mut active: Records<'_> = model.bundle.records().map(|r| (r.id, r.value)).collect();
@@ -169,6 +171,12 @@ pub(super) fn evaluate<'a>(
             plan,
             check,
         });
+    }
+    if super::verification::profile(&model.manifest.value).is_some() {
+        let targets = closure.as_ref().map(|c| &c.implementation_targets);
+        result
+            .other
+            .extend(super::verification::gaps(model, targets, &result.required));
     }
     result
 }
@@ -307,6 +315,11 @@ impl<'a> Assessment<'_, 'a> {
             let actual = get(evidence, "environment").and_then(|e| get(e, environment));
             if actual.is_none()
                 || actual != get(self.host, "environment").and_then(|e| get(e, environment))
+                || (environment == "independent_reviewer"
+                    && super::verification::profile(&self.model.manifest.value).is_some()
+                    && actual
+                        .and_then(text)
+                        .is_none_or(|name| name.trim().is_empty()))
             {
                 environment_matches = false;
                 unknown(

@@ -215,6 +215,20 @@
       "oneOf": [
         {
           "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "expected_revision", "idempotency_key", "package", "attempt", "reason"],
+          "properties": {
+            "type": { "const": "block" },
+            "expected_revision": { "type": "string", "minLength": 1 },
+            "idempotency_key": { "type": "string", "minLength": 1 },
+            "package": { "type": "string", "minLength": 1 },
+            "attempt": { "type": "string", "minLength": 1 },
+            "reason": { "enum": ["policy", "interrupted", "unavailable", "needs-review"] },
+            "check": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
           "properties": {
             "idempotency_key": {
               "type": "string",
@@ -489,6 +503,10 @@
     "packet": {
       "type": "object",
       "properties": {
+        "verification_levels": {
+          "type": "object",
+          "additionalProperties": { "enum": ["standard", "defensive", "adversarial", "high-assurance"] }
+        },
         "id": {
           "type": "string",
           "minLength": 1,

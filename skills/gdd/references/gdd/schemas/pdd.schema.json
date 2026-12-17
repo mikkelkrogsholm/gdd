@@ -31,6 +31,7 @@
       "properties": {
         "id": { "type": "string" },
         "target": { "type": "boolean" },
+        "verification_level": { "enum": ["standard", "defensive", "adversarial", "high-assurance"] },
         "contract": { "type": ["object","null"] },
         "unmapped": { "$ref": "#/$defs/indices" }
       }

@@ -10,6 +10,10 @@ for a mistake.
 
 ## Cross-project self-check
 
+The [CLI model](cli/gdd.json) applies the defensive verification level to
+`action.pdd`. See [the profile and interruption checks](profiles.md) for
+the pre-implementation predictions and the reproduction commands.
+
 The optional [workspace](workspace.json) adds three separate contracts to
 the decision graph. Read the [pre-implementation challenges](workspaces/claims.md),
 then [replay the renderer change](workspaces/experiment.md) to compare a

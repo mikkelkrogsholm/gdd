@@ -31,11 +31,18 @@ implementation authorization and code binding. A submitted package awaits
 integration review. Integration updates the recorded code revision.
 `acceptance_current` evaluates the complete run against the supplied inputs.
 
+With [verification profiles](verification-profiles.md), `verification_levels`
+holds the level pinned for each target action. A package in phase `blocked`
+retains its attempt token and a reason under `blockers`. Its verification
+stays UNKNOWN unless a known failure dominates. Independent packages can
+remain available. A pending package waiting for a predecessor has no stopped
+attempt of its own.
+
 Per-package verification shows checks for global rules and rules that directly
 constrain the package's implementation targets or owning components. Each
 result names the applicable rule. Run acceptance also covers obligations from
 the broader read context. Both use the check plans frozen in the journal. Without a host context the
-report leaves verification unassessed. A mismatched model, implementation, code
+report leaves verification unassessed except for stopped attempts. A mismatched model, implementation, code
 revision or conflicting check selection leaves verification unknown. Admitted
 evidence names the original record and code revision. A saved report captures
 the stated journal head. Rerun the command to see later activity.

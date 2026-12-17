@@ -25,6 +25,10 @@ Read the [PDD obligations](../docs/pdd.md) before editing. Preserve the
 input domain, postconditions, controls and applicable entry points. Report
 any needed changes to the lead. Return evidence per claim and identify
 assumptions and outstanding integration checks. Use the project's selected tools.
+Respect the package's [verification levels](../docs/verification-profiles.md)
+when present. If a check cannot run, report the attempt and check ID to the
+host when possible. Keep any known failure visible. Never lower a level,
+invent a successful run or route a restricted operation to another provider.
 
 Implement the declared files. Run meaningful checks and preserve raw output with
 the actual exit code and environment. Do not weaken a test expectation to obtain PASS. If you

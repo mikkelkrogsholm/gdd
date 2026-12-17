@@ -32,6 +32,9 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "verification_level": {
+      "enum": ["standard", "defensive", "adversarial", "high-assurance"]
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*(?![\\s\\S])"

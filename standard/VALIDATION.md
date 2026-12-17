@@ -77,6 +77,17 @@ All entries in rule.verification are required methods, not implicit alternatives
 
 Implementation acceptance requires all these checks to be current and PASS unless the project's policy permits an explicit exception. Exceptions identify the responsible actor, scope, implementation/code_revision, checks, rationale and expiry. They do not change the check's FAIL/UNKNOWN. Model changes and exceptions are different actions.
 
+For `gdd-verification/0.1`, apply the [level requirements](../docs/verification-profiles.md#choose-a-level)
+to each postcondition of each action among the implementation targets.
+An unscoped records assessment selects all actions. Count only unambiguous
+blocking plans with valid [PDD mappings](../docs/pdd.md#map-claims-before-implementation).
+Method and control names must remain distinct after trimming surrounding
+whitespace. Empty names cannot contribute. Review requires a separate method
+and a host-confirmed, nonblank `independent_reviewer` environment value.
+Missing coverage, invalid mappings or the absence of an action target yields
+UNKNOWN for implementation unless a known failure dominates. All original
+blocking methods still apply. The selected level grants no execution authority.
+
 ## 6. Bindings and evidence
 
 A planned binding does not prove file/symbol existence. An observed binding does not prove correctness. A check must declare the necessary environment and relevant scope. Concurrency in database requirements requires the persistence/transaction behavior actually selected; stubs cannot give this check PASS.

@@ -20,7 +20,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use gdd::validation::{self, Activity, Profile, ValidationOptions};
-use gdd::{DEFAULT_PROJECT_ID, DEFAULT_TITLE, bundle, init_project};
+use gdd::{DEFAULT_PROJECT_ID, DEFAULT_TITLE, bundle, verification};
 use serde::Serialize;
 
 #[derive(Parser)]
@@ -86,6 +86,27 @@ enum WorkflowCommand {
         /// For accept events, rerun Guard on HEAD and require a matching host code revision.
         #[arg(long, requires = "host_context")]
         require_guard: bool,
+    },
+    /// Record a stopped worker without its response. Other available packages can continue.
+    Block {
+        #[command(flatten)]
+        args: WorkflowArgs,
+        #[arg(long)]
+        run: PathBuf,
+        #[arg(long)]
+        package: String,
+        #[arg(long)]
+        attempt: String,
+        /// Journal head returned by workflow status.
+        #[arg(long)]
+        expected_revision: String,
+        #[arg(long)]
+        idempotency_key: String,
+        #[arg(long, value_parser = ["policy", "interrupted", "unavailable", "needs-review"])]
+        reason: String,
+        /// Optional required check ID from this package.
+        #[arg(long)]
+        check: Option<String>,
     },
     /// Replay a run journal and assess its current gates.
     #[command(args_override_self = true)]
@@ -228,6 +249,9 @@ enum Command {
         /// Start the graph with a linked, editable project wiki.
         #[arg(long)]
         wiki: bool,
+        /// Require a minimum depth of verification for each target action.
+        #[arg(long, value_enum)]
+        verification_profile: Option<verification::Level>,
     },
     /// Plan proof obligations and inspect current checks without running a verifier.
     Pdd(pdd_cli::Args),
@@ -460,6 +484,7 @@ fn workflow_command(command: WorkflowCommand) -> io::Result<ExitCode> {
         | WorkflowCommand::Verify { args, .. }
         | WorkflowCommand::Create { args, .. }
         | WorkflowCommand::Event { args, .. }
+        | WorkflowCommand::Block { args, .. }
         | WorkflowCommand::Status { args, .. } => args,
     };
     let path = cli_path(args.path.clone());
@@ -520,6 +545,33 @@ fn workflow_command(command: WorkflowCommand) -> io::Result<ExitCode> {
             }
             let result =
                 gdd::workflow_run::advance_run(&path, &cli_path(run), &event, host.as_ref())?;
+            write_output(output.as_deref(), &result)?;
+            result.exit_code()
+        }
+        WorkflowCommand::Block {
+            run,
+            package,
+            attempt,
+            expected_revision,
+            idempotency_key,
+            reason,
+            check,
+            ..
+        } => {
+            let mut event = serde_json::json!({
+                "type":"block", "package":package, "attempt":attempt,
+                "expected_revision":expected_revision, "idempotency_key":idempotency_key,
+                "reason":reason
+            });
+            if let Some(id) = check {
+                event["check"] = id.into();
+            }
+            let result = gdd::workflow_run::advance_run(
+                &path,
+                &cli_path(run),
+                &gdd::input::Value::from(&event),
+                host.as_ref(),
+            )?;
             write_output(output.as_deref(), &result)?;
             result.exit_code()
         }
@@ -635,7 +687,8 @@ fn capabilities() -> io::Result<()> {
                 gdd::graphify::NODE_LINK_PROFILE,
                 gdd::graphify::AST_PROFILE
             ],
-            "coverage_profiles": profiles
+            "coverage_profiles": profiles,
+            "verification_profiles": <verification::Level as clap::ValueEnum>::value_variants()
         }),
     )
 }
@@ -653,16 +706,22 @@ fn run() -> io::Result<ExitCode> {
             project_id,
             title,
             wiki,
+            verification_profile,
         } => {
             if wiki {
                 write_json(
                     &mut io::stdout().lock(),
-                    &gdd::init_project_with_wiki(&path, &project_id, &title)?,
+                    &gdd::init_wiki_with_profile(&path, &project_id, &title, verification_profile)?,
                 )?;
             } else {
                 write_json(
                     &mut io::stdout().lock(),
-                    &init_project(&path, &project_id, &title)?,
+                    &gdd::init_project_with_profile(
+                        &path,
+                        &project_id,
+                        &title,
+                        verification_profile,
+                    )?,
                 )?;
             }
         }

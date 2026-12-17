@@ -17,7 +17,7 @@ Node, source, question and extension IDs are object keys. Edges and transitions 
 | Field | Meaning |
 | --- | --- |
 | format | Exact format version, `gdd/0.3` |
-| project | id, title, goal; optional scope, assumptions, workflow |
+| project | Required id, title and goal. Optional scope, assumptions, workflow and verification_profile. |
 | nodes | Map from stable ID to node |
 | edges | List of explicit relation records |
 | includes | Relative local fragment paths |
@@ -25,6 +25,13 @@ Node, source, question and extension IDs are object keys. Edges and transitions 
 | questions | Map of scoped open or resolved questions |
 | extensions | Map of declared extension assets |
 | record_files | Relative paths to separate operational records |
+
+An optional `project.verification_profile` selects `format: gdd-verification/0.1`
+and a `default` level of `standard`, `defensive`, `adversarial` or
+`high-assurance`. Each key of the optional `overrides` map MUST name an
+action in this model. Its value replaces the default for that exact ID.
+The declaration is part of the model revision. Omission retains the original
+evidence rules. See [verification](VALIDATION.md#5-authorization-and-acceptance).
 
 Workflow has `mode: manual|autonomous|custom`, a textual `mandate` and gates for `model_changes`, `implementation` and `acceptance`. Each gate has `requirement: explicit|standing|none`, `authorities` containing actor IDs and `scope` containing node IDs; an empty scope means the entire project. `none` means no separate GDD gate, not the absence of platform/user boundaries. `standing` requires explicit bounded authorization in the mandate. Mode is a descriptive label; gates and the trusted mandate determine the action. Additional permissions or approval requirements must not be inferred from the label.
 

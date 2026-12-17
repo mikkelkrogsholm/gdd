@@ -18,6 +18,7 @@
     "model_formats": { "$ref": "#/$defs/names" },
     "default_model_format": { "$ref": "#/$defs/text" },
     "graphify_profiles": { "$ref": "#/$defs/names" },
+    "verification_profiles": { "$ref": "#/$defs/names" },
     "coverage_profiles": {
       "type": "array",
       "items": {

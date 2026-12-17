@@ -4,7 +4,14 @@
     "id": "project.gdd.cli",
     "title": "CLI delivery contract",
     "goal": "CLI delivery contract for developers and agents.",
-    "scope": "Reviewed public behavior of this part of GDD."
+    "scope": "Reviewed public behavior of this part of GDD.",
+    "verification_profile": {
+      "format": "gdd-verification/0.1",
+      "default": "standard",
+      "overrides": {
+        "action.pdd": "defensive"
+      }
+    }
   },
   "nodes": {
     "component.cli": {

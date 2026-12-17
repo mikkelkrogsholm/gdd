@@ -139,6 +139,44 @@ fn finding<'a>(report: &'a Value, id: &str) -> &'a Value {
 }
 
 #[test]
+fn branch_packet_carries_the_pinned_profile_and_rejects_a_downgrade() {
+    let repo = Repo::new();
+    let mut config = policy();
+    config["model"] = json!("gdd.json");
+    config["scope"] = json!(["action.pdd"]);
+    config["tasks"] = json!({});
+    config["graphify"] = json!({"root":"src","mapping":"map.json","required":["edge.owner.pdd"]});
+    repo.write("policy.json", config.to_string());
+    repo.write("map.json",json!({
+        "format":"gdd-code-alignment/0.1","project":"project.gdd.cli","source_id":"source.graphify",
+        "bindings":[{"id":"code.cli","targets":["action.pdd","component.cli"],
+            "selectors":[{"symbol":{"file":"main.rs","label":"show()"}}]}],
+        "relations":{"owned_by":"owned_by"}
+    }).to_string());
+    for file in ["gdd.json", "claims.md", "records.json"] {
+        repo.write(
+            file,
+            fs::read(Path::new("verification/cli").join(file)).unwrap(),
+        );
+    }
+    repo.git(&["add", "."]);
+    repo.git(&["commit", "-qm", "Apply the CLI verification contract"]);
+    repo.install();
+    let packet = repo.json(&["start"], 0);
+    assert_eq!(
+        packet["verification_profile"]["overrides"]["action.pdd"],
+        "defensive"
+    );
+    let mut model: Value =
+        serde_json::from_slice(include_bytes!("../verification/cli/gdd.json")).unwrap();
+    model["project"]["verification_profile"]["overrides"] = json!({});
+    repo.write("gdd.json", model.to_string());
+    repo.git(&["commit", "-qam", "Change the reviewed profile"]);
+    let result = repo.json(&["start"], 1);
+    assert_eq!(finding(&result, "guard.model")["result"], "FAIL");
+}
+
+#[test]
 fn structural_failures_are_independent_of_behavior_and_unknown_blocks() {
     let repo = Repo::new();
     repo.install();

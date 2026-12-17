@@ -19,6 +19,11 @@ explains revision checks, exclusions and evidence.
 The [source guide](../docs/coverage.md#look-up-and-check-the-law) explains the
 difference between checking a local file and checking the EU index.
 
+The optional [verification profile](../docs/verification-profiles.md) is in
+`project.verification_profile` of [gdd.schema.json](gdd.schema.json). The
+[workflow schema](workflow.schema.json) covers the packet's effective levels
+and the host's `block` event.
+
 [pdd.schema.json](pdd.schema.json) describes the language-neutral
 `gdd-pdd/0.1` projection and the optional method intent mapping under
 `$defs/intent`. Resolve its check references using the bundled report schema.

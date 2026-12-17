@@ -6,7 +6,26 @@ The current checkout provides the `gdd` Rust library and CLI. The
 replay. The table below maps documented Python entry points to the Rust APIs
 and identifies which renderer each implementation accepts.
 
-## Move an existing project to the 1.x tools
+## Upgrade a Rust integration from 1.x
+
+GDD 2.0 adds a public workflow state and fields. After updating the crate,
+check exhaustive matches, destructuring patterns and struct literals.
+
+- Handle `gdd::workflow_run::PackagePhase::Blocked` as unfinished work.
+  Read the reason and optional check from `PackageState::block`. A host
+  must review the interruption and explicitly retry with a fresh attempt.
+- For an unblocked `gdd::workflow_run::PackageState`, set `block: None`.
+  For an unprofiled `gdd::pdd::Action`, set `verification_level: None`.
+  For an unprofiled `gdd::work_overview::WorkPackage`, set
+  `verification_levels: Default::default()`. Use `..` in patterns that
+  intentionally ignore additional fields.
+- Upgrade consumers of workflow events and status reports before writing
+  a `block` event. Upgrade model readers before enabling
+  [verification profiles](verification-profiles.md). Existing inputs work
+  unchanged. To reproduce a 1.1.0 result, use the original inputs and
+  [pinned source](https://github.com/mikkelkrogsholm/gdd/tree/654bd4e0f9d30329dcd0e8cbd5fd8d0d987bc132).
+
+## Move an existing Python project to the Rust tools
 
 1. Preserve the old model, records, wiki, views and code revision. Keep a
    pinned 0.8.0 environment for historical HTML and Python integrations.

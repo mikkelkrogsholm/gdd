@@ -14,7 +14,7 @@ pub use model::canonical::digest as canonical_digest;
 pub use model::workflow::run as workflow_run;
 pub use model::{
     boundaries, code_check, context, design_review, host, impact, model_diff, pdd, perspectives,
-    workflow,
+    verification, workflow,
 };
 pub mod projection;
 pub mod python_imports;
@@ -56,12 +56,23 @@ pub struct InitReceipt<const N: usize = 3> {
 
 /// Publish a new draft in an existing directory, without replacing its final name.
 pub fn init_project(path: &Path, project_id: &str, title: &str) -> io::Result<InitReceipt> {
+    init_project_with_profile(path, project_id, title, None)
+}
+
+/// Initialize a draft with an optional project-wide verification level.
+pub fn init_project_with_profile(
+    path: &Path,
+    project_id: &str,
+    title: &str,
+    profile: Option<verification::Level>,
+) -> io::Result<InitReceipt> {
     init_draft(
         path,
         project_id,
         title,
         ["SOURCES.md", "gdd.json", "records.json"],
         false,
+        profile,
     )
 }
 
@@ -70,6 +81,16 @@ pub fn init_project_with_wiki(
     path: &Path,
     project_id: &str,
     title: &str,
+) -> io::Result<InitReceipt<4>> {
+    init_wiki_with_profile(path, project_id, title, None)
+}
+
+/// Initialize a wiki draft with an optional project-wide verification level.
+pub fn init_wiki_with_profile(
+    path: &Path,
+    project_id: &str,
+    title: &str,
+    profile: Option<verification::Level>,
 ) -> io::Result<InitReceipt<4>> {
     init_draft(
         path,
@@ -82,6 +103,7 @@ pub fn init_project_with_wiki(
             "gdd-graph.md",
         ],
         true,
+        profile,
     )
 }
 
@@ -91,6 +113,7 @@ fn init_draft<const N: usize>(
     title: &str,
     files: [&'static str; N],
     wiki: bool,
+    profile: Option<verification::Level>,
 ) -> io::Result<InitReceipt<N>> {
     if !valid_id(project_id) {
         return Err(io::Error::new(
@@ -116,7 +139,7 @@ fn init_draft<const N: usize>(
     }
 
     let guide = if wiki { WIKI_BRIEF } else { SOURCES };
-    let (model, records) = draft_documents(project_id, title, wiki.then_some(files[0]))?;
+    let (model, records) = draft_documents(project_id, title, wiki.then_some(files[0]), profile)?;
     let spec_revision = snapshot_revision(&[("gdd.json", &sha256(&model))])?;
 
     let absolute = if path.is_absolute() {
@@ -191,6 +214,7 @@ fn draft_documents(
     project_id: &str,
     title: &str,
     wiki: Option<&str>,
+    profile: Option<verification::Level>,
 ) -> io::Result<(Vec<u8>, Vec<u8>)> {
     // These fingerprints restrict the receipt to the model-valid, unready draft
     // checked by the Python validator. Recheck both profiles after a template
@@ -209,6 +233,11 @@ fn draft_documents(
     let mut model: Value = serde_json::from_str(MODEL)?;
     model["project"]["id"] = project_id.into();
     model["project"]["title"] = title.into();
+    if let Some(default) = profile {
+        model["project"]["verification_profile"] = serde_json::json!({
+            "format": verification::FORMAT, "default": default
+        });
+    }
 
     if let Some(path) = wiki {
         model["sources"]["source.brief"] = serde_json::json!({

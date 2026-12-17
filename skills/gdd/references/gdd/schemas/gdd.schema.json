@@ -34,6 +34,20 @@
           },
           "minItems": 0
         },
+        "verification_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "default"],
+          "properties": {
+            "format": { "const": "gdd-verification/0.1" },
+            "default": { "$ref": "#/$defs/verification_level" },
+            "overrides": {
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/id" },
+              "additionalProperties": { "$ref": "#/$defs/verification_level" }
+            }
+          }
+        },
         "workflow": {
           "type": "object",
           "properties": {
@@ -504,6 +518,9 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "verification_level": {
+      "enum": ["standard", "defensive", "adversarial", "high-assurance"]
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*(?![\\s\\S])"

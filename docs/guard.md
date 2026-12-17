@@ -61,6 +61,12 @@ potentially sensitive.
 
 ## Configure the gate
 
+When the reviewed model sets a [verification profile](verification-profiles.md),
+`guard start` includes it in the branch packet. Changing the default or an
+override changes the pinned model revision. Review the change before replacing
+the policy. Guard runs the approved tests. The records assessor and workflow
+acceptance gate check the profile against host-confirmed evidence.
+
 The policy format is `gdd-guard/0.1`. All repository paths are normalized
 relative paths using forward slashes. Use `.` for a test or extractor root.
 Unknown fields and duplicate JSON keys are errors.

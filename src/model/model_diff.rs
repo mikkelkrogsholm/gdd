@@ -415,6 +415,31 @@ fn compare(base: &Side, head: &Side, base_path: &Path, head_path: &Path) -> Mode
         advisories_for(change, &mut advisories);
     }
     if complete {
+        if base.metadata["project"]["verification_profile"].is_object() {
+            let old = Value::from(&base.metadata);
+            let new = Value::from(&head.metadata);
+            for (id, node) in &base.registries["nodes"].values {
+                if node["kind"] == "action"
+                    && head.registries["nodes"]
+                        .values
+                        .get(id)
+                        .is_some_and(|n| n["kind"] == "action")
+                {
+                    let before = super::verification::level(&old, id);
+                    let after = super::verification::level(&new, id);
+                    if after < before {
+                        advisories.push(Advisory {
+                            code: "VERIFICATION_LEVEL_LOWERED",
+                            id: id.clone(),
+                            pointer: "/project/verification_profile".into(),
+                            message: "The action's verification level was lowered or removed.",
+                            before: json!(before),
+                            after: json!(after),
+                        });
+                    }
+                }
+            }
+        }
         let verified = |side: &Side| -> BTreeSet<String> {
             side.registries["edges"]
                 .values
