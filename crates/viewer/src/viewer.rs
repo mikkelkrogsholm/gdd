@@ -1,5 +1,7 @@
 mod knowledge;
+mod navigation;
 mod overview;
+mod progress;
 mod projection;
 mod view_state;
 mod work;
@@ -14,6 +16,7 @@ use serde_json::Value as Json;
 
 use crate::{
     canvas::{Camera, CommunityGeometry, Layout, RouteWorker, Scene, Zoom, community_color},
+    design::{self, Kind, bold, muted},
     model::{
         EdgeBundle, Filters, FoldProjection, Graph, HumanConcept, Lens, Node, NodeInspection,
         RecordDetails, Selection, Source, Visible,
@@ -82,6 +85,7 @@ enum Pane {
 
 pub struct Viewer {
     pane: Pane,
+    work: progress::Tracker,
     graph: Arc<Graph>,
     layout: LayoutState,
     router: RouteWorker,
@@ -115,16 +119,19 @@ fn gap_label(finding: &gdd::gaps::Finding) -> String {
 }
 
 impl Viewer {
-    pub fn new(graph: Graph, filename: String, context: egui::Context) -> Self {
+    pub fn new(mut graph: Graph, filename: String, context: egui::Context) -> Self {
         context.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+        let work = progress::Tracker::new(graph.work.take());
+        crate::design::install(&context);
         let graph = Arc::new(graph);
         let layout = LayoutState::start(Arc::clone(&graph), None, context);
         let filters = graph.initial_filters();
         let mut camera = Camera::default();
-        if graph.is_workspace() {
+        if graph.is_workspace() || work.graph().is_some() {
             camera.reset(Zoom::Fit);
         }
         Self {
+            work,
             visible: graph.visible(&filters),
             filters,
             graph,
@@ -249,25 +256,34 @@ impl Viewer {
     }
 
     pub(crate) fn show(&mut self, ui: &mut Ui) {
+        self.work.poll(&self.graph);
         self.update_layout(ui.ctx());
-        ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
-        let compact = ui.available_width() < 960.0;
+        let width = ui.available_width();
+        let compact = width < 960.0;
         let save_shortcut =
             egui::KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::S);
         if ui.input_mut(|input| input.consume_shortcut(&save_shortcut)) {
+            self.work.open = false;
             self.open_save_dialog();
         }
         let focus_search = self.save_dialog.is_none()
             && ui.input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::F));
         if focus_search {
+            self.work.open = false;
             self.pane = Pane::Nodes;
         }
         if self.save_dialog.is_none()
             && ui.input_mut(|input| input.consume_key(Modifiers::ALT, Key::Home))
         {
             self.open_overview();
+            self.work.open = false;
         }
 
+        if self.work.open {
+            self.show_progress(ui);
+            return;
+        }
+        design::graph_spacing(ui);
         let panel_fill = ui.visuals().panel_fill;
         egui::Panel::top("model")
             .frame(
@@ -276,18 +292,7 @@ impl Viewer {
                     .inner_margin(if compact { 8 } else { 12 }),
             )
             .show(ui, |ui| {
-                let title = self.graph.title();
-                ui.horizontal(|ui| {
-                    ui.scope(|ui| {
-                        ui.set_max_width(ui.available_width() * 0.72);
-                        ui.add(
-                            egui::Label::new(RichText::new(title).size(22.0).strong()).truncate(),
-                        )
-                        .on_hover_text(title);
-                    });
-                    ui.add(egui::Label::new(RichText::new(&self.filename).weak()).truncate())
-                        .on_hover_text(&self.filename);
-                });
+                self.navigation(ui, Some(&save_shortcut));
                 if compact {
                     ui.horizontal_wrapped(|ui| {
                         for (pane, label) in [
@@ -297,33 +302,40 @@ impl Viewer {
                         ] {
                             ui.selectable_value(&mut self.pane, pane, label);
                         }
-                        self.save_button(ui, &save_shortcut);
+                        if ui.max_rect().width() < 525.0 {
+                            self.save_button(ui, &save_shortcut);
+                        }
                     });
                 } else {
+                    ui.add_space(3.0);
                     ui.horizontal_wrapped(|ui| {
                         self.show_perspective(ui);
-                        self.show_zoom(ui);
                         self.show_filters(ui);
-                        self.save_button(ui, &save_shortcut);
                     });
                 }
                 if let Some(path) = &self.saved_path {
                     ui.label(format!("Saved view state to {}", path.display()));
                 }
+                if compact {
+                    self.work.header(ui, true);
+                }
             });
 
         if !compact {
-            egui::Panel::left("nodes")
-                .default_size(226.0)
-                .size_range(178.0..=330.0)
+            // Keep independent panel widths so a small window doesn't shrink
+            // the user's desktop layout on the next resize.
+            let narrow = width < 1100.0;
+            egui::Panel::left(("nodes", narrow))
+                .default_size(if narrow { 198.0 } else { 238.0 })
+                .size_range(178.0..=if narrow { 210.0 } else { 330.0 })
                 .frame(egui::Frame::NONE.fill(panel_fill).inner_margin(14))
                 .show(ui, |ui| {
                     self.show_pane(ui, Pane::Nodes, false, focus_search)
                 });
 
-            egui::Panel::right("details")
-                .default_size(318.0)
-                .size_range(250.0..=430.0)
+            egui::Panel::right(("details", narrow))
+                .default_size(if narrow { 254.0 } else { 318.0 })
+                .size_range(250.0..=if narrow { 270.0 } else { 430.0 })
                 .frame(egui::Frame::NONE.fill(panel_fill).inner_margin(16))
                 .show(ui, |ui| self.show_pane(ui, Pane::Details, false, false));
         }
@@ -355,9 +367,26 @@ impl Viewer {
             Pane::Nodes => self.show_nodes(ui, compact, focus_search),
             Pane::Details => self.show_details(ui),
             Pane::Graph => {
-                if compact {
-                    ui.horizontal_wrapped(|ui| self.show_zoom(ui));
-                }
+                egui::Frame::NONE
+                    .inner_margin(egui::Margin::symmetric(12, 6))
+                    .show(ui, |ui| {
+                        if !compact && ui.available_width() >= 700.0 {
+                            ui.horizontal(|ui| {
+                                self.show_zoom(ui);
+                                if self.work.has_progress() {
+                                    ui.add_space(6.0);
+                                    ui.separator();
+                                    ui.add_space(6.0);
+                                    self.work.header(ui, false);
+                                }
+                            });
+                        } else {
+                            ui.horizontal_wrapped(|ui| self.show_zoom(ui));
+                            if !compact {
+                                self.work.header(ui, true);
+                            }
+                        }
+                    });
                 self.show_graph(ui);
             }
         });
@@ -368,13 +397,11 @@ impl Viewer {
             return;
         }
         let old_lens = self.filters.lens;
-        egui::ComboBox::from_label("Perspective")
-            .selected_text(self.filters.lens.label())
-            .show_ui(ui, |ui| {
-                for lens in [Lens::All, Lens::Journey, Lens::Components, Lens::Data] {
-                    ui.selectable_value(&mut self.filters.lens, lens, lens.label());
-                }
-            });
+        picker(ui, "Perspective", self.filters.lens.label(), 181.0, |ui| {
+            for lens in [Lens::All, Lens::Journey, Lens::Components, Lens::Data] {
+                ui.selectable_value(&mut self.filters.lens, lens, lens.label());
+            }
+        });
         if self.filters.lens != old_lens {
             self.refresh();
             self.reveal_selected = true;
@@ -385,28 +412,25 @@ impl Viewer {
         let ready = matches!(self.current_layout(), Some(LayoutState::Ready(_)))
             && !self.visible.nodes.is_empty();
         ui.add_enabled_ui(ready, |ui| {
-            egui::ComboBox::from_label("Graph zoom")
-                .selected_text(self.camera.label())
-                .width(70.0)
-                .show_ui(ui, |ui| {
-                    // An already-open popup has its own UI outside the disabled toolbar.
-                    if !ready {
-                        ui.close();
-                        return;
+            picker(ui, "Graph zoom", &self.camera.label(), 164.0, |ui| {
+                // An already-open popup has its own UI outside the disabled toolbar.
+                if !ready {
+                    ui.close();
+                    return;
+                }
+                for percent in [50, 75, 100, 125, 150, 200] {
+                    if ui
+                        .selectable_value(
+                            &mut self.camera.zoom,
+                            Zoom::Percent(percent),
+                            format!("{percent}%"),
+                        )
+                        .changed()
+                    {
+                        self.reveal_selected = true;
                     }
-                    for percent in [50, 75, 100, 125, 150, 200] {
-                        if ui
-                            .selectable_value(
-                                &mut self.camera.zoom,
-                                Zoom::Percent(percent),
-                                format!("{percent}%"),
-                            )
-                            .changed()
-                        {
-                            self.reveal_selected = true;
-                        }
-                    }
-                });
+                }
+            });
             if ui.button("Fit graph").clicked() {
                 self.camera.reset(Zoom::Fit);
                 self.reveal_selected = false;
@@ -428,14 +452,15 @@ impl Viewer {
             choices.relations.iter(),
         );
         let workspace = self.graph.is_workspace();
-        let community = !workspace
+        let has_groups = !workspace && !choices.communities.is_empty();
+        let community = has_groups
             && filter_choice(
                 ui,
                 "Community",
                 &mut self.filters.community,
                 choices.communities.keys(),
             );
-        let scenarios = (!workspace || choices.scenario_count > 0)
+        let scenarios = choices.scenario_count > 0
             && ui
                 .checkbox(
                     &mut self.filters.show_scenarios,
@@ -443,7 +468,7 @@ impl Viewer {
                 )
                 .changed();
         let mut fold = self.folded.is_some();
-        if !workspace && ui.checkbox(&mut fold, "Fold communities").changed() {
+        if has_groups && ui.checkbox(&mut fold, "Fold communities").changed() {
             self.set_folded(fold);
             ui.ctx().request_repaint();
         }
@@ -462,7 +487,9 @@ impl Viewer {
 
     fn show_graph(&mut self, ui: &mut Ui) {
         if self.visible.nodes.is_empty() {
-            ui.centered_and_justified(|ui| ui.label(self.empty_message()));
+            ui.centered_and_justified(|ui| {
+                ui.label(bold(self.empty_message(), 16.0).color(muted(ui)))
+            });
             return;
         }
         self.update_layout(ui.ctx());
@@ -472,25 +499,34 @@ impl Viewer {
         let layout = match layout {
             Some(LayoutState::Ready(layout)) => layout,
             None | Some(LayoutState::Pending(_)) => {
-                ui.centered_and_justified(|ui| ui.label("Calculating graph layout…"));
+                ui.centered_and_justified(|ui| {
+                    ui.label(bold("Calculating graph layout…", 16.0).color(muted(ui)))
+                });
                 return;
             }
             Some(LayoutState::Failed(error)) => {
                 ui.centered_and_justified(|ui| {
-                    ui.label(format!("Cannot lay out this graph: {error}"))
+                    ui.colored_label(
+                        ui.visuals().error_fg_color,
+                        format!("Cannot lay out this graph: {error}"),
+                    )
                 });
                 return;
             }
         };
         let scene = Scene {
             graph: &self.graph,
+            progress: self.work.graph(),
             visible: &self.visible,
             folded: self.folded.as_deref(),
             selected: self.selected,
             show_areas: self.show_areas,
         };
         if let Some(error) = layout.route_error() {
-            ui.label(format!("Showing provisional routes: {error}"));
+            ui.colored_label(
+                ui.visuals().error_fg_color,
+                format!("Showing provisional routes: {error}"),
+            );
         }
         let clicked = layout.show(
             ui,
@@ -507,10 +543,10 @@ impl Viewer {
     }
 
     fn show_nodes(&mut self, ui: &mut Ui, compact: bool, focus_search: bool) {
-        if !compact {
-            ui.heading("Nodes");
-        }
-        let search_label = ui.label("Search graph");
+        let search_label = ui.label(bold("Search graph", 16.0)).on_hover_text(
+            ui.ctx()
+                .format_shortcut(&egui::KeyboardShortcut::new(Modifiers::COMMAND, Key::F)),
+        );
         let search = ui
             .add_sized(
                 [ui.available_width(), 28.0],
@@ -526,13 +562,17 @@ impl Viewer {
         if search.changed() {
             self.refresh();
         }
-        ui.label(format!(
-            "{} of {} nodes · {} of {} edges",
-            self.visible.nodes.len(),
-            self.graph.nodes.len(),
-            self.visible.edges.len(),
-            self.graph.edges.len()
-        ));
+        ui.label(
+            RichText::new(format!(
+                "{} of {} nodes · {} of {} edges",
+                self.visible.nodes.len(),
+                self.graph.nodes.len(),
+                self.visible.edges.len(),
+                self.graph.edges.len()
+            ))
+            .size(13.0)
+            .color(muted(ui)),
+        );
 
         if let Some(fold) = &self.folded {
             ui.label(drawing_counts(fold));
@@ -553,6 +593,8 @@ impl Viewer {
                 if !self.graph.is_workspace() {
                     self.show_gaps(ui);
                 }
+                design::divider(ui);
+                ui.spacing_mut().item_spacing.y = 2.0;
                 let mut picked = None;
                 if choose_first {
                     let query = self.filters.search.trim();
@@ -567,14 +609,22 @@ impl Viewer {
                 for &index in &self.visible.nodes {
                     let node = &self.graph.nodes[index];
                     let row = ui.add_sized(
-                        [ui.available_width(), 30.0],
+                        [ui.available_width(), 36.0],
                         Button::selectable(
                             self.selected == Some(Selection::Node(index)),
-                            &node.label,
+                            (
+                                Kind::of(&node.kind).icon(22.0),
+                                RichText::new(&node.label).size(14.0),
+                                egui::Atom::grow(),
+                            ),
                         )
+                        .gap(8.0)
                         .truncate(),
                     );
-                    if row.on_hover_text(&node.id).clicked() {
+                    if row
+                        .on_hover_text(format!("{} · {}", node.kind, node.id))
+                        .clicked()
+                    {
                         picked = Some(index);
                     }
                 }
@@ -674,6 +724,8 @@ impl Viewer {
     }
 
     fn show_details(&mut self, ui: &mut Ui) {
+        ui.spacing_mut().item_spacing.y = 5.0;
+        ui.spacing_mut().interact_size.y = 24.0;
         ui.set_min_width(ui.available_width());
         if self.selected.is_some() {
             let back = ui.button("Model overview").on_hover_text("Alt+Home");
@@ -728,12 +780,19 @@ impl Viewer {
     fn show_node(&mut self, ui: &mut Ui, index: usize) {
         let graph = Arc::clone(&self.graph);
         let node = &graph.nodes[index];
+        let kind = Kind::of(&node.kind);
+        ui.horizontal(|ui| {
+            let (_, rect) = ui.allocate_space(egui::vec2(24.0, 24.0));
+            kind.paint(ui, rect);
+            ui.label(bold(&node.kind, 14.0).color(kind.color(ui)));
+        });
         ui.heading(&node.label);
         if node.label != node.id {
-            ui.label(RichText::new(&node.id).monospace());
+            ui.label(RichText::new(&node.id).monospace().color(muted(ui)));
         }
-        ui.label(RichText::new(&node.kind).monospace().weak());
-        ui.label(&node.description);
+        if !node.description.is_empty() {
+            ui.label(&node.description);
+        }
         if index >= graph.shown_nodes {
             ui.label("Outside the saved view scope");
         } else if self.visible.nodes.binary_search(&index).is_err() {
@@ -754,13 +813,13 @@ impl Viewer {
             {
                 match human {
                     HumanConcept::Step { action, response } => {
-                        ui.strong("User action");
+                        design::section(ui, "User action");
                         ui.label(action.as_deref().unwrap_or("Not declared (advisory gap)"));
-                        ui.strong("System response");
+                        design::section(ui, "System response");
                         ui.label(response.as_deref().unwrap_or("Not declared (advisory gap)"));
                     }
                     HumanConcept::Actor { goal } => {
-                        ui.strong("Goal");
+                        design::section(ui, "Goal");
                         ui.label(goal.as_deref().unwrap_or("Not declared"));
                     }
                 }
@@ -770,7 +829,7 @@ impl Viewer {
                 .filter(|&lens| projection.includes(lens, index))
                 .collect();
             if !related.is_empty() {
-                ui.strong("Related perspectives");
+                design::section(ui, "Related perspectives");
                 ui.horizontal_wrapped(|ui| {
                     for lens in related {
                         if ui.link(lens.label()).clicked() {
@@ -836,16 +895,16 @@ impl Viewer {
             } => {
                 if boundary.is_some() || boundaries.is_some() {
                     let boundary = boundary.as_ref().unwrap_or(&Json::Null);
-                    ui.strong("Component responsibility");
+                    design::section(ui, "Component responsibility");
                     ui.label(
                         boundary["responsibility"]
                             .as_str()
                             .unwrap_or("Not declared"),
                     );
                     ui.collapsing("Boundary rationale and exclusions", |ui| {
-                        ui.strong("Rationale");
+                        design::section(ui, "Rationale");
                         ui.label(boundary["rationale"].as_str().unwrap_or("Not declared"));
-                        ui.strong("Exclusions");
+                        design::section(ui, "Exclusions");
                         match boundary["excludes"].as_array() {
                             None => {
                                 ui.label("Not declared");
@@ -861,11 +920,14 @@ impl Viewer {
                         }
                     });
                 }
-                ui.strong(if boundaries.is_some() {
-                    "Authoritative public action contracts"
-                } else {
-                    "Declared interfaces"
-                });
+                design::section(
+                    ui,
+                    if boundaries.is_some() {
+                        "Authoritative public action contracts"
+                    } else {
+                        "Declared interfaces"
+                    },
+                );
                 match interfaces.as_deref() {
                     None => {
                         ui.label("Not declared");
@@ -909,7 +971,7 @@ impl Viewer {
     }
 
     fn show_community_boundary(&mut self, ui: &mut Ui, boundary: &Json, components: &Json) {
-        ui.strong("Derived public boundary");
+        design::section(ui, "Derived public boundary");
         ui.label("Component ownership determines participation. Membership grants no permissions.");
         let basis = boundary["membership_basis"].as_object().unwrap();
         let contracts = boundary["public_contracts"].as_array().unwrap();
@@ -925,7 +987,7 @@ impl Viewer {
             });
         }
         ui.collapsing("Membership basis, calls and omissions", |ui| {
-            ui.strong("Membership basis");
+            design::section(ui, "Membership basis");
             if basis.is_empty() {
                 ui.label("No participating components in this scope.");
             }
@@ -950,7 +1012,7 @@ impl Viewer {
                 ("Omitted components", &boundary["omitted_components"]),
             ] {
                 let ids = ids.as_array().unwrap();
-                ui.strong(format!("{label} ({})", ids.len()));
+                design::section(ui, format!("{label} ({})", ids.len()));
                 for id in ids {
                     ui.label(id.as_str().unwrap());
                 }
@@ -1012,7 +1074,7 @@ impl Viewer {
         let graph = Arc::clone(&self.graph);
         let memberships = &graph.choices.memberships[index];
         if !memberships.is_empty() {
-            ui.strong(format!("Direct communities ({})", memberships.len()));
+            design::section(ui, format!("Direct communities ({})", memberships.len()));
             for &community in memberships {
                 ui.horizontal_wrapped(|ui| {
                     self.node_link(ui, community);
@@ -1026,13 +1088,13 @@ impl Viewer {
             return;
         }
         if glyph.members.len() > 1 {
-            ui.strong(format!("Represented nodes ({})", glyph.members.len()));
+            design::section(ui, format!("Represented nodes ({})", glyph.members.len()));
             for &member in &glyph.members {
                 self.node_link(ui, member);
             }
         }
         if !glyph.internal.is_empty() {
-            ui.strong(format!("Internal edges ({})", glyph.internal.len()));
+            design::section(ui, format!("Internal edges ({})", glyph.internal.len()));
             for &edge in &glyph.internal {
                 self.edge_link(ui, edge);
             }
@@ -1043,7 +1105,7 @@ impl Viewer {
             .filter(|b| b.from == index || b.to == index)
             .collect();
         if !bundles.is_empty() {
-            ui.strong(format!("Directed bundles ({})", bundles.len()));
+            design::section(ui, format!("Directed bundles ({})", bundles.len()));
             for b in bundles {
                 if ui.link(self.bundle_name(b)).clicked() {
                     self.inspect(Selection::Bundle(b.from, b.to));
@@ -1064,7 +1126,7 @@ impl Viewer {
         self.node_link(ui, from);
         ui.label("To");
         self.node_link(ui, to);
-        ui.strong(format!("Edges ({})", b.edges.len()));
+        design::section(ui, format!("Edges ({})", b.edges.len()));
         for &edge in &b.edges {
             self.edge_link(ui, edge);
         }
@@ -1074,8 +1136,9 @@ impl Viewer {
         let graph = Arc::clone(&self.graph);
         let edge = &graph.edges[index];
         ui.heading("Edge details");
-        ui.label(RichText::new(&edge.id).monospace().strong());
-        ui.label(RichText::new(&edge.relation).monospace());
+        ui.label(RichText::new(&edge.id).monospace().color(muted(ui)));
+        ui.label(bold(&edge.relation, 15.0).color(ui.visuals().hyperlink_color));
+        design::divider(ui);
         if index >= graph.shown_edges {
             ui.label("Outside the saved view scope");
         } else if self.visible.edges.binary_search(&index).is_err() {
@@ -1083,7 +1146,7 @@ impl Viewer {
         } else if let Some(fold) = self.folded.clone() {
             let glyph = &fold.glyphs[fold.glyph_for[edge.from].unwrap()];
             if glyph.internal.binary_search(&index).is_ok() {
-                ui.strong("Internal edge in");
+                design::section(ui, "Internal edge in");
                 self.node_link(ui, glyph.node);
             } else {
                 let to = fold.glyphs[fold.glyph_for[edge.to].unwrap()].node;
@@ -1092,9 +1155,9 @@ impl Viewer {
                 }
             }
         }
-        ui.strong("From");
+        design::section(ui, "From");
         self.node_link(ui, edge.from);
-        ui.strong("To");
+        design::section(ui, "To");
         self.node_link(ui, edge.to);
         self.show_knowledge_for(ui, &edge.id);
         show_record_details(ui, &graph, &edge.id, &edge.details);
@@ -1128,8 +1191,8 @@ fn drawing_counts(fold: &FoldProjection) -> String {
 }
 
 fn show_location(ui: &mut Ui, location: &gdd::bundle::Location) {
-    ui.label(format!("Model file: {}", location.file));
-    ui.label(format!("JSON Pointer: {}", location.pointer));
+    ui.weak(format!("Model file: {}", location.file));
+    ui.weak(format!("JSON Pointer: {}", location.pointer));
 }
 
 fn show_record_details(ui: &mut Ui, graph: &Graph, id: &str, details: &RecordDetails) {
@@ -1141,7 +1204,7 @@ fn show_record_details(ui: &mut Ui, graph: &Graph, id: &str, details: &RecordDet
     }
     show_location(ui, &details.location);
     for (label, declared) in &details.references {
-        ui.strong(*label);
+        design::section(ui, *label);
         let Some(items) = declared.as_array() else {
             ui.monospace(format!("{declared:#}"));
             continue;
@@ -1178,7 +1241,7 @@ fn show_reference(ui: &mut Ui, graph: &Graph, reference: &Json) {
         "Purpose: {}",
         declared_text(reference.get("purpose"))
     ));
-    ui.strong("Selector");
+    design::section(ui, "Selector");
     ui.monospace(declared_text(reference.get("selector")));
     let Some(id) = reference["source"].as_str() else {
         return;
@@ -1194,9 +1257,9 @@ fn show_reference(ui: &mut Ui, graph: &Graph, reference: &Json) {
 
 fn show_source(ui: &mut Ui, source: &Source, full_declaration: bool) {
     show_location(ui, &source.location);
-    ui.strong("URI");
+    design::section(ui, "URI");
     ui.monospace(declared_text(source.declaration.get("uri")));
-    ui.strong("Declared SHA-256");
+    design::section(ui, "Declared SHA-256");
     ui.monospace(declared_text(
         source.declaration.pointer("/revision/sha256"),
     ));
@@ -1207,6 +1270,21 @@ fn show_source(ui: &mut Ui, source: &Source, full_declaration: bool) {
         });
 }
 
+fn picker(ui: &mut Ui, label: &str, value: &str, width: f32, menu: impl FnOnce(&mut Ui)) {
+    let choice = egui::ComboBox::from_id_salt(label)
+        .width(width)
+        .truncate()
+        .selected_text((
+            RichText::new(label).size(13.0).color(muted(ui)),
+            bold(value, 14.0),
+        ))
+        .show_ui(ui, menu)
+        .response;
+    ui.ctx()
+        .accesskit_node_builder(choice.id, |node| node.set_label(label));
+    choice.on_hover_text(format!("{label} · {value}"));
+}
+
 fn filter_choice<'a>(
     ui: &mut Ui,
     label: &str,
@@ -1214,25 +1292,27 @@ fn filter_choice<'a>(
     choices: impl Iterator<Item = &'a String>,
 ) -> bool {
     let mut changed = false;
-    egui::ComboBox::from_label(label)
-        .width(140.0)
-        .truncate()
-        .selected_text(if selected.is_empty() {
-            "All".to_owned()
-        } else {
-            selected.clone()
-        })
-        .show_ui(ui, |ui| {
-            changed |= ui
-                .selectable_value(selected, String::new(), "All")
-                .changed();
-            for value in choices {
-                if ui.selectable_label(selected == value, value).clicked() {
-                    selected.clone_from(value);
-                    changed = true;
-                }
+    let value = if selected.is_empty() {
+        "All".into()
+    } else {
+        selected.clone()
+    };
+    let width = match label {
+        "Kind" => 122.0,
+        "Relation" => 148.0,
+        _ => 162.0,
+    };
+    picker(ui, label, &value, width, |ui| {
+        changed |= ui
+            .selectable_value(selected, String::new(), "All")
+            .changed();
+        for value in choices {
+            if ui.selectable_label(selected == value, value).clicked() {
+                selected.clone_from(value);
+                changed = true;
             }
-        });
+        }
+    });
     changed
 }
 
@@ -1254,6 +1334,7 @@ mod tests {
         let graph = Arc::new(Graph::load(&path).unwrap());
         let (sender, receiver) = mpsc::channel();
         let mut viewer = Viewer {
+            work: progress::Tracker::new(None),
             filters: Filters::default(),
             visible: graph.visible(&Filters::default()),
             graph: Arc::clone(&graph),
@@ -1337,6 +1418,7 @@ mod tests {
             show_scenarios: false,
         };
         let mut viewer = Viewer {
+            work: progress::Tracker::new(None),
             visible: graph.visible(&filters),
             graph,
             filters,
@@ -1389,6 +1471,7 @@ mod tests {
         let prior = Arc::new(visible.project(&graph, true));
         let (sender, receiver) = mpsc::channel();
         let mut viewer = Viewer {
+            work: progress::Tracker::new(None),
             filters: Filters::default(),
             visible,
             graph,

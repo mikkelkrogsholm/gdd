@@ -30,7 +30,7 @@ impl Viewer {
                 continue;
             }
             ui.add_space(6.);
-            ui.strong(format!("{title} · {}", ids.len()));
+            crate::design::section(ui, format!("{title} · {}", ids.len()));
             for id in ids.iter().take(6) {
                 self.node_link(ui, *id);
             }
@@ -74,7 +74,7 @@ fn digest(ui: &mut Ui, label: &str, value: &Json) {
 pub(super) fn record(ui: &mut Ui, data: &Json, details: &RecordDetails) {
     if let Some(path) = data["path"].as_array() {
         ui.separator();
-        ui.strong("Path from selection");
+        crate::design::section(ui, "Path from selection");
         for (i, id) in path.iter().enumerate() {
             let prefix = if i == 0 { "" } else { "→ " };
             ui.monospace(format!("{prefix}{}", id.as_str().unwrap_or_default()));
@@ -94,7 +94,7 @@ pub(super) fn record(ui: &mut Ui, data: &Json, details: &RecordDetails) {
     }
     if let Some(path) = data["binding"]["path"].as_str() {
         ui.separator();
-        ui.strong("Code binding");
+        crate::design::section(ui, "Code binding");
         ui.monospace(path);
         if data["binding"]["sha256"].is_null() {
             ui.label("File unavailable");
@@ -104,7 +104,7 @@ pub(super) fn record(ui: &mut Ui, data: &Json, details: &RecordDetails) {
     let member = data.get("member").unwrap_or(data);
     if let Some(repo) = member["repository"].as_str() {
         ui.separator();
-        ui.strong(format!("Repository · {repo}"));
+        crate::design::section(ui, format!("Repository · {repo}"));
         ui.monospace(member["model"].as_str().unwrap_or_default());
         digest(ui, "Source", &member["revision"]);
         digest(ui, "Model", &member["spec_revision"]);
@@ -122,13 +122,13 @@ pub(super) fn record(ui: &mut Ui, data: &Json, details: &RecordDetails) {
         }
     }
     if let Some(roots) = data["roots"].as_array() {
-        ui.strong("Entry points");
+        crate::design::section(ui, "Entry points");
         for id in roots {
             ui.monospace(id.as_str().unwrap_or_default());
         }
     }
     if let Some(basis) = data["basis"].as_str() {
-        ui.strong(format!("Basis · {basis}"));
+        crate::design::section(ui, format!("Basis · {basis}"));
         ui.label(data["source"].as_str().unwrap_or_default());
         if let Some(problem) = data["issue"].as_str() {
             ui.colored_label(ui.visuals().warn_fg_color, problem);

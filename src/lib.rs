@@ -3,6 +3,7 @@
 pub mod bundle;
 pub mod coverage;
 mod decision;
+pub mod focus;
 pub mod gaps;
 pub mod graphify;
 pub mod guard;

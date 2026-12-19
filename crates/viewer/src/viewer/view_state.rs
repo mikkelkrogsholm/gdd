@@ -32,39 +32,54 @@ impl Viewer {
         let Some(dialog) = &mut self.save_dialog else {
             return;
         };
-        let modal = egui::Modal::new(egui::Id::unique("save-view-state")).show(ctx, |ui| {
-            ui.set_width((ctx.content_rect().width() - 40.0).min(420.0));
-            ui.heading("Save view state");
-            let label = ui.label("New file path");
-            let edit = ui
-                .add(
-                    egui::TextEdit::singleline(&mut dialog.destination)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("view-state.json"),
-                )
-                .labelled_by(label.id);
-            if !dialog.focused {
-                edit.request_focus();
-                dialog.focused = true;
-            }
-            if edit.changed() {
-                dialog.error = None;
-            }
-            if let Some(error) = &dialog.error {
-                ui.colored_label(ui.visuals().error_fg_color, error);
-            }
-            let enter = edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            ui.horizontal(|ui| {
-                let save = ui
-                    .add_enabled(!dialog.destination.is_empty(), egui::Button::new("Save"))
-                    .clicked();
-                if ui.button("Cancel").clicked() {
-                    ui.close();
+        let style = ctx.style_of(ctx.theme());
+        let card = egui::Frame::window(&style)
+            .fill(style.visuals.panel_fill)
+            .inner_margin(22);
+        let modal = egui::Modal::new(egui::Id::unique("save-view-state"))
+            .frame(card)
+            .backdrop_color(egui::Color32::from_black_alpha(100))
+            .show(ctx, |ui| {
+                ui.set_width((ctx.content_rect().width() - 72.0).clamp(120.0, 440.0));
+                ui.heading("Save view state");
+                ui.label("Save the current scope, filters and visible records as JSON.");
+                ui.add_space(10.0);
+                let label = ui.label(crate::design::bold("New file path", 14.0));
+                let edit = ui
+                    .add(
+                        egui::TextEdit::singleline(&mut dialog.destination)
+                            .margin(egui::Margin::symmetric(10, 8))
+                            .desired_width(f32::INFINITY)
+                            .hint_text("view-state.json"),
+                    )
+                    .labelled_by(label.id);
+                if !dialog.focused {
+                    edit.request_focus();
+                    dialog.focused = true;
                 }
-                (enter || save) && !dialog.destination.is_empty()
-            })
-            .inner
-        });
+                if edit.changed() {
+                    dialog.error = None;
+                }
+                if let Some(error) = &dialog.error {
+                    ui.colored_label(ui.visuals().error_fg_color, error);
+                }
+                let enter =
+                    edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    let save = ui
+                        .add_enabled(
+                            !dialog.destination.is_empty(),
+                            crate::design::primary(ui, "Save", 86.0),
+                        )
+                        .clicked();
+                    if ui.button("Cancel").clicked() {
+                        ui.close();
+                    }
+                    (enter || save) && !dialog.destination.is_empty()
+                })
+                .inner
+            });
         if modal.should_close() {
             self.save_dialog = None;
         } else if modal.inner {

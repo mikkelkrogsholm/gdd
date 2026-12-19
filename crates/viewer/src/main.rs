@@ -1,4 +1,5 @@
 mod canvas;
+mod design;
 mod model;
 mod viewer;
 mod workspace;
@@ -12,36 +13,51 @@ use eframe::egui;
 use model::Graph;
 use viewer::Viewer;
 
-const USAGE: &str = "Usage: gdd-viewer <MODEL.gdd.json | MODEL.gdd.yaml | FILE.gddview> [--work REPORT.json] [--wiki KNOWLEDGE.json]\n       gdd-viewer <WORKSPACE_DIRECTORY | FILE.gddslice>";
+const USAGE: &str = "Usage: gdd-viewer <MODEL.gdd.json | MODEL.gdd.yaml | FILE.gddview> [--work REPORT.json] [--wiki KNOWLEDGE.json]\n       gdd-viewer MODEL --run DIR [--host-context FILE] [--wiki KNOWLEDGE.json]\n       gdd-viewer <WORKSPACE_DIRECTORY | FILE.gddslice>";
 
 struct Inputs<'a> {
     model: &'a Path,
     work: Option<&'a Path>,
+    run: Option<&'a Path>,
+    host: Option<&'a Path>,
     wiki: Option<&'a Path>,
 }
 
 fn inputs(args: &[OsString]) -> Option<Inputs<'_>> {
     let mut model = None;
     let mut work = None;
+    let mut run = None;
+    let mut host = None;
     let mut wiki = None;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
-        if arg == "--work" || arg == "--wiki" {
-            let slot = if arg == "--work" {
-                &mut work
-            } else {
-                &mut wiki
+        if arg.to_string_lossy().starts_with("--") {
+            let slot = match arg.to_str()? {
+                "--work" => &mut work,
+                "--wiki" => &mut wiki,
+                "--run" => &mut run,
+                "--host-context" => &mut host,
+                _ => return None,
             };
             let value = args.next()?;
-            if value == "--wiki" || value == "--work" || slot.replace(Path::new(value)).is_some() {
+            if value.to_string_lossy().starts_with("--") || slot.replace(Path::new(value)).is_some()
+            {
                 return None;
             }
         } else if model.replace(Path::new(arg)).is_some() {
             return None;
         }
     }
+    let model = model?;
+    if (run.is_some() && (work.is_some() || model.extension().is_some_and(|s| s == "gddview")))
+        || (host.is_some() && run.is_none())
+    {
+        return None;
+    }
     Some(Inputs {
-        model: model?,
+        model,
+        run,
+        host,
         work,
         wiki,
     })
@@ -61,7 +77,7 @@ fn run(inputs: Inputs<'_>) -> Result<(), String> {
         ..Default::default()
     };
     if path.is_dir() || path.extension().is_some_and(|s| s == "gddslice") {
-        if inputs.work.is_some() || inputs.wiki.is_some() {
+        if inputs.work.is_some() || inputs.wiki.is_some() || inputs.run.is_some() {
             return Err(USAGE.into());
         }
         let workspace = workspace::Workspace::load(path)?;
@@ -76,16 +92,22 @@ fn run(inputs: Inputs<'_>) -> Result<(), String> {
     if let Some(report) = inputs.work {
         graph.load_work_report(report)?;
     }
+    if let Some(dir) = inputs.run {
+        let report = gdd::work_overview::WorkReport::read(path, dir, inputs.host)
+            .map_err(|e| e.to_string())?;
+        graph.check_work_report(&report)?;
+        graph.work = Some(report);
+    }
     graph.load_knowledge(path, inputs.wiki)?;
     eframe::run_native(
         "GDD Viewer Preview",
         options,
         Box::new(move |context| {
-            Ok(Box::new(Viewer::new(
-                graph,
-                filename.into_owned(),
-                context.egui_ctx.clone(),
-            )))
+            let mut viewer = Viewer::new(graph, filename.into_owned(), context.egui_ctx.clone());
+            if let Some(dir) = inputs.run {
+                viewer.watch_work(path, dir, inputs.host, context.egui_ctx.clone())?;
+            }
+            Ok(Box::new(viewer))
         }),
     )
     .map_err(|error| error.to_string())
@@ -119,6 +141,25 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod argument_tests {
     use super::*;
+
+    #[test]
+    fn live_monitor_requires_a_model_and_exactly_one_run() {
+        let args = [
+            "model.gdd.json",
+            "--host-context",
+            "host.json",
+            "--run",
+            "journal",
+        ]
+        .map(OsString::from);
+        let parsed = inputs(&args).unwrap();
+        assert_eq!(parsed.run, Some(Path::new("journal")));
+        assert_eq!(parsed.host, Some(Path::new("host.json")));
+        assert!(inputs(&["model", "--run", "a", "--work", "b"].map(OsString::from)).is_none());
+        assert!(inputs(&["model", "--run", "a", "--run", "b"].map(OsString::from)).is_none());
+        assert!(inputs(&["model", "--host-context", "h"].map(OsString::from)).is_none());
+        assert!(inputs(&["model.gddview", "--run", "a"].map(OsString::from)).is_none());
+    }
 
     #[test]
     fn wiki_and_work_may_accompany_the_same_graph() {

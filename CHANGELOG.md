@@ -5,6 +5,15 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+- [Follow a run](docs/work-overview.md) in the native viewer or with
+  `gdd work --watch`. Inspect assigned work, recent events, Focus usage,
+  unplanned graph targets, integrated changes and current verification.
+
+- Add [focused execution](docs/focus.md) for a frozen workflow. Preview
+  the next briefs locally or run them with Docker Agent and an explicit
+  trusted host. Keep one allowance across attempts and restarts. Stop on
+  missing accounting and require independent integration and acceptance.
+
 ## 2.0.0 — December 17, 2026
 
 This major release changes the public Rust workflow API. [Upgrade from 1.x](INSTALL.md#upgrade-from-1x)

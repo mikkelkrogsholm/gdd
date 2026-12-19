@@ -45,6 +45,12 @@ In **Model overview**, use Tab to reach the **Theme** choices and Enter to selec
 preference reported by the desktop. When the window backend supplies no
 preference, as on X11, the viewer uses light colors.
 
+The graph, progress dashboard, workspace and save dialog share the window's
+theme. The same icon identifies a node type in search results, on the canvas
+and in the inspector. Select a node to highlight its incoming and outgoing
+arrows. Hover over the node for the full title, ID, type and description.
+If the run reports work on that target, the card also shows its status.
+
 The inspector opens on **Model overview** with the project title, ID and
 goal. Expand **Project fields** or a question to read its complete declaration.
 Select a declared source to inspect its origin and metadata. **Model snapshot**
@@ -187,8 +193,10 @@ pure Rust graphlay library. It keeps related figures together using the first
 in-scope direct community by canonical ID, or a chain of unique owners leading
 to a community or component. Scenarios and rules can follow the nodes they
 exercise, apply to or change. These placement choices preserve every declared
-membership, including shared ones. The viewer packs groups into rows and routes
-every arrow around the resulting node positions. Folding lays out the visible
+membership, including shared ones. The viewer normally packs groups into rows.
+On smaller graphs where each component group contains at most two figures
+besides scenarios and there are no community groups, a single layered layout
+keeps the dependency chain together. Folding lays out the visible
 figures and directed bundles. With at least 1,000 edges, graphlay computes
 the layers for the whole drawing, and the viewer separates groups vertically
 to preserve those layers. It also skips a pass that straightens edge chains.
@@ -202,9 +210,16 @@ Arrows follow the routed paths into their declared target nodes, including
 links that run back across a cycle.
 In the unfolded drawing, parallel links have separate routes and repeated
 self-loops nest outside the node box. Dense graphs can still have crossings.
+On first display, a standalone model automatically fits the available space
+if it needs to shrink and labels will still fit at 40% or more. Larger
+drawings start at 100% for inspection. Workspaces and runs with graph
+progress start in **Fit graph**.
+
 **Fit graph** centers all visible nodes and routed edges, or the folded figures
 and bundles, with a margin. The percentage updates as the window or the
-filtered drawing changes. Below 40%, the overview shows shapes and routes.
+filtered drawing changes. At smaller scales, an icon can replace the type
+prefix of an ID such as `action.quote` on the canvas. Below 40%, the
+overview shows shapes, routes and icons where space permits.
 Choose a fixed percentage under **Graph zoom** (50% to 200%) to read labels
 and bundle counts. The list and inspector retain their text size.
 

@@ -6,12 +6,12 @@ use gdd::bundle::{self, Bundle, Location};
 use gdd::input::Value;
 use gdd::knowledge::KnowledgeIndex;
 use gdd::perspectives::PerspectiveBundle;
-use gdd::work_overview::WorkOverview;
+use gdd::work_overview::WorkReport;
 use serde_json::Value as Json;
 
 pub struct Graph {
     pub input: ViewInput,
-    pub work: Option<WorkOverview>,
+    pub work: Option<WorkReport>,
     pub wiki: Option<KnowledgeIndex>,
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
@@ -473,36 +473,48 @@ impl Graph {
     }
 
     pub fn load_work_report(&mut self, path: &Path) -> Result<(), String> {
-        let load = || -> Result<WorkOverview, String> {
-            let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
-            let work: WorkOverview = serde_json::from_reader(std::io::BufReader::new(file))
-                .map_err(|e| e.to_string())?;
-            let model = self.input.overview();
-            if work.format != gdd::work_overview::FORMAT {
-                return Err(format!("Unsupported work report format {}.", work.format));
-            }
-            if Some(work.project_id.as_str()) != model.project["id"].as_str() {
-                return Err("Work report belongs to a different project.".into());
-            }
-            let revision = model.snapshot.and_then(|s| s["revision"].as_str());
-            if revision.is_none() || work.spec_revision.as_deref() != revision {
-                return Err(
-                    "Work report and graph must have the same resolved model revision.".into(),
-                );
-            }
-            let nodes: BTreeSet<_> = self.nodes.iter().map(|n| n.id.as_str()).collect();
-            if work.plan_current
-                && let Some(id) = work
-                    .packages
-                    .iter()
-                    .flat_map(|p| p.nodes.iter().chain(&p.scope))
-                    .find(|id| !nodes.contains(id.as_str()))
-            {
-                return Err(format!("Work report refers to an unknown model node {id}."));
-            }
-            Ok(work)
-        };
-        self.work = Some(load().map_err(|e| format!("Cannot open {}: {e}", path.display()))?);
+        let file = std::fs::File::open(path)
+            .map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
+        let report: WorkReport = serde_json::from_reader(std::io::BufReader::new(file))
+            .map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
+        self.check_work_report(&report)?;
+        self.work = Some(report);
+        Ok(())
+    }
+
+    pub fn check_work_report(&self, report: &WorkReport) -> Result<(), String> {
+        let work = &report.overview;
+        let model = self.input.overview();
+        if work.format != gdd::work_overview::FORMAT {
+            return Err(format!("Unsupported work report format {}.", work.format));
+        }
+        if Some(work.project_id.as_str()) != model.project["id"].as_str() {
+            return Err("Work report belongs to a different project.".into());
+        }
+        let revision = model.snapshot.and_then(|s| s["revision"].as_str());
+        if revision.is_none() || work.spec_revision.as_deref() != revision {
+            return Err("Work report and graph must have the same resolved model revision.".into());
+        }
+        let nodes: BTreeSet<_> = self.nodes.iter().map(|n| n.id.as_str()).collect();
+        if work.plan_current
+            && let Some(id) = work
+                .packages
+                .iter()
+                .flat_map(|p| p.nodes.iter().chain(&p.scope))
+                .find(|id| !nodes.contains(id.as_str()))
+        {
+            return Err(format!("Work report refers to an unknown model node {id}."));
+        }
+        if let Some(g) = report.progress.as_ref().and_then(|p| p.graph.as_ref())
+            && (!work.plan_current
+                || g.total != g.targets.len()
+                || g.targets.keys().any(|id| !nodes.contains(id.as_str()))
+                || g.verified > g.integrated
+                || g.integrated > g.planned
+                || g.planned > g.total)
+        {
+            return Err("The progress overlay does not match the planned graph.".into());
+        }
         Ok(())
     }
 

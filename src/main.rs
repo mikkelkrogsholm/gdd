@@ -181,10 +181,58 @@ enum GraphifyCommand {
     },
 }
 
+#[derive(clap::Args)]
+struct FocusArgs {
+    /// Model matching the frozen workplan.
+    path: PathBuf,
+    /// Existing GDD workflow directory.
+    #[arg(long)]
+    run: PathBuf,
+    /// Host-approved gdd-focus/0.1 JSON file.
+    #[arg(long)]
+    contract: PathBuf,
+}
+
+#[derive(Subcommand)]
+enum FocusCommand {
+    /// Inspect the next batch without starting a worker or writing state.
+    Preview(FocusArgs),
+    /// Execute until acceptance, review, exhaustion or no eligible work.
+    Run {
+        #[command(flatten)]
+        args: FocusArgs,
+        /// Absolute path of the trusted host executable. This command can run code.
+        #[arg(long)]
+        host: PathBuf,
+    },
+}
+
+impl FocusCommand {
+    fn execute(self) -> io::Result<ExitCode> {
+        let report = match self {
+            Self::Preview(a) => gdd::focus::preview(&a.path, &a.run, &a.contract)?,
+            Self::Run { args: a, host } => gdd::focus::run(&a.path, &a.run, &a.contract, &host)?,
+        };
+        write_output(None, &report)?;
+        Ok(ExitCode::from(
+            if matches!(report["status"].as_str(), Some("ready" | "accepted")) {
+                0
+            } else {
+                2
+            },
+        ))
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// List this CLI's version, commands, model formats and built-in profiles as JSON.
     Capabilities,
+    /// Preview or execute bounded work packages with Docker Agent.
+    Focus {
+        #[command(subcommand)]
+        command: FocusCommand,
+    },
     /// Publish or explore a versioned graph spanning independent projects.
     Workspace {
         #[command(subcommand)]
@@ -195,7 +243,7 @@ enum Command {
         #[command(subcommand)]
         command: guard_cli::GuardCommand,
     },
-    /// Show scoped work packages, blockers, implementation checks and issue links.
+    /// Track graph progress, assignments, blockers, checks and issues. Use --watch to follow changes.
     Work(work_cli::WorkArgs),
     /// Inspect project wiki sections, graph references and open questions.
     Wiki(wiki_cli::WikiArgs),
@@ -726,6 +774,7 @@ fn run() -> io::Result<ExitCode> {
             }
         }
         Command::Workflow { command } => return workflow_command(command),
+        Command::Focus { command } => return command.execute(),
         Command::CheckCode {
             path,
             root,

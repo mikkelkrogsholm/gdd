@@ -45,6 +45,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/PERSPECTIVES.md` | [docs/PERSPECTIVES.md](gdd/docs/PERSPECTIVES.md) |
 | `docs/alignment.md` | [docs/alignment.md](gdd/docs/alignment.md) |
 | `docs/coverage.md` | [docs/coverage.md](gdd/docs/coverage.md) |
+| `docs/focus.md` | [docs/focus.md](gdd/docs/focus.md) |
 | `docs/guard.md` | [docs/guard.md](gdd/docs/guard.md) |
 | `docs/inspection.md` | [docs/inspection.md](gdd/docs/inspection.md) |
 | `docs/issues.md` | [docs/issues.md](gdd/docs/issues.md) |
@@ -58,6 +59,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
 | `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
+| `examples/focus/quote.json` | [examples/focus/quote.json](gdd/examples/focus/quote.json) |
 | `examples/guard/alignment.json` | [examples/guard/alignment.json](gdd/examples/guard/alignment.json) |
 | `examples/guard/policy.json` | [examples/guard/policy.json](gdd/examples/guard/policy.json) |
 | `examples/knowledge/gdd-graph.md` | [examples/knowledge/gdd-graph.md](gdd/examples/knowledge/gdd-graph.md) |
@@ -117,6 +119,12 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/cli/gdd-graph.md` | [verification/cli/gdd-graph.md](gdd/verification/cli/gdd-graph.md) |
 | `verification/cli/gdd.json` | [verification/cli/gdd.json](gdd/verification/cli/gdd.json) |
 | `verification/cli/records.json` | [verification/cli/records.json](gdd/verification/cli/records.json) |
+| `verification/execution/README.md` | [verification/execution/README.md](gdd/verification/execution/README.md) |
+| `verification/execution/claims.md` | [verification/execution/claims.md](gdd/verification/execution/claims.md) |
+| `verification/execution/gdd-graph.md` | [verification/execution/gdd-graph.md](gdd/verification/execution/gdd-graph.md) |
+| `verification/execution/gdd.json` | [verification/execution/gdd.json](gdd/verification/execution/gdd.json) |
+| `verification/execution/progress.md` | [verification/execution/progress.md](gdd/verification/execution/progress.md) |
+| `verification/execution/records.json` | [verification/execution/records.json](gdd/verification/execution/records.json) |
 | `verification/gdd-graph.md` | [verification/gdd-graph.md](gdd/verification/gdd-graph.md) |
 | `verification/gdd.json` | [verification/gdd.json](gdd/verification/gdd.json) |
 | `verification/pdd-output/claims.md` | [verification/pdd-output/claims.md](gdd/verification/pdd-output/claims.md) |
@@ -171,6 +179,9 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `evidence/visualization-review.md`
 - `examples/README.md`
 - `examples/agent-native/README.md`
+- `examples/agent-native/host.acceptance.json`
+- `examples/agent-native/host.implementation.json`
+- `examples/agent-native/workflow.request.json`
 - `examples/concert-0.3.gdd.yaml`
 - `examples/concert-0.3.gddview`
 - `examples/concert.gdd.yaml`
@@ -196,6 +207,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `src/model/planning.rs`
 - `src/report.rs`
 - `tests/rust_decisions.rs`
+- `tests/rust_focus.rs`
 - `tests/rust_guard.rs`
 - `tests/rust_verification_profiles.rs`
 - `tests/rust_workflow_block.rs`

@@ -214,7 +214,24 @@ impl RouteWorker {
             {
                 match result {
                     Ok(routes) => {
-                        layout.routes = routes;
+                        // Very close or overlapping nodes can make the router
+                        // approach a port from inside its target. Keep the
+                        // drag path for that edge so the arrow still points in.
+                        for ((current, route), edge) in layout
+                            .routes
+                            .iter_mut()
+                            .zip(routes)
+                            .zip(&layout.topology.edges)
+                        {
+                            let tip = route.points[route.points.len() - 1];
+                            let target = layout.nodes[edge.target.index()];
+                            if target
+                                .expand(0.01)
+                                .contains(tip + route.arrow_direction * 0.1)
+                            {
+                                *current = route;
+                            }
+                        }
                         layout.update_bounds();
                     }
                     Err(error) => layout.route_error = Some(error),

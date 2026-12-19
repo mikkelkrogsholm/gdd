@@ -29,6 +29,8 @@ in those copies point to the source repository.
 | Enforce architecture during integration | When the host has installed Guard, read the branch packet and check staged and rebased code. Require a fresh host check at acceptance. | [Guard and Worktrunk](references/gdd/docs/guard.md) |
 | Check a requirement catalog | Select the product, release, role and profile. Look for missing decisions before inspecting evidence. | [Coverage](references/gdd/docs/coverage.md) |
 | Coordinate parallel work | Separate shared contracts from write ownership. Use isolated workspaces for concurrent writers. | [Lead](references/gdd/agents/gdd-lead.md) · [Worker](references/gdd/agents/gdd-worker.md) |
+| Limit agent work and spending | Check for `focus` in capabilities. Preview the next approved packages. Run only with explicit execution authority and a trusted isolated host. Stop on unknown spend. | [Focused execution](references/gdd/docs/focus.md) |
+| Follow implementation progress | Read `gdd work MODEL --run RUN` for a snapshot. Use `--watch` or `gdd-viewer MODEL --run RUN` for live monitoring on builds with those options. Separate integrated targets from current verification. | [Work overview](references/gdd/docs/work-overview.md) |
 
 ## Use the installed tools
 

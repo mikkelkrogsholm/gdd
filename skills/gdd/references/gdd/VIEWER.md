@@ -36,6 +36,13 @@ sources and extension files removed. The viewer reads passive UTF-8 JSON. Its
 native graph, search and inspector work without Python, JavaScript or a browser.
 [Native viewer controls and system requirements](crates/viewer/README.md)
 
+To [follow a workflow](docs/work-overview.md) as it changes, open
+`gdd-viewer MODEL --run RUN`. The progress dashboard shows assigned work,
+reviews, blockers and graph targets outside the plan. Add `--host-context FILE`
+to check evidence against the current code. Use `--work REPORT.json` for
+a fixed capture on a matching model or saved view. Live runs require the
+original model and a local journal.
+
 Omit `--scope` for the whole graph, or repeat it to combine nodes' context
 closures. The saved list and canvas include nodes in that closure and edges
 whose endpoints both belong to it. The inspector can follow a connection

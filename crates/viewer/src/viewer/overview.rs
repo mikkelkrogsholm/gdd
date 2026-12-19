@@ -13,7 +13,8 @@ impl Viewer {
             "Model overview"
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label("Theme");
+            ui.spacing_mut().item_spacing.x = 5.0;
+            ui.weak("Theme");
             let mut preference = ui.ctx().options(|options| options.theme_preference);
             for (choice, label) in [
                 (egui::ThemePreference::System, "System"),
@@ -30,13 +31,24 @@ impl Viewer {
             self.workspace_overview(ui);
             return;
         }
-        ui.strong(graph.title());
-        if let Some(id) = overview.project.get("id") {
-            ui.monospace(declared_text(Some(id)));
-        }
-        if let Some(goal) = overview.project.get("goal") {
-            ui.label(declared_text(Some(goal)));
-        }
+        egui::Frame::NONE
+            .fill(ui.visuals().faint_bg_color)
+            .inner_margin(12)
+            .corner_radius(10)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                crate::design::section(ui, graph.title());
+                if let Some(id) = overview.project.get("id") {
+                    ui.label(
+                        RichText::new(declared_text(Some(id)))
+                            .monospace()
+                            .color(crate::design::muted(ui)),
+                    );
+                }
+                if let Some(goal) = overview.project.get("goal") {
+                    ui.label(declared_text(Some(goal)));
+                }
+            });
         ui.collapsing("Project fields", |ui| {
             ui.monospace(format!("{:#}", overview.project));
         });
@@ -44,7 +56,7 @@ impl Viewer {
         self.show_work(ui, None);
 
         ui.separator();
-        ui.strong("The graph");
+        crate::design::section(ui, "The graph");
         ui.label(format!(
             "Full model: {}",
             graph_counts(graph.nodes.len(), graph.edges.len())
@@ -73,7 +85,7 @@ impl Viewer {
 
         if !graph.sources.is_empty() {
             ui.separator();
-            ui.strong("Declared sources");
+            crate::design::section(ui, "Declared sources");
             for (index, id) in graph.sources.keys().enumerate() {
                 if ui.link(id).clicked() {
                     self.inspect(Selection::Source(index));
@@ -85,7 +97,7 @@ impl Viewer {
             && !questions.is_empty()
         {
             ui.separator();
-            ui.strong("Questions");
+            crate::design::section(ui, "Questions");
             for (id, question) in questions {
                 ui.collapsing(id, |ui| {
                     ui.monospace(format!("{question:#}"));
@@ -165,7 +177,7 @@ impl Viewer {
                         ),
                     ] {
                         if !ids.is_empty() {
-                            ui.strong(name);
+                            crate::design::section(ui, name);
                             ui.add(
                                 egui::Label::new(egui::RichText::new(ids.join("\n")).monospace())
                                     .selectable(true),
@@ -193,7 +205,7 @@ fn graph_counts(nodes: usize, edges: usize) -> String {
 }
 
 fn show_traceability(ui: &mut Ui, snapshot: Option<&Json>, artifact: Option<&Json>) {
-    ui.strong("Traceability");
+    crate::design::section(ui, "Traceability");
     if let Some(snapshot) = snapshot {
         ui.label("Revision");
         ui.monospace(declared_text(snapshot.get("revision")));

@@ -2,7 +2,7 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "654bd4e0f9d30329dcd0e8cbd5fd8d0d987bc132",
+    "git_base_revision": "8fac31c6ea189b192282481376e231b2df764376",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
@@ -27,8 +27,8 @@
     {
       "path": "references/gdd/HOST.md",
       "source": "HOST.md",
-      "sha256": "2970e0733d2b44654a22454343b69a270f4129e35235e8157ab3e4fed8f83c83",
-      "bytes": 13741
+      "sha256": "3467672800396fd5ee5564b5f11443be0978edd0f5aa7af5fb2595df5741dd5b",
+      "bytes": 14022
     },
     {
       "path": "references/gdd/SPEC.md",
@@ -45,14 +45,14 @@
     {
       "path": "references/gdd/VIEWER.md",
       "source": "VIEWER.md",
-      "sha256": "518ed2de4c669540ffc9585fd3681d68f9656e8ec86f3d164ea21a509fd6d57f",
-      "bytes": 25526
+      "sha256": "37efabbfcc1923356e5c63016e789391cb5c1231397a974a903d7109fe0fdf58",
+      "bytes": 25929
     },
     {
       "path": "references/gdd/WORKFLOW.md",
       "source": "WORKFLOW.md",
-      "sha256": "a049d6d2e2816b92bc1e3a1c3a66307440eeabeea0b2788e418591983aca0544",
-      "bytes": 12749
+      "sha256": "e4b36ce85808b6593f837e608eebe312febc8551884396f091712fb9e6bc7852",
+      "bytes": 13051
     },
     {
       "path": "references/gdd/agents/gdd-lead.md",
@@ -83,6 +83,12 @@
       "source": "docs/coverage.md",
       "sha256": "a2be306d957f00d2af3c7a9462086c9191c178db16913c131cb3def8b10991ae",
       "bytes": 18825
+    },
+    {
+      "path": "references/gdd/docs/focus.md",
+      "source": "docs/focus.md",
+      "sha256": "bcf103fb5649a849a2cfb3285ed5b5de17bfeb5bb729eeb1aab33cfec8ac56c8",
+      "bytes": 12451
     },
     {
       "path": "references/gdd/docs/guard.md",
@@ -129,8 +135,8 @@
     {
       "path": "references/gdd/docs/work-overview.md",
       "source": "docs/work-overview.md",
-      "sha256": "70ea21a1a05e84e47824a8f818eed53b4a53654fff35e4bb74772b3955964a10",
-      "bytes": 3107
+      "sha256": "003680a45b76771fd6e1425dc763a08c4c0d4a0cf32912dd93501d290a4c8c2a",
+      "bytes": 6756
     },
     {
       "path": "references/gdd/docs/workspaces.md",
@@ -161,6 +167,12 @@
       "source": "examples/coverage/release.json",
       "sha256": "3eacf68b643eaebd381cb1a129b2c7fb1975a44d9eaad24f89c97e62b6ac99e9",
       "bytes": 649
+    },
+    {
+      "path": "references/gdd/examples/focus/quote.json",
+      "source": "examples/focus/quote.json",
+      "sha256": "3b3a314c59ee6bf2b3e17a2776aed30c2a7dcc5f67ed89e36528e17b4c12b448",
+      "bytes": 1106
     },
     {
       "path": "references/gdd/examples/guard/alignment.json",
@@ -489,8 +501,8 @@
     {
       "path": "references/gdd/verification/README.md",
       "source": "verification/README.md",
-      "sha256": "eda0a59b4d355267dceb6ee1f873400f40f37dcf8de30510a2614d34ce18bf5a",
-      "bytes": 8034
+      "sha256": "7e0adea27e8a613ee501d3823f7ebbbb7986ff46e9b8017e8334aa6eac5fc074",
+      "bytes": 8322
     },
     {
       "path": "references/gdd/verification/cli/claims.md",
@@ -515,6 +527,42 @@
       "source": "verification/cli/records.json",
       "sha256": "98ac2938c2bc90c135e92a4dd441d9d0714071318d2486f050b377fe05dab903",
       "bytes": 639
+    },
+    {
+      "path": "references/gdd/verification/execution/README.md",
+      "source": "verification/execution/README.md",
+      "sha256": "3c0afe379a858abab7f10b04e8446386cdeaee29cffafb46326e295f41d35eeb",
+      "bytes": 6190
+    },
+    {
+      "path": "references/gdd/verification/execution/claims.md",
+      "source": "verification/execution/claims.md",
+      "sha256": "ca6f17f3a6c6e6287bd7a411f18b2dedc062e459806c963078ae68192b11f234",
+      "bytes": 6283
+    },
+    {
+      "path": "references/gdd/verification/execution/gdd-graph.md",
+      "source": "verification/execution/gdd-graph.md",
+      "sha256": "e1795fc1642485fa333840d23dfde2c70308d17e7b08c5f0878aaeb8c0b2c200",
+      "bytes": 17958
+    },
+    {
+      "path": "references/gdd/verification/execution/gdd.json",
+      "source": "verification/execution/gdd.json",
+      "sha256": "436dfc44386793302d7efd85a7480a654825f6d434b1e1ae780f9bf37d0f5086",
+      "bytes": 44226
+    },
+    {
+      "path": "references/gdd/verification/execution/progress.md",
+      "source": "verification/execution/progress.md",
+      "sha256": "3ae78070a0a04fcd0167ccbfefca8bd39684d59a73ef94af87582edde02a4def",
+      "bytes": 2612
+    },
+    {
+      "path": "references/gdd/verification/execution/records.json",
+      "source": "verification/execution/records.json",
+      "sha256": "2f1736cebc4c86c0709066d46da369da739181f357e6656796164c48d6f963a9",
+      "bytes": 4231
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",
@@ -573,8 +621,8 @@
     {
       "path": "references/gdd/verification/workspace.json",
       "source": "verification/workspace.json",
-      "sha256": "1c3a63fc9c9a02cec835f1d379213993e6b628f4389fd22f64f7eb6baf05915e",
-      "bytes": 4388
+      "sha256": "ebf5714bab1187717b740b15c02a44091bdd44397ccd5d0f2fc5754091561471",
+      "bytes": 6732
     },
     {
       "path": "references/gdd/verification/workspaces/claims.md",
@@ -885,6 +933,24 @@
       "role": "optional-repository-reference"
     },
     {
+      "from": "docs/focus.md",
+      "href": "../examples/agent-native/host.implementation.json",
+      "source_target": "examples/agent-native/host.implementation.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "docs/focus.md",
+      "href": "../examples/agent-native/host.acceptance.json",
+      "source_target": "examples/agent-native/host.acceptance.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "docs/focus.md",
+      "href": "../tests/rust_focus.rs",
+      "source_target": "tests/rust_focus.rs",
+      "role": "optional-repository-reference"
+    },
+    {
       "from": "docs/inspection.md",
       "href": "python-imports.md",
       "source_target": "docs/python-imports.md",
@@ -1080,6 +1146,12 @@
       "from": "verification/README.md",
       "href": "request.json",
       "source_target": "verification/request.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/execution/README.md",
+      "href": "../../examples/agent-native/workflow.request.json",
+      "source_target": "examples/agent-native/workflow.request.json",
       "role": "optional-repository-reference"
     },
     {

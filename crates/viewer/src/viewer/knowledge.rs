@@ -65,7 +65,7 @@ impl Viewer {
             }
             if shown.len() == 1 {
                 ui.separator();
-                ui.strong("Wiki references");
+                crate::design::section(ui, "Wiki references");
             }
             let page = wiki.pages.iter().find(|p| p.id == link.source);
             let title = page.map_or(link.source.as_str(), |p| p.title.as_str());
@@ -120,7 +120,7 @@ impl Viewer {
             }
         });
         if !page.derived_from.is_empty() {
-            ui.strong("Sources used for this page");
+            crate::design::section(ui, "Sources used for this page");
         }
         for origin in &page.derived_from {
             ui.horizontal_wrapped(|ui| {
@@ -203,7 +203,7 @@ impl Viewer {
             }
         }
         ui.separator();
-        ui.strong("Graph references");
+        crate::design::section(ui, "Graph references");
         for other in same_section() {
             ui.horizontal_wrapped(|ui| {
                 self.wiki_target(ui, &other.target_kind, &other.target);

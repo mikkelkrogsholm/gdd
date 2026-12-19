@@ -1,0 +1,135 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.execution",
+  "records": {
+    "check.mandate": {
+      "kind": "check",
+      "description": "Bind the approved objective and priority to one run and verified plan. Contrast the independent cases in Mandate.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.mandate",
+        "scenario.normal.mandate",
+        "scenario.boundary.mandate"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "worker-expands-scope"
+      ]
+    },
+    "check.next": {
+      "kind": "check",
+      "description": "Select the next eligible package from the current journal. Contrast the independent cases in Selection.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.next",
+        "scenario.normal.next",
+        "scenario.boundary.next",
+        "scenario.concurrent.next"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "release-on-submit"
+      ]
+    },
+    "check.brief": {
+      "kind": "check",
+      "description": "Project the minimum mandatory context within a byte limit. Contrast the independent cases in Brief.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.brief",
+        "scenario.normal.brief",
+        "scenario.boundary.brief"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "omit-negative-control"
+      ]
+    },
+    "check.reserve": {
+      "kind": "check",
+      "description": "Check the shared allowance before granting a worker attempt. Contrast the independent cases in Reservation.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.reserve",
+        "scenario.normal.reserve",
+        "scenario.boundary.reserve",
+        "scenario.concurrent.reserve"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "reset-on-restart"
+      ]
+    },
+    "check.dispatch": {
+      "kind": "check",
+      "description": "Authorize one Docker Agent invocation for a committed attempt. Contrast the independent cases in Dispatch.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.dispatch",
+        "scenario.normal.dispatch",
+        "scenario.boundary.dispatch",
+        "scenario.concurrent.dispatch"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "replay-launch"
+      ]
+    },
+    "check.settle": {
+      "kind": "check",
+      "description": "Interpret Docker Agent termination and usage independently of the exit code. Contrast the independent cases in Settlement.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.settle",
+        "scenario.normal.settle",
+        "scenario.boundary.settle"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "zero-exit-budget-stop"
+      ]
+    },
+    "check.advance": {
+      "kind": "check",
+      "description": "Reassess the integrated result and continue within the approved objective. Contrast the independent cases in Progress.",
+      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "scope": [
+        "rule.advance",
+        "scenario.normal.advance",
+        "scenario.boundary.advance"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "repeat-without-progress"
+      ]
+    }
+  }
+}

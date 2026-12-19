@@ -1,5 +1,8 @@
 //! Project graph nodes, workflow progress and evidence for one captured revision.
 
+mod progress;
+pub use progress::{GraphProgress, PackageCounts, Progress, TargetState, WorkReport, work_report};
+
 use crate::{
     bundle::Bundle,
     input::Value,
@@ -249,6 +252,14 @@ fn unavailable_verification(reason: &str) -> (Option<CheckResult>, Vec<WorkCheck
 /// Read one consistent journal head and capture the workplan's model inputs once.
 /// Availability is structural. The dispatch event applies the host's authorization gates.
 pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Result<WorkOverview> {
+    capture(model, run, host).map(|(overview, ..)| overview)
+}
+
+fn capture(
+    model: &Path,
+    run: &Path,
+    host: Option<&Value>,
+) -> io::Result<(WorkOverview, workflow_run::Journal, Bundle)> {
     let journal = workflow_run::load_journal(run)?;
     let scope = journal
         .request_scope()
@@ -380,7 +391,7 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
         RunPhase::Accepted => "accepted",
         RunPhase::Cancelled => "cancelled",
     };
-    Ok(WorkOverview {
+    let overview = WorkOverview {
         format: FORMAT.into(),
         project_id: project_id.into(),
         spec_revision,
@@ -401,7 +412,8 @@ pub fn work_overview(model: &Path, run: &Path, host: Option<&Value>) -> io::Resu
         code_revision: status.state.code_revision,
         acceptance_current: status.acceptance_current,
         packages,
-    })
+    };
+    Ok((overview, journal, bundle))
 }
 
 /// Format a captured report without reopening model or workflow files.

@@ -4,7 +4,74 @@ Use the model and an explicit run directory to see which packages can start
 together, which must wait, and what the integrated code revision has passed.
 A draft can contain unplanned areas. Plan the slice you are ready to build.
 
+## Follow a run
+
+Open the native viewer directly on the model and run directory while the
+lead works. The terminal can follow the same run in parallel.
+
 ```sh
+gdd-viewer MODEL --run RUN
+gdd work MODEL --run RUN --watch --format text
+```
+
+Both readers check again after two seconds. They read local files without
+starting agents, spending model tokens or writing events. Supply
+`--host-context FILE` to reassess verification on each refresh. An unreadable
+input stops the terminal command. The viewer clears the previous status and
+retries. Reopen the model if its revision changes.
+
+The viewer opens on **Implementation progress**. Choose a package state to
+filter the list. Select a node link to inspect its contracts, blockers and
+checks in the graph. **Open graph** shows the map with status stripes on
+individual targets. Hover over a target to read its state. **Progress**
+returns to the dashboard. The selected node and camera survive refreshes.
+
+Use `--watch` with the default JSON format to stream one compact JSON
+object per change. Stop with Ctrl+C. Watching excludes `--output` and
+`--refresh-issues`. Capture a one-time report for a colleague instead.
+
+## What the counts mean
+
+The graph totals cover **one run against the whole current model**. They
+measure targets, with equal weight regardless of effort. They do not predict
+time remaining or infer work performed outside this journal.
+
+| Counter | What qualifies |
+| --- | --- |
+| Planned | An explicit implementation target of a package. A read dependency alone does not count. |
+| Unplanned | A graph target outside this run, even if another project or run has implemented it. |
+| Integrated | Every package implementing this target has a reviewed integration in the journal. Submission alone is insufficient. |
+| Verified | Integrated, with all contributing package checks assessed PASS at the current, bound code revision. Final run acceptance is separate. |
+
+Count distinct implementation nodes, including actions, entities, machines,
+screens and extension kinds. Exclude rules, scenarios, communities and
+components that own implementation nodes. A standalone component remains
+a target. A narrow plan can finish one out of one package while only one of
+three graph targets is integrated. Stale plans retain history without a
+current graph percentage.
+
+**Assigned** means the journal records a dispatch. It does not establish
+process liveness. **Waiting** means a pending package cannot start yet.
+**Blocked** denotes a recorded stop on an actual attempt. The activity list
+shows up to six recent events in reverse journal order. Scoped reports
+filter package rows and package counts. The graph, activity and budget
+remain run-wide.
+
+For [Focus](focus.md) runs the meter shows assigned worker names, settled
+tokens, outstanding reservations, the shared limit and attempts. A hold
+can represent an active or interrupted attempt. Unknown usage stays held.
+The meter is advisory. If the private ledger cannot be matched to the
+journal, the report withholds it and explains why. Saved reports include
+the captured information, so review them before sharing.
+
+## Replay the example
+
+The included journal is complete. Open a live reader on it to inspect
+the final state, or use these commands to capture the same head for later.
+
+```sh
+gdd-viewer examples/agent-native/model.gdd.json --run examples/agent-native/native-run \
+  --host-context examples/agent-native/host.acceptance.json
 gdd work examples/agent-native/model.gdd.json --run examples/agent-native/native-run \
   --scope component.quote --format text
 gdd work examples/agent-native/model.gdd.json --run examples/agent-native/native-run \
@@ -47,7 +114,10 @@ revision or conflicting check selection leaves verification unknown. Admitted
 evidence names the original record and code revision. A saved report captures
 the stated journal head. Rerun the command to see later activity.
 
-Rust callers use `gdd::work_overview::work_overview`. The returned
-`gdd-work-overview/0.1` report supports JSON serialization. Use
+Rust callers use `gdd::work_overview::work_report` for the CLI capture.
+Its `WorkReport` adds an optional `progress` member to
+`gdd-work-overview/0.1`. The original `work_overview` Rust API and reports
+remain usable. Use `WorkReport::retain_scope` to update package counts
+when filtering the extended report. For the original API, use
 `WorkOverview::retain_scope` to validate a graph-node selection and filter
 packages, or `packages_for` to look up packages for a known viewer selection.

@@ -113,6 +113,23 @@ pub(super) fn layout(
     for (slot, &record) in records.iter().enumerate() {
         regions.entry(groups[record]).or_default().push(slot);
     }
+    // A collection of single-interface components reads left to right as
+    // one graph. Packing each pair separately would reserve entire rows for
+    // their scenarios even when the scenarios are hidden.
+    if topology.edges.len() < super::LARGE_EDGE_COUNT
+        && regions.iter().all(|(owner, slots)| {
+            owner.is_none_or(|i| {
+                graph.nodes[i].kind == "component"
+                    && slots
+                        .iter()
+                        .filter(|&&slot| graph.nodes[records[slot]].kind != "scenario")
+                        .count()
+                        <= 2
+            })
+        })
+    {
+        return graphlay::layout(topology, options);
+    }
     // A singleton affinity has no related figure to keep close. Leave those
     // nodes together with the unassigned ones in their original arrangement.
     let mut unassigned = regions.remove(&None).unwrap_or_default();

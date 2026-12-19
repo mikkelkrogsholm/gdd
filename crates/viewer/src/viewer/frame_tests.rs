@@ -181,7 +181,7 @@ fn assert_graph_fits(frame: &egui::FullOutput, nodes: usize, routes: usize) {
     let mut counts = (0, 0, 0);
     for item in frame.shapes.iter().filter(|item| item.clip_rect == clip) {
         match &item.shape {
-            egui::Shape::Rect(node) if node.corner_radius.nw == 6 => {
+            egui::Shape::Rect(node) if node.corner_radius.nw == crate::canvas::NODE_RADIUS => {
                 assert!(
                     inset.contains_rect(node.rect),
                     "Node {:?} vs {clip:?}",
@@ -296,6 +296,38 @@ fn fit_pan_and_reset_operate_on_the_drawn_graph_in_wide_and_compact_windows() {
 }
 
 #[test]
+fn graph_fits_on_open_and_restores_the_desktop_panels_after_resizing() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native/model.gdd.json");
+    let mut window = Window::open(&path);
+    window.wait_for_zoom();
+    assert_eq!(window.viewer.camera.zoom, Zoom::Fit);
+    let desktop = graph_clip(&window.render(vec![]));
+    for width in [960.0, 1099.0, 1280.0] {
+        window.size.x = width;
+        window.frame(vec![]);
+        let frame = window.render(vec![]);
+        let clip = graph_clip(&frame);
+        assert_graph_fits(&frame, 10, 11);
+        let tree = frame.platform_output.accesskit_update.as_ref().unwrap();
+        for label in ["Fit graph", "Reset camera"] {
+            let bounds = widget_bounds(tree, Role::Button, label);
+            assert!(bounds.left() >= clip.left() && bounds.right() <= clip.right());
+        }
+        assert!(widget(tree, Role::Button, "action.quote").is_some());
+        assert!(frame.shapes.iter().any(|item| item.clip_rect == clip
+            && matches!(&item.shape, egui::Shape::Text(t) if matches!(t.galley.text(), "quote" | "action.quote"))));
+        if width == 1280.0 {
+            assert_eq!(clip, desktop);
+        }
+    }
+    window.click(Role::Button, "Reset camera");
+    window.size.x = 960.0;
+    window.frame(vec![]);
+    assert_eq!(window.viewer.camera.zoom, Zoom::Percent(100));
+}
+
+#[test]
 fn system_theme_updates_the_canvas_without_changing_the_view() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../conformance/fixtures/viewer-multigraph.json");
@@ -315,7 +347,7 @@ fn system_theme_updates_the_canvas_without_changing_the_view() {
         let frame = window.render(Vec::new());
         let theme = reported.unwrap_or(egui::Theme::Light);
         assert_eq!(window.context.theme(), theme);
-        let visuals = theme.default_visuals();
+        let visuals = window.context.style_of(theme).visuals.clone();
         let fill_at = |position| {
             frame
                 .shapes
@@ -486,6 +518,8 @@ fn search_with_no_matches_closes_the_zoom_menu_and_disables_the_camera() {
         .join("../../conformance/fixtures/viewer-multigraph.json");
     let mut window = Window::open(&fixture);
     window.wait_for_zoom();
+    window.click(Role::Button, "Reset camera");
+    assert_eq!(window.viewer.camera.zoom, Zoom::Percent(100));
     window.click(Role::ComboBox, "Graph zoom");
     assert!(widget(&window.frame(Vec::new()), Role::Button, "200%").is_some());
     window.key(Key::F, Modifiers::COMMAND);
@@ -1437,7 +1471,10 @@ fn switching_panes_during_a_drag_keeps_the_last_graph_position_and_saved_view() 
             .shapes
             .into_iter()
             .filter_map(|item| match item.shape {
-                egui::Shape::Rect(rect) if item.clip_rect == clip && rect.corner_radius.nw == 6 => {
+                egui::Shape::Rect(rect)
+                    if item.clip_rect == clip
+                        && rect.corner_radius.nw == crate::canvas::NODE_RADIUS =>
+                {
                     Some(rect.rect)
                 }
                 _ => None,
@@ -1612,6 +1649,130 @@ fn saving_an_unresolved_model_reports_the_failure_without_creating_a_file() {
 }
 
 #[test]
+fn live_progress_follows_the_journal_and_keeps_the_selected_node() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native");
+    let model = root.join("model.gdd.json");
+    let run = root.join("native-run");
+    let snapshot = |host: bool| {
+        gdd::work_overview::WorkReport::read(
+            &model,
+            &run,
+            host.then_some(root.join("host.acceptance.json").as_path()),
+        )
+        .unwrap()
+    };
+    let mut graph = Graph::load(&model).unwrap();
+    graph.work = Some(snapshot(false));
+    let mut window = Window::from_graph(graph);
+    let (sender, receiver) = mpsc::channel();
+    window.viewer.work.updates = Some(receiver);
+    window.frame(vec![]);
+    window.click(Role::Button, "Progress");
+    let board = window.frame(vec![]);
+    assert!(widget(&board, Role::Label, "10 journal events").is_some());
+    assert!(widget(&board, Role::Label, "0 / 3").is_some());
+    assert!(widget(&board, Role::Label, "3 / 3").is_some());
+    window.click(Role::Link, "action.discount");
+    assert_eq!(window.viewer.selected_id(), Some("action.discount"));
+    sender.send(Ok(snapshot(true))).unwrap();
+    window.frame(vec![]);
+    assert_eq!(window.viewer.selected_id(), Some("action.discount"));
+    assert_eq!(window.viewer.work.graph().unwrap().verified, 3);
+    sender.send(Err("Journal unavailable".into())).unwrap();
+    window.frame(vec![]);
+    assert!(window.viewer.work.report.is_none());
+    let mut stale = snapshot(true);
+    stale.overview.spec_revision = Some("old".into());
+    sender.send(Ok(stale)).unwrap();
+    window.frame(vec![]);
+    assert!(window.viewer.work.report.is_none());
+    sender.send(Ok(snapshot(false))).unwrap();
+    window.frame(vec![]);
+    assert_eq!(window.viewer.work.graph().unwrap().verified, 0);
+    assert_eq!(window.viewer.selected_id(), Some("action.discount"));
+    window.size = egui::vec2(375.0, 720.0);
+    window.click(Role::Button, "Progress");
+    let narrow = window.frame(vec![]);
+    assert!(widget(&narrow, Role::Button, "Open graph").is_some());
+    sender.send(Err("Interrupted read".into())).unwrap();
+    let failed = window.frame(vec![]);
+    assert!(widget(&failed, Role::Label, "Interrupted read").is_some());
+    assert!(widget(&failed, Role::Label, "3 / 3").is_none());
+    sender.send(Ok(snapshot(true))).unwrap();
+    let restored = window.frame(vec![]);
+    assert!(widget(&restored, Role::Label, "3 / 3").is_some());
+    assert!(widget(&restored, Role::Label, "Interrupted read").is_none());
+}
+
+#[test]
+fn progress_filters_follow_the_keyboard_across_resize_and_refresh() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native");
+    let model = source.join("model.gdd.json");
+    let dir = tempfile::tempdir().unwrap();
+    let run = dir.path();
+    fs::create_dir(run.join("events")).unwrap();
+    fs::copy(source.join("native-run/run.json"), run.join("run.json")).unwrap();
+    let snapshot = || gdd::work_overview::WorkReport::read(&model, run, None).unwrap();
+    let mut graph = Graph::load(&model).unwrap();
+    graph.work = Some(snapshot());
+    let mut window = Window::from_graph(graph);
+    let (sender, receiver) = mpsc::channel();
+    window.viewer.work.updates = Some(receiver);
+    window.viewer.work.open = true;
+    let mut tree = window.frame(vec![]);
+    assert!(widget(&tree, Role::Label, "No events recorded yet.").is_some());
+    for _ in 0..10 {
+        tree = window.key(Key::Tab, Modifiers::NONE);
+        if tree
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == tree.focus && node.label() == Some("Waiting  1"))
+        {
+            break;
+        }
+    }
+    let filtered = window.key(Key::Enter, Modifiers::NONE);
+    assert!(widget(&filtered, Role::Link, "action.quote").is_some());
+    assert!(widget(&filtered, Role::Link, "action.tax").is_none());
+    for (width, theme) in [
+        (320.0, egui::Theme::Dark),
+        (850.0, egui::Theme::Light),
+        (1024.0, egui::Theme::Dark),
+    ] {
+        window.size = egui::vec2(width, 950.0);
+        window.system_theme = Some(theme);
+        let frame = window.frame(vec![]);
+        assert_eq!(window.context.theme(), theme);
+        let mut previous = 0.0;
+        for label in ["Planned", "Integrated", "Verified"] {
+            let bounds = widget_bounds(&frame, Role::Label, label);
+            assert!(
+                bounds.left() > previous && bounds.right() < width,
+                "{label} at {width} {bounds:?}"
+            );
+            previous = bounds.right();
+        }
+        assert!(widget(&frame, Role::Link, "action.tax").is_none());
+        assert!(widget_bounds(&frame, Role::Link, "action.quote").right() <= width);
+        assert!(widget_bounds(&frame, Role::Button, "Open graph").right() <= width);
+    }
+    for n in 1..=6 {
+        let event = format!("events/{n:06}.json");
+        fs::copy(source.join("native-run").join(&event), run.join(&event)).unwrap();
+    }
+    sender.send(Ok(snapshot())).unwrap();
+    let changed = window.frame(vec![]);
+    assert!(widget(&changed, Role::Label, "67%").is_some());
+    assert!(widget(&changed, Role::Button, "Waiting  0").is_some());
+    assert!(widget(&changed, Role::Link, "action.quote").is_none());
+    window.click(Role::Button, "All  3");
+    let full = window.frame(vec![]);
+    assert!(widget(&full, Role::Link, "action.tax").is_some());
+    let graph = window.key(Key::Escape, Modifiers::NONE);
+    assert!(widget(&graph, Role::Button, "Progress").is_some());
+}
+
+#[test]
 fn work_report_follows_the_selected_node_and_rejects_stale_model_revisions() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native");
     let model = source.join("model.gdd.json");
@@ -1635,7 +1796,7 @@ fn work_report_follows_the_selected_node_and_rejects_stale_model_revisions() {
         let mut window = Window::from_graph(graph);
         let whole = window.frame(Vec::new());
         assert!(widget(&whole, Role::DisclosureTriangle, "package.tax · available").is_some());
-        assert!(widget(&whole, Role::DisclosureTriangle, "package.quote · blocked").is_some());
+        assert!(widget(&whole, Role::DisclosureTriangle, "package.quote · waiting").is_some());
         assert!(
             widget(
                 &whole,
@@ -1647,7 +1808,7 @@ fn work_report_follows_the_selected_node_and_rejects_stale_model_revisions() {
         window.viewer.inspect(Selection::Node(index));
         let scoped = window.frame(Vec::new());
         assert!(widget(&scoped, Role::DisclosureTriangle, "package.tax · available").is_none());
-        assert!(widget(&scoped, Role::DisclosureTriangle, "package.quote · blocked").is_some());
+        assert!(widget(&scoped, Role::DisclosureTriangle, "package.quote · waiting").is_some());
     }
 
     let mut stale = serde_json::to_value(&overview).unwrap();

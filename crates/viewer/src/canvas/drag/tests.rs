@@ -73,6 +73,7 @@ impl Canvas {
         };
         let mut output = self.context.run_ui(input, |ui| {
             let scene = Scene {
+                progress: None,
                 graph: &self.graph,
                 visible: &self.visible,
                 folded: self.folded.as_ref(),
@@ -121,7 +122,8 @@ impl Canvas {
             .filter_map(|item| match &item.shape {
                 // Scrollbar handles can have the same corner radius as a node.
                 egui::Shape::Rect(r)
-                    if r.corner_radius.nw == 6 && r.stroke_kind == egui::StrokeKind::Inside =>
+                    if r.corner_radius.nw == crate::canvas::NODE_RADIUS
+                        && r.stroke_kind == egui::StrokeKind::Inside =>
                 {
                     Some(r.rect)
                 }
@@ -169,7 +171,11 @@ fn check_ports(layout: &Layout) {
         assert!(
             layout.nodes[edge.target.index()]
                 .expand(0.01)
-                .contains(tip + route.arrow_direction * 0.1)
+                .contains(tip + route.arrow_direction * 0.1),
+            "tip {tip:?} direction {:?} target {:?} points {:?}",
+            route.arrow_direction,
+            layout.nodes[edge.target.index()],
+            route.points
         );
     }
 }

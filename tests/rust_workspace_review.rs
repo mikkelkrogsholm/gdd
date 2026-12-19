@@ -65,14 +65,27 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     }
     let seed = "decisions::action.authority";
     let slice = workspace::impact(&mut reader, &[seed.into()], Options::default()).unwrap();
-    assert!(slice.products.is_empty());
+    assert_eq!(
+        slice.products.keys().collect::<Vec<_>>(),
+        ["product.execution"]
+    );
     assert_eq!(
         slice
             .nodes
-            .values()
-            .filter(|n| n.node.kind == "action")
-            .count(),
-        1
+            .iter()
+            .filter(|(_, n)| n.node.kind == "action")
+            .map(|(id, _)| id.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "decisions::action.authority",
+            "execution::action.advance",
+            "execution::action.brief",
+            "execution::action.dispatch",
+            "execution::action.mandate",
+            "execution::action.next",
+            "execution::action.reserve",
+            "execution::action.settle",
+        ]
     );
     let slice = workspace::impact(
         &mut reader,
@@ -82,7 +95,7 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     .unwrap();
     assert_eq!(
         slice.products.keys().collect::<Vec<_>>(),
-        ["product.cli", "product.library"]
+        ["product.cli", "product.execution", "product.library"]
     );
 }
 

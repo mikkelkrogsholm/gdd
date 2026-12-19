@@ -1,0 +1,1308 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.execution",
+    "title": "Focused execution with Docker Agent",
+    "goal": "Complete the approved work with bounded context, independent checks and explicit stops.",
+    "scope": "Decisions over host observations for an optional Docker Agent workflow.",
+    "verification_profile": {
+      "format": "gdd-verification/0.1",
+      "default": "defensive"
+    }
+  },
+  "nodes": {
+    "component.lead": {
+      "kind": "component",
+      "description": "Keep each assignment within the agreed objective and prepare its next brief.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.mandate",
+        "action.next",
+        "action.brief"
+      ],
+      "boundary": {
+        "responsibility": "Keep each assignment within the agreed objective and prepare its next brief.",
+        "rationale": "Product dependencies can describe more than the work a user ordered.",
+        "excludes": [
+          "Approving a worker's own changes."
+        ]
+      }
+    },
+    "component.host": {
+      "kind": "component",
+      "description": "Account for attempts and decide if the next package may proceed.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.reserve",
+        "action.advance"
+      ],
+      "boundary": {
+        "responsibility": "Account for attempts and decide if the next package may proceed.",
+        "rationale": "Budgets, evidence and authority must survive an individual worker session.",
+        "excludes": [
+          "Running a provider on behalf of an untrusted request."
+        ]
+      }
+    },
+    "component.docker": {
+      "kind": "component",
+      "description": "Specify the Docker Agent launch and result boundary.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.dispatch",
+        "action.settle"
+      ],
+      "boundary": {
+        "responsibility": "Specify the Docker Agent launch and result boundary.",
+        "rationale": "A worker's process status cannot establish completion or actual usage.",
+        "excludes": [
+          "Choosing new work or owning the acceptance journal."
+        ]
+      }
+    },
+    "action.mandate": {
+      "kind": "action",
+      "description": "Bind the approved objective and priority to one run and verified plan.",
+      "maturity": "specified",
+      "behavior": "The host accepts only the pinned scope, predecessor set and worker policy. Only the lead can propose a new mandate for approval. Worker discoveries confer no authority.",
+      "contract": {
+        "input": {
+          "mandate": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "The host accepts only the pinned scope, predecessor set and worker policy.",
+          "Only the lead can propose a new mandate for approval. Worker discoveries confer no authority."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "A worker appends an unapproved repair or a package loses its prerequisite.",
+            "scenarios": [
+              "scenario.boundary.mandate"
+            ]
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The decision itself is a pure projection without a write.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The input is one immutable capture and has no competing writers.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The function has no partial external commit.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A worker appends an unapproved repair or a package loses its prerequisite.",
+            "scenarios": [
+              "scenario.boundary.mandate"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Mandate"
+          }
+        }
+      ]
+    },
+    "rule.mandate": {
+      "kind": "rule",
+      "description": "The host accepts only the pinned scope, predecessor set and worker policy.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "The host accepts only the pinned scope, predecessor set and worker policy. Only the lead can propose a new mandate for approval. Worker discoveries confer no authority.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.mandate": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.mandate": {
+      "kind": "scenario",
+      "description": "The lead approves discount before tax under a shared allowance.",
+      "scenario": {
+        "category": "normal",
+        "given": "The lead approves discount before tax under a shared allowance.",
+        "when": "Bind the approved objective and priority to one run and verified plan.",
+        "then": "Both packages belong to the unchanged mandate."
+      }
+    },
+    "scenario.boundary.mandate": {
+      "kind": "scenario",
+      "description": "A worker appends an unapproved repair or a package loses its prerequisite.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A worker appends an unapproved repair or a package loses its prerequisite.",
+        "when": "Bind the approved objective and priority to one run and verified plan.",
+        "then": "The queue cannot expand. Reject an inconsistent mandate."
+      }
+    },
+    "action.next": {
+      "kind": "action",
+      "description": "Select the next eligible package from the current journal.",
+      "maturity": "specified",
+      "behavior": "Select a ready package in approved order only after all required integrations and write isolation checks. A blocked branch leaves independent work eligible. A stopped or completed assignment dispatches nothing.",
+      "contract": {
+        "input": {
+          "journal": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Select a ready package in approved order only after all required integrations and write isolation checks.",
+          "A blocked branch leaves independent work eligible. A stopped or completed assignment dispatches nothing."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The captured decision consumes authority established by the host.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The decision itself is a pure projection without a write.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": true,
+            "rationale": "Two schedulers read the same available package and journal revision.",
+            "scenarios": [
+              "scenario.concurrent.next"
+            ]
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The function has no partial external commit.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Quote depends on two packages and only one has integrated.",
+            "scenarios": [
+              "scenario.boundary.next"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Selection"
+          }
+        }
+      ]
+    },
+    "rule.next": {
+      "kind": "rule",
+      "description": "Select a ready package in approved order only after all required integrations and write isolation checks.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Select a ready package in approved order only after all required integrations and write isolation checks. A blocked branch leaves independent work eligible. A stopped or completed assignment dispatches nothing.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.next": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.next": {
+      "kind": "scenario",
+      "description": "Discount stops while tax is ready.",
+      "scenario": {
+        "category": "normal",
+        "given": "Discount stops while tax is ready.",
+        "when": "Select the next eligible package from the current journal.",
+        "then": "Select tax without waiting for a user message."
+      }
+    },
+    "scenario.boundary.next": {
+      "kind": "scenario",
+      "description": "Quote depends on two packages and only one has integrated.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Quote depends on two packages and only one has integrated.",
+        "when": "Select the next eligible package from the current journal.",
+        "then": "Quote remains unavailable."
+      }
+    },
+    "scenario.concurrent.next": {
+      "kind": "scenario",
+      "description": "Two schedulers read the same available package and journal revision.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "Two schedulers read the same available package and journal revision.",
+        "when": "Select the next eligible package from the current journal.",
+        "then": "Only the winning revision can dispatch it."
+      }
+    },
+    "action.brief": {
+      "kind": "action",
+      "description": "Project the minimum mandatory context within a byte limit.",
+      "maturity": "specified",
+      "behavior": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Exclude unrelated bodies and reject a limit too small to retain mandatory fields.",
+      "contract": {
+        "input": {
+          "packet": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet.",
+          "Exclude unrelated bodies and reject a limit too small to retain mandatory fields."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The captured decision consumes authority established by the host.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The decision itself is a pure projection without a write.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The input is one immutable capture and has no competing writers.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The function has no partial external commit.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The required control does not fit by one byte.",
+            "scenarios": [
+              "scenario.boundary.brief"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Brief"
+          }
+        }
+      ]
+    },
+    "rule.brief": {
+      "kind": "rule",
+      "description": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Exclude unrelated bodies and reject a limit too small to retain mandatory fields.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.brief": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.brief": {
+      "kind": "scenario",
+      "description": "A single target has twenty context nodes.",
+      "scenario": {
+        "category": "normal",
+        "given": "A single target has twenty context nodes.",
+        "when": "Project the minimum mandatory context within a byte limit.",
+        "then": "Show the target, obligations and exact reference for further reads."
+      }
+    },
+    "scenario.boundary.brief": {
+      "kind": "scenario",
+      "description": "The required control does not fit by one byte.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The required control does not fit by one byte.",
+        "when": "Project the minimum mandatory context within a byte limit.",
+        "then": "Refuse dispatch without dropping a control."
+      }
+    },
+    "action.reserve": {
+      "kind": "action",
+      "description": "Check the shared allowance before granting a worker attempt.",
+      "maturity": "specified",
+      "behavior": "Reservations, actual spend, deadlines and attempts survive a restart and include delegated work. Unknown spend prevents further allocation. Excess spend is recorded in full.",
+      "contract": {
+        "input": {
+          "ledger": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Reservations, actual spend, deadlines and attempts survive a restart and include delegated work.",
+          "Unknown spend prevents further allocation. Excess spend is recorded in full."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The captured decision consumes authority established by the host.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The decision itself is a pure projection without a write.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": true,
+            "rationale": "Two processes both read 100 remaining and request 60.",
+            "scenarios": [
+              "scenario.concurrent.reserve"
+            ]
+          },
+          "atomicity": {
+            "relevant": true,
+            "rationale": "Two workers request 60 each from a shared 100.",
+            "scenarios": [
+              "scenario.boundary.reserve"
+            ]
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Two workers request 60 each from a shared 100.",
+            "scenarios": [
+              "scenario.boundary.reserve"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Reservation"
+          }
+        }
+      ]
+    },
+    "rule.reserve": {
+      "kind": "rule",
+      "description": "Reservations, actual spend, deadlines and attempts survive a restart and include delegated work.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Reservations, actual spend, deadlines and attempts survive a restart and include delegated work. Unknown spend prevents further allocation. Excess spend is recorded in full.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.reserve": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.reserve": {
+      "kind": "scenario",
+      "description": "One reservation of 60 settles at 45 from an allowance of 100.",
+      "scenario": {
+        "category": "normal",
+        "given": "One reservation of 60 settles at 45 from an allowance of 100.",
+        "when": "Check the shared allowance before granting a worker attempt.",
+        "then": "A restart leaves exactly 55 available."
+      }
+    },
+    "scenario.boundary.reserve": {
+      "kind": "scenario",
+      "description": "Two workers request 60 each from a shared 100.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Two workers request 60 each from a shared 100.",
+        "when": "Check the shared allowance before granting a worker attempt.",
+        "then": "At most one reservation succeeds."
+      }
+    },
+    "scenario.concurrent.reserve": {
+      "kind": "scenario",
+      "description": "Two processes both read 100 remaining and request 60.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "Two processes both read 100 remaining and request 60.",
+        "when": "Check the shared allowance before granting a worker attempt.",
+        "then": "At most one allocation commits."
+      }
+    },
+    "action.dispatch": {
+      "kind": "action",
+      "description": "Authorize one Docker Agent invocation for a committed attempt.",
+      "maturity": "specified",
+      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+      "contract": {
+        "input": {
+          "attempt": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace.",
+          "A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "The host restarts after launch but before receiving a result.",
+            "scenarios": [
+              "scenario.boundary.dispatch"
+            ]
+          },
+          "idempotency": {
+            "relevant": true,
+            "rationale": "The host restarts after launch but before receiving a result.",
+            "scenarios": [
+              "scenario.boundary.dispatch"
+            ]
+          },
+          "concurrency": {
+            "relevant": true,
+            "rationale": "A worker is still writing after a coordinator timeout.",
+            "scenarios": [
+              "scenario.concurrent.dispatch"
+            ]
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The function has no partial external commit.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The host restarts after launch but before receiving a result.",
+            "scenarios": [
+              "scenario.boundary.dispatch"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Dispatch"
+          }
+        }
+      ]
+    },
+    "rule.dispatch": {
+      "kind": "rule",
+      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.dispatch": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.dispatch": {
+      "kind": "scenario",
+      "description": "The host records a fresh attempt and an approved isolated directory.",
+      "scenario": {
+        "category": "normal",
+        "given": "The host records a fresh attempt and an approved isolated directory.",
+        "when": "Authorize one Docker Agent invocation for a committed attempt.",
+        "then": "Start the selected worker once with the approved brief."
+      }
+    },
+    "scenario.boundary.dispatch": {
+      "kind": "scenario",
+      "description": "The host restarts after launch but before receiving a result.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The host restarts after launch but before receiving a result.",
+        "when": "Authorize one Docker Agent invocation for a committed attempt.",
+        "then": "Do not launch a duplicate or assume the old writer stopped."
+      }
+    },
+    "scenario.concurrent.dispatch": {
+      "kind": "scenario",
+      "description": "A worker is still writing after a coordinator timeout.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "A worker is still writing after a coordinator timeout.",
+        "when": "Authorize one Docker Agent invocation for a committed attempt.",
+        "then": "No replacement receives that workspace until the writer has stopped."
+      }
+    },
+    "action.settle": {
+      "kind": "action",
+      "description": "Interpret Docker Agent termination and usage independently of the exit code.",
+      "maturity": "specified",
+      "behavior": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+      "contract": {
+        "input": {
+          "stream": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.",
+          "A budget or policy stop blocks the attempt without rerouting or waiving checks."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The captured decision consumes authority established by the host.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "The decision itself is a pure projection without a write.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The input is one immutable capture and has no competing writers.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": true,
+            "rationale": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
+            "scenarios": [
+              "scenario.boundary.settle"
+            ]
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
+            "scenarios": [
+              "scenario.boundary.settle"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Settlement"
+          }
+        }
+      ]
+    },
+    "rule.settle": {
+      "kind": "rule",
+      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.settle": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.settle": {
+      "kind": "scenario",
+      "description": "The current worker returns a complete stream with accountable usage and an in-scope patch.",
+      "scenario": {
+        "category": "normal",
+        "given": "The current worker returns a complete stream with accountable usage and an in-scope patch.",
+        "when": "Interpret Docker Agent termination and usage independently of the exit code.",
+        "then": "Allow independent review of the submission."
+      }
+    },
+    "scenario.boundary.settle": {
+      "kind": "scenario",
+      "description": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
+        "when": "Interpret Docker Agent termination and usage independently of the exit code.",
+        "then": "Retain the charge and withhold submission."
+      }
+    },
+    "action.advance": {
+      "kind": "action",
+      "description": "Reassess the integrated result and continue within the approved objective.",
+      "maturity": "specified",
+      "behavior": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+      "contract": {
+        "input": {
+          "assessment": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance.",
+          "Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "scenarios": [
+              "scenario.boundary.advance"
+            ]
+          },
+          "idempotency": {
+            "relevant": true,
+            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "scenarios": [
+              "scenario.boundary.advance"
+            ]
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The input is one immutable capture and has no competing writers.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The function has no partial external commit.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "scenarios": [
+              "scenario.boundary.advance"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Progress"
+          }
+        }
+      ]
+    },
+    "rule.advance": {
+      "kind": "rule",
+      "description": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.advance": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The host protects the journal and supplies observations independently of the worker."
+            ],
+            "outside": [
+              "Unobserved activity, provider billing accuracy and general productivity gains."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.advance": {
+      "kind": "scenario",
+      "description": "Both arithmetic packages pass independent review and integrate.",
+      "scenario": {
+        "category": "normal",
+        "given": "Both arithmetic packages pass independent review and integrate.",
+        "when": "Reassess the integrated result and continue within the approved objective.",
+        "then": "Quote is next without a new user request."
+      }
+    },
+    "scenario.boundary.advance": {
+      "kind": "scenario",
+      "description": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+        "when": "Reassess the integrated result and continue within the approved objective.",
+        "then": "Require review without releasing a successor or accepting stale evidence."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.exercise.scenario.normal.mandate",
+      "from": "scenario.normal.mandate",
+      "to": "action.mandate",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.mandate",
+      "from": "scenario.normal.mandate",
+      "to": "rule.mandate",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.mandate",
+      "from": "scenario.boundary.mandate",
+      "to": "action.mandate",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.mandate",
+      "from": "scenario.boundary.mandate",
+      "to": "rule.mandate",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.mandate",
+      "from": "action.mandate",
+      "to": "component.lead",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.mandate",
+      "from": "rule.mandate",
+      "to": "action.mandate",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.next",
+      "from": "scenario.normal.next",
+      "to": "action.next",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.next",
+      "from": "scenario.normal.next",
+      "to": "rule.next",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.next",
+      "from": "scenario.boundary.next",
+      "to": "action.next",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.next",
+      "from": "scenario.boundary.next",
+      "to": "rule.next",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.concurrent.next",
+      "from": "scenario.concurrent.next",
+      "to": "action.next",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.concurrent.next",
+      "from": "scenario.concurrent.next",
+      "to": "rule.next",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.next",
+      "from": "action.next",
+      "to": "component.lead",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.next",
+      "from": "rule.next",
+      "to": "action.next",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.next.mandate",
+      "from": "action.next",
+      "to": "action.mandate",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.brief",
+      "from": "scenario.normal.brief",
+      "to": "action.brief",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.brief",
+      "from": "scenario.normal.brief",
+      "to": "rule.brief",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.brief",
+      "from": "scenario.boundary.brief",
+      "to": "action.brief",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.brief",
+      "from": "scenario.boundary.brief",
+      "to": "rule.brief",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.brief",
+      "from": "action.brief",
+      "to": "component.lead",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.brief",
+      "from": "rule.brief",
+      "to": "action.brief",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.brief.next",
+      "from": "action.brief",
+      "to": "action.next",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.reserve",
+      "from": "scenario.normal.reserve",
+      "to": "action.reserve",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.reserve",
+      "from": "scenario.normal.reserve",
+      "to": "rule.reserve",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.reserve",
+      "from": "scenario.boundary.reserve",
+      "to": "action.reserve",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.reserve",
+      "from": "scenario.boundary.reserve",
+      "to": "rule.reserve",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.concurrent.reserve",
+      "from": "scenario.concurrent.reserve",
+      "to": "action.reserve",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.concurrent.reserve",
+      "from": "scenario.concurrent.reserve",
+      "to": "rule.reserve",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.reserve",
+      "from": "action.reserve",
+      "to": "component.host",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.reserve",
+      "from": "rule.reserve",
+      "to": "action.reserve",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.reserve.next",
+      "from": "action.reserve",
+      "to": "action.next",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.dispatch",
+      "from": "scenario.normal.dispatch",
+      "to": "action.dispatch",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.dispatch",
+      "from": "scenario.normal.dispatch",
+      "to": "rule.dispatch",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.dispatch",
+      "from": "scenario.boundary.dispatch",
+      "to": "action.dispatch",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.dispatch",
+      "from": "scenario.boundary.dispatch",
+      "to": "rule.dispatch",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.concurrent.dispatch",
+      "from": "scenario.concurrent.dispatch",
+      "to": "action.dispatch",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.concurrent.dispatch",
+      "from": "scenario.concurrent.dispatch",
+      "to": "rule.dispatch",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.dispatch",
+      "from": "action.dispatch",
+      "to": "component.docker",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.dispatch",
+      "from": "rule.dispatch",
+      "to": "action.dispatch",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.dispatch.brief",
+      "from": "action.dispatch",
+      "to": "action.brief",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.dispatch.reserve",
+      "from": "action.dispatch",
+      "to": "action.reserve",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.settle",
+      "from": "scenario.normal.settle",
+      "to": "action.settle",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.settle",
+      "from": "scenario.normal.settle",
+      "to": "rule.settle",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.settle",
+      "from": "scenario.boundary.settle",
+      "to": "action.settle",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.settle",
+      "from": "scenario.boundary.settle",
+      "to": "rule.settle",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.settle",
+      "from": "action.settle",
+      "to": "component.docker",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.settle",
+      "from": "rule.settle",
+      "to": "action.settle",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.settle.dispatch",
+      "from": "action.settle",
+      "to": "action.dispatch",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.advance",
+      "from": "scenario.normal.advance",
+      "to": "action.advance",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.advance",
+      "from": "scenario.normal.advance",
+      "to": "rule.advance",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.advance",
+      "from": "scenario.boundary.advance",
+      "to": "action.advance",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.advance",
+      "from": "scenario.boundary.advance",
+      "to": "rule.advance",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.owner.advance",
+      "from": "action.advance",
+      "to": "component.host",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.advance",
+      "from": "rule.advance",
+      "to": "action.advance",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.advance.settle",
+      "from": "action.advance",
+      "to": "action.settle",
+      "relation": "depends_on"
+    }
+  ],
+  "sources": {
+    "source.execution": {
+      "role": "knowledge",
+      "title": "Focused execution",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "ca6f17f3a6c6e6287bd7a411f18b2dedc062e459806c963078ae68192b11f234"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

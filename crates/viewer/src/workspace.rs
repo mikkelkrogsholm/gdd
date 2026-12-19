@@ -285,103 +285,110 @@ impl WorkspaceViewer {
     fn show(&mut self, ui: &mut egui::Ui) {
         let mut next = None;
         let mut back = false;
-        egui::Panel::top("workspace").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.strong("Workspace");
-                if let Some(reader) = &self.reader {
-                    if ui
-                        .add_enabled(self.history.len() > 1, egui::Button::new("Back"))
-                        .clicked()
-                    {
-                        next = Some(self.history[self.history.len() - 2].clone());
-                        back = true;
-                    }
-                    if ui.button("Overview").clicked() {
-                        next = Some(View::Overview);
-                    }
-                    let input = ui.add(
-                        egui::TextEdit::singleline(&mut self.target)
-                            .hint_text("ID, symbol or path")
-                            .desired_width(176.),
-                    );
-                    if ui.button("Locate").clicked()
-                        || (input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-                    {
-                        let term = self.target.trim();
-                        next = Some(
-                            if term
-                                .split_once("::")
-                                .is_some_and(|(key, _)| reader.index.graphs.contains_key(key))
-                            {
-                                View::Neighbors(term.into())
+        egui::Panel::top("workspace")
+            .frame(
+                egui::Frame::NONE
+                    .fill(ui.visuals().faint_bg_color)
+                    .inner_margin(egui::Margin::symmetric(12, 8)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    crate::design::section(ui, "Workspace");
+                    if let Some(reader) = &self.reader {
+                        if ui
+                            .add_enabled(self.history.len() > 1, egui::Button::new("Back"))
+                            .clicked()
+                        {
+                            next = Some(self.history[self.history.len() - 2].clone());
+                            back = true;
+                        }
+                        if ui.button("Overview").clicked() {
+                            next = Some(View::Overview);
+                        }
+                        let input = ui.add(
+                            egui::TextEdit::singleline(&mut self.target)
+                                .hint_text("ID, symbol or path")
+                                .margin(egui::Margin::symmetric(8, 6))
+                                .desired_width(176.),
+                        );
+                        if ui.button("Locate").clicked()
+                            || (input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                        {
+                            let term = self.target.trim();
+                            next = Some(
+                                if term
+                                    .split_once("::")
+                                    .is_some_and(|(key, _)| reader.index.graphs.contains_key(key))
+                                {
+                                    View::Neighbors(term.into())
+                                } else {
+                                    View::Find(term.into())
+                                },
+                            );
+                        }
+                        if let Some(id) = self.viewer.selected_id() {
+                            if let Some(alias) = id.strip_prefix("graph/") {
+                                if ui.button(format!("Open {alias}")).clicked() {
+                                    next = Some(View::Member(alias.into()));
+                                }
+                            } else if let Some(key) = id.strip_prefix("product/") {
+                                if ui.button("Trace product").clicked() {
+                                    next = Some(View::Dependencies(
+                                        reader.index.products[key].roots.clone(),
+                                    ));
+                                }
                             } else {
-                                View::Find(term.into())
+                                ui.monospace(id);
+                                if ui.button("Neighbors").clicked() {
+                                    next = Some(View::Neighbors(id.into()));
+                                }
+                                if ui.button("Dependencies").clicked() {
+                                    next = Some(View::Dependencies(vec![id.into()]));
+                                }
+                                if ui.button("Impact").clicked() {
+                                    next = Some(View::Impact(id.into()));
+                                }
+                            }
+                        } else {
+                            ui.weak("Select a graph, product or node to explore.");
+                        }
+                    } else {
+                        ui.weak("Detached slice");
+                    }
+                    if !self.products.is_empty() {
+                        ui.label(format!("Products · {}", self.products.join(", ")));
+                    }
+                    if !self.gaps.is_empty() || !self.boundary.is_empty() {
+                        ui.menu_button(
+                            format!(
+                                "Partial · {} gaps · {} to explore",
+                                self.gaps.len(),
+                                self.boundary.len()
+                            ),
+                            |ui| {
+                                egui::ScrollArea::vertical()
+                                    .max_height(280.)
+                                    .show(ui, |ui| {
+                                        for gap in &self.gaps {
+                                            ui.label(gap);
+                                        }
+                                        for id in &self.boundary {
+                                            if self.reader.is_some() && ui.link(id).clicked() {
+                                                next = Some(View::Neighbors(id.clone()));
+                                                ui.close();
+                                            } else if self.reader.is_none() {
+                                                ui.monospace(id);
+                                            }
+                                        }
+                                    });
                             },
                         );
                     }
-                    if let Some(id) = self.viewer.selected_id() {
-                        if let Some(alias) = id.strip_prefix("graph/") {
-                            if ui.button(format!("Open {alias}")).clicked() {
-                                next = Some(View::Member(alias.into()));
-                            }
-                        } else if let Some(key) = id.strip_prefix("product/") {
-                            if ui.button("Trace product").clicked() {
-                                next = Some(View::Dependencies(
-                                    reader.index.products[key].roots.clone(),
-                                ));
-                            }
-                        } else {
-                            ui.monospace(id);
-                            if ui.button("Neighbors").clicked() {
-                                next = Some(View::Neighbors(id.into()));
-                            }
-                            if ui.button("Dependencies").clicked() {
-                                next = Some(View::Dependencies(vec![id.into()]));
-                            }
-                            if ui.button("Impact").clicked() {
-                                next = Some(View::Impact(id.into()));
-                            }
-                        }
-                    } else {
-                        ui.weak("Select a graph, product or node to explore.");
-                    }
-                } else {
-                    ui.weak("Detached slice");
-                }
-                if !self.products.is_empty() {
-                    ui.label(format!("Products · {}", self.products.join(", ")));
-                }
-                if !self.gaps.is_empty() || !self.boundary.is_empty() {
-                    ui.menu_button(
-                        format!(
-                            "Partial · {} gaps · {} to explore",
-                            self.gaps.len(),
-                            self.boundary.len()
-                        ),
-                        |ui| {
-                            egui::ScrollArea::vertical()
-                                .max_height(280.)
-                                .show(ui, |ui| {
-                                    for gap in &self.gaps {
-                                        ui.label(gap);
-                                    }
-                                    for id in &self.boundary {
-                                        if self.reader.is_some() && ui.link(id).clicked() {
-                                            next = Some(View::Neighbors(id.clone()));
-                                            ui.close();
-                                        } else if self.reader.is_none() {
-                                            ui.monospace(id);
-                                        }
-                                    }
-                                });
-                        },
-                    );
+                });
+                if let Some(error) = &self.error {
+                    ui.colored_label(ui.visuals().error_fg_color, error);
                 }
             });
-            if let Some(error) = &self.error {
-                ui.colored_label(ui.visuals().error_fg_color, error);
-            }
-        });
         if let (Some(view), Some(reader)) = (next, &mut self.reader) {
             match view.load(reader) {
                 Ok(page) => {

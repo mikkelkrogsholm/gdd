@@ -1,0 +1,271 @@
+//! Optional, host-controlled execution of one approved workplan.
+//! Workflow events still own authority, file ownership and final acceptance.
+mod contract;
+mod docker;
+mod meter;
+mod runner;
+pub use meter::Meter;
+
+use crate::workflow_run::{self, PackagePhase, RunPhase};
+use crate::{input, validation};
+use contract::Contract;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value as Json, json};
+use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub use runner::run;
+
+fn invalid(message: impl std::fmt::Display) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message.to_string())
+}
+
+fn now_ms() -> io::Result<u64> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(invalid)?
+        .as_millis()
+        .try_into()
+        .map_err(invalid)
+}
+
+fn parse(raw: &[u8]) -> io::Result<Json> {
+    let value = input::parse_json(std::str::from_utf8(raw).map_err(invalid)?).map_err(invalid)?;
+    Ok(validation::to_json(&value)?)
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Attempt {
+    id: String,
+    package: String,
+    reserved: u64,
+    tokens: Option<u64>,
+    outcome: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Ledger {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    allocation: Option<meter::Allocation>,
+    contract_revision: String,
+    host_sha256: Option<String>,
+    started_ms: u64,
+    deadline_ms: u64,
+    attempts: Vec<Attempt>,
+}
+
+impl Ledger {
+    fn open(
+        run: &Path,
+        contract: &Contract,
+        revision: String,
+        state: &workflow_run::RunState,
+    ) -> io::Result<Self> {
+        let ledger: Self = match fs::read(run.join("focus.json")) {
+            Ok(bytes) => serde_json::from_value(parse(&bytes)?)?,
+            Err(err) if err.kind() == io::ErrorKind::NotFound && state.attempts.is_empty() => {
+                let start = now_ms()?;
+                Self {
+                    allocation: Some(meter::Allocation::new(contract)),
+                    contract_revision: revision.clone(),
+                    host_sha256: None,
+                    started_ms: start,
+                    deadline_ms: start
+                        .checked_add(
+                            contract
+                                .limits
+                                .total_seconds
+                                .checked_mul(1000)
+                                .ok_or_else(|| invalid("Invalid deadline."))?,
+                        )
+                        .ok_or_else(|| invalid("Invalid deadline."))?,
+                    attempts: vec![],
+                }
+            }
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                return Err(invalid(
+                    "Missing focus accounting for an existing run. Reconcile attempts before continuing.",
+                ));
+            }
+            Err(err) => return Err(err),
+        };
+        if ledger.contract_revision != revision
+            || ledger
+                .allocation
+                .as_ref()
+                .is_some_and(|a| a != &meter::Allocation::new(contract))
+        {
+            return Err(invalid(
+                "The approved execution contract changed. Review a new run.",
+            ));
+        }
+        let attempts = ledger.attempts.iter().map(|a| &a.id);
+        // A crash between reservation and dispatch can leave a final pending hold.
+        if ledger.deadline_ms.checked_sub(ledger.started_ms)
+            != contract.limits.total_seconds.checked_mul(1000)
+            || ledger.attempts.len() > contract.limits.max_attempts
+            || ledger.attempts.iter().enumerate().any(|(i, a)| {
+                a.id != format!("focus.{}", i + 1)
+                    || !state.packages.contains_key(&a.package)
+                    || a.reserved != contract.limits.tokens_per_attempt
+            })
+            || !attempts
+                .take(state.attempts.len())
+                .eq(state.attempts.iter())
+            || ledger
+                .attempts
+                .iter()
+                .skip(state.attempts.len())
+                .any(|a| a.tokens.is_some())
+        {
+            return Err(invalid(
+                "Journal and token reservations disagree. Reconcile this run.",
+            ));
+        }
+        Ok(ledger)
+    }
+
+    fn save(&self, run: &Path) -> io::Result<()> {
+        let mut file = tempfile::NamedTempFile::new_in(run)?;
+        serde_json::to_writer(&mut file, self)?;
+        file.flush()?;
+        file.as_file().sync_all()?;
+        file.persist(run.join("focus.json"))?;
+        #[cfg(unix)]
+        fs::File::open(run)?.sync_all()?;
+        Ok(())
+    }
+
+    fn spent(&self) -> io::Result<Option<u64>> {
+        let mut total = 0u64;
+        for a in &self.attempts {
+            let Some(n) = a.tokens else { return Ok(None) };
+            total = total
+                .checked_add(n)
+                .ok_or_else(|| invalid("Token total is out of range."))?;
+        }
+        Ok(Some(total))
+    }
+}
+
+/// Read-only prediction. It does not invoke Docker, a model or the host.
+pub fn preview(model: &Path, run: &Path, contract: &Path) -> io::Result<Json> {
+    let job = Job::open(model, run, contract)?;
+    job.report()
+}
+
+struct Job<'a> {
+    model: &'a Path,
+    run: &'a Path,
+    plan: Json,
+    contract: Contract,
+    ledger: Ledger,
+    status: workflow_run::RunStatus,
+}
+
+impl<'a> Job<'a> {
+    fn open(model: &'a Path, run: &'a Path, path: &Path) -> io::Result<Self> {
+        let journal = workflow_run::load_journal(run)?;
+        let plan = validation::to_json(journal.plan())?;
+        let data = parse(&fs::read(path)?)?;
+        let contract = Contract::read(&data, &plan)?;
+        let ledger = Ledger::open(
+            run,
+            &contract,
+            crate::canonical_digest(&data),
+            journal.state(),
+        )?;
+        let status = workflow_run::run_status(model, run, None)?;
+        if status.revision != journal.revision()
+            || status.report.result("readiness") != crate::report::CheckResult::Pass
+        {
+            return Err(invalid(
+                "The workflow changed or its frozen plan is no longer ready.",
+            ));
+        }
+        Ok(Self {
+            model,
+            run,
+            plan,
+            contract,
+            ledger,
+            status,
+        })
+    }
+
+    fn report(&self) -> io::Result<Json> {
+        let limits = &self.contract.limits;
+        let spent = self.ledger.spent()?;
+        let remaining = spent.map(|n| limits.total_tokens.saturating_sub(n));
+        let state = &self.status.state;
+        let mut batch = vec![];
+        let now = now_ms()?;
+        let status = if spent.is_none() || now < self.ledger.started_ms {
+            "reconcile"
+        } else if state.status == RunPhase::Cancelled {
+            "cancelled"
+        } else if state.status == RunPhase::Accepted {
+            "accepted_recorded"
+        } else if now >= self.ledger.deadline_ms {
+            "deadline"
+        } else if state
+            .packages
+            .values()
+            .all(|p| p.status == PackagePhase::Integrated)
+        {
+            "needs_acceptance"
+        } else {
+            let capacity = limits
+                .max_parallel
+                .min(
+                    limits
+                        .max_attempts
+                        .saturating_sub(self.ledger.attempts.len()),
+                )
+                .min(
+                    usize::try_from(remaining.unwrap_or(0) / limits.tokens_per_attempt)
+                        .unwrap_or(usize::MAX),
+                );
+            for item in &self.contract.queue {
+                if batch.len() >= capacity {
+                    break;
+                }
+                if self.status.available_packages.contains(&item.package) {
+                    let id = format!("focus.{}", self.ledger.attempts.len() + batch.len() + 1);
+                    let brief = contract::brief(
+                        &self.plan,
+                        &state.code_revision,
+                        &item.package,
+                        &id,
+                        limits.brief_bytes,
+                    )?;
+                    batch.push(json!({"agent":item.agent,"brief":brief,"reserved_tokens":limits.tokens_per_attempt}));
+                }
+            }
+            if capacity == 0 {
+                "budget"
+            } else if batch.is_empty() {
+                "waiting"
+            } else {
+                "ready"
+            }
+        };
+        let packages: serde_json::Map<_, _> = state
+            .packages
+            .iter()
+            .map(|(id, p)| (id.clone(), json!({"state":p.status,"block":p.block})))
+            .collect();
+        Ok(
+            json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,
+            "contract_revision":self.ledger.contract_revision,"plan_revision":self.plan["revision"],
+            "workflow_revision":self.status.revision,"code_revision":state.code_revision,
+            "deadline_ms":self.ledger.deadline_ms,"spent_tokens":spent,"remaining_tokens":remaining,
+            "overrun_tokens":spent.map(|n|n.saturating_sub(limits.total_tokens)),
+            "attempts":self.ledger.attempts,"batch":batch}),
+        )
+    }
+}

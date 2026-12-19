@@ -127,4 +127,144 @@ fn model_changes_keep_history_and_require_a_new_plan() {
         report.spec_revision.as_deref(),
         Some(report.plan_spec_revision.as_str())
     );
+    let history = gdd::work_overview::work_report(&model, &fixture.join("native-run"), None)
+        .unwrap()
+        .progress
+        .unwrap();
+    assert!(history.graph.is_none());
+    assert_eq!(history.packages.integrated, 3);
+}
+
+fn head() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir(dir.path().join("events")).unwrap();
+    fs::copy(
+        Path::new(FIXTURE).join("native-run/run.json"),
+        dir.path().join("run.json"),
+    )
+    .unwrap();
+    dir
+}
+
+fn publish(dir: &Path, sequence: usize) {
+    let name = format!("events/{sequence:06}.json");
+    let tmp = dir.join("receipt");
+    fs::copy(Path::new(FIXTURE).join("native-run").join(&name), &tmp).unwrap();
+    fs::rename(tmp, dir.join(name)).unwrap();
+}
+
+fn capture(dir: &Path, args: &[&str]) -> serde_json::Value {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .current_dir(FIXTURE)
+        .args(["work", "model.gdd.json", "--run"])
+        .arg(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn the_graph_counts_targets_once_and_requires_current_verification() {
+    let tmp = head();
+    let d = tmp.path();
+    for (n, integrated, assigned, review) in [
+        (0, 0, 0, 0),
+        (1, 0, 1, 0),
+        (2, 0, 2, 0),
+        (3, 0, 1, 1),
+        (4, 1, 1, 0),
+        (5, 1, 0, 1),
+        (6, 2, 0, 0),
+        (7, 2, 1, 0),
+        (8, 2, 0, 1),
+        (9, 3, 0, 0),
+        (10, 3, 0, 0),
+    ] {
+        if n > 0 {
+            publish(d, n)
+        }
+        let report = capture(d, &[]);
+        let p = &report["progress"];
+        assert_eq!(p["event_count"], n);
+        assert_eq!(p["graph"]["total"], 3);
+        assert_eq!(p["graph"]["integrated"], integrated);
+        assert_eq!(p["graph"]["verified"], 0);
+        assert_eq!(p["packages"]["assigned"], assigned);
+        assert_eq!(p["packages"]["review"], review);
+        if n == 0 {
+            assert_eq!(p["packages"]["ready"], 2);
+            assert_eq!(p["packages"]["waiting"], 1);
+            assert_eq!(p["packages"]["blocked"], 0);
+        } else {
+            assert_eq!(p["recent"][0]["sequence"], n);
+        }
+    }
+    let report = capture(
+        d,
+        &[
+            "--host-context",
+            "host.acceptance.json",
+            "--scope",
+            "action.quote",
+        ],
+    );
+    assert_eq!(report["progress"]["graph"]["verified"], 3);
+    assert_eq!(report["progress"]["packages"]["total"], 1);
+    assert_eq!(report["packages"].as_array().unwrap().len(), 1);
+    let stale = capture(d, &["--host-context", "host.implementation.json"]);
+    assert_eq!(stale["progress"]["graph"]["verified"], 0);
+    assert_eq!(fs::read_dir(d.join("events")).unwrap().count(), 10);
+}
+
+#[test]
+fn finishing_a_small_plan_leaves_other_graph_targets_unplanned() {
+    use gdd::workflow_run::{advance_run, create_run};
+    let root = Path::new(FIXTURE);
+    let model = root.join("model.gdd.json");
+    let tmp = tempfile::tempdir().unwrap();
+    let run = tmp.path().join("run");
+    let read = |path: &str| -> serde_json::Value {
+        serde_json::from_slice(&fs::read(root.join(path)).unwrap()).unwrap()
+    };
+    let mut request = read("workflow.request.json");
+    request["packages"].as_array_mut().unwrap().truncate(1);
+    request["serialized"] = serde_json::json!([]);
+    let plan = gdd::workflow::prepare_workflow(&model, &Value::from(&request), None).unwrap();
+    let current = create_run(&model, &Value::from(&plan.artifact), &run, None).unwrap();
+    let mut rev = current.revision;
+    let mut host = read("host.implementation.json");
+    for n in [1, 3, 4] {
+        let mut event = read(&format!("native-run/events/{n:06}.json"))["event"].take();
+        event["expected_revision"] = rev.into();
+        if n == 4 {
+            host["code_revision"] = event["code_revision"].clone();
+        }
+        let result = advance_run(
+            &model,
+            &run,
+            &Value::from(&event),
+            Some(&Value::from(&host)),
+        )
+        .unwrap();
+        assert!(result.applied);
+        rev = result.receipt.unwrap()["revision"].as_str().unwrap().into();
+    }
+    let report = capture(&run, &[]);
+    let progress = &report["progress"];
+    assert_eq!(progress["packages"]["integrated"], 1);
+    assert_eq!(progress["packages"]["total"], 1);
+    assert_eq!(progress["graph"]["integrated"], 1);
+    assert_eq!(progress["graph"]["total"], 3);
+    assert_eq!(progress["graph"]["targets"]["action.tax"], "unplanned");
+    assert_eq!(progress["graph"]["targets"]["action.quote"], "unplanned");
+    let parsed: gdd::work_overview::WorkReport = serde_json::from_value(report.clone()).unwrap();
+    assert!(parsed.text().contains("1/3 integrated"));
+    let old: WorkOverview = serde_json::from_value(report).unwrap();
+    assert_eq!(old.packages.len(), 1);
 }

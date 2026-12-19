@@ -149,13 +149,14 @@ impl CommunityGeometry {
             }
             let active = scene.selected == Some(Selection::Node(group.node));
             let color = community_color(group.number, ui.visuals().dark_mode);
-            let points = outline.vertices.iter().map(|&p| transform * p).collect();
+            let corners: Vec<_> = outline.vertices.iter().map(|&p| transform * p).collect();
+            let points = paint::soften(&corners, true, 14.0 * transform.scaling);
             painter.add(egui::Shape::convex_polygon(
                 points,
                 color.gamma_multiply(if active { 0.14 } else { 0.055 }),
                 Stroke::new(
-                    if active { 2.2 } else { 1.3 },
-                    color.gamma_multiply(if active { 1.0 } else { 0.75 }),
+                    if active { 2.2 } else { 1.0 },
+                    color.gamma_multiply(if active { 1.0 } else { 0.55 }),
                 ),
             ));
         }
@@ -167,7 +168,13 @@ impl CommunityGeometry {
             let color = community_color(group.number, ui.visuals().dark_mode);
             let mut job = egui::text::LayoutJob::single_section(
                 group.heading.clone(),
-                TextFormat::simple(FontId::proportional(13.0), color),
+                TextFormat::simple(
+                    egui::FontId {
+                        size: 13.0,
+                        ..egui::TextStyle::Button.resolve(ui.style())
+                    },
+                    color,
+                ),
             );
             job.wrap.max_width = (clip.width() - 12.0).min(220.0);
             job.wrap.max_rows = 1;
@@ -175,7 +182,7 @@ impl CommunityGeometry {
             let label = painter.layout_job(job);
             let anchors = outline.anchors.map(|anchor| transform * anchor);
             if let Some(rect) = space.place(anchors, label.size() + egui::vec2(10.0, 4.0)) {
-                painter.rect_filled(rect, 3, ui.visuals().panel_fill);
+                painter.rect_filled(rect, 7, ui.visuals().panel_fill);
                 painter.galley(rect.center() - label.size() * 0.5, label, color);
             }
         }

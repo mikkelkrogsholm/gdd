@@ -14,6 +14,8 @@ must do and how a check would catch a mistake. You can use GDD in any language.
 | Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
 | Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
 | Can the team continue when one agent stops? | [Verification profiles](docs/verification-profiles.md) set the required test depth. The host can pause one assignment and continue independent work. |
+| How do I keep agents on task? | [Focused execution](docs/focus.md) previews the next eligible packages. An optional Docker Agent controller limits their context, attempts, elapsed time and shared token allowance. |
+| What is being built right now? | [Follow implementation progress](docs/work-overview.md) in the native graph viewer with `gdd-viewer MODEL --run RUN` or in a terminal with `gdd work MODEL --run RUN --watch --format text`. |
 | Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
 | Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
 

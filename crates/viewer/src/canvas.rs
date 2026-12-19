@@ -1,14 +1,16 @@
 mod communities;
 mod drag;
 mod groups;
+mod paint;
+
+pub(crate) const NODE_RADIUS: u8 = 10;
 pub use communities::{CommunityGeometry, community_color};
 use drag::NodeDrag;
 pub use drag::RouteWorker;
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, TextFormat, Vec2,
-    emath::TSTransform,
+    self, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, TextFormat, Vec2, emath::TSTransform,
 };
 use graphlay::{GraphBuilder, LayoutOptions, Size};
 
@@ -83,10 +85,27 @@ struct Route {
 
 pub struct Scene<'a> {
     pub graph: &'a Graph,
+    pub progress: Option<&'a gdd::work_overview::GraphProgress>,
     pub visible: &'a Visible,
     pub folded: Option<&'a FoldProjection>,
     pub selected: Option<Selection>,
     pub show_areas: bool,
+}
+
+pub fn work_color(state: gdd::work_overview::TargetState, dark: bool) -> egui::Color32 {
+    use gdd::work_overview::TargetState::*;
+    let (light, night) = match state {
+        Assigned => ([16, 91, 190], [126, 188, 255]),
+        Review => ([126, 65, 161], [219, 164, 255]),
+        Blocked => ([181, 50, 53], [255, 145, 141]),
+        Waiting => ([145, 90, 8], [255, 198, 100]),
+        Ready => ([21, 112, 135], [119, 211, 235]),
+        Integrated => ([20, 114, 106], [81, 218, 191]),
+        Verified => ([42, 122, 49], [143, 215, 119]),
+        Unplanned => ([99, 107, 124], [169, 182, 196]),
+    };
+    let [r, g, b] = if dark { night } else { light };
+    egui::Color32::from_rgb(r, g, b)
 }
 
 impl Scene<'_> {
@@ -148,8 +167,8 @@ impl Layout {
             .iter()
             .map(|&i| {
                 let width =
-                    (24.0 + 7.0 * graph.nodes[i].label.chars().count() as f64).clamp(132.0, 236.0);
-                builder.add_box(Size::new(width, 44.0))
+                    (76.0 + 8.0 * graph.nodes[i].label.chars().count() as f64).clamp(168.0, 276.0);
+                builder.add_box(Size::new(width, 64.0))
             })
             .collect();
         let mut edge_ids = Vec::new();
@@ -232,6 +251,15 @@ impl Layout {
             .map_or(bounds, |areas| bounds.union(areas.bounds));
         // Use the same world-to-screen mapping until the primary button is released.
         let bounds = self.drag.as_ref().map_or(bounds, |drag| drag.bounds);
+        // Fit on first display only when that keeps labels readable.
+        if camera.frame.is_none() && !camera.reset_scroll && camera.zoom == Zoom::Percent(100) {
+            let fit = ((ui.available_size() - Vec2::splat(40.0))
+                / bounds.size().max(Vec2::splat(1.0)))
+            .min_elem();
+            if (0.4..1.0).contains(&fit) {
+                camera.zoom = Zoom::Fit;
+            }
+        }
         if camera.reset_scroll {
             if let Some(frame) = camera.frame.take() {
                 egui::scroll_area::State::default().store(ui.ctx(), frame.scroll_id);
@@ -329,8 +357,7 @@ impl Layout {
         let zoom = transform.scaling;
         let accent = ui.visuals().selection.stroke.color;
         let selected_fill = ui.visuals().selection.bg_fill;
-        let node_fill = ui.visuals().panel_fill;
-        let label_color = ui.visuals().strong_text_color();
+        paint::grid(ui, area.min);
         let outline = ui.visuals().widgets.hovered.bg_stroke.color;
         let mut clicked = None;
         let canvas = ui.interact(area, ui.scope_id().with("canvas"), Sense::click());
@@ -343,11 +370,12 @@ impl Layout {
         let n_routes = scene
             .folded
             .map_or(visible.edges.len(), |f| f.bundles.len());
+        let mut badges = Vec::new();
         for highlighted in [false, true] {
             let stroke = if highlighted {
-                Stroke::new((2.0 * zoom).clamp(0.7, 2.0), accent)
+                Stroke::new((2.5 * zoom).clamp(1.2, 2.6), accent)
             } else {
-                Stroke::new((1.2 * zoom).clamp(0.15, 1.2), outline)
+                Stroke::new((1.55 * zoom).clamp(0.35, 1.65), outline)
             };
             for i in 0..n_routes {
                 let (route, source, target, records, selection) = if let Some(fold) = scene.folded {
@@ -383,6 +411,11 @@ impl Layout {
                     continue;
                 }
                 let points: Vec<_> = route.points.iter().map(|&p| transform * p).collect();
+                let points = if zoom >= 0.4 && points.len() > 2 {
+                    paint::soften(&points, false, 9.0)
+                } else {
+                    points
+                };
                 if let Some(pos) = pointer {
                     for pair in points.windows(2) {
                         let distance = distance_to_segment(pos, pair[0], pair[1]);
@@ -399,7 +432,10 @@ impl Layout {
                     let center = transform * route.midpoint;
                     let galley = ui.painter().layout_no_wrap(
                         format!("×{}", records.len()),
-                        FontId::proportional((12.0 * zoom).max(10.0)),
+                        egui::FontId {
+                            size: (13.0 * zoom).max(11.0),
+                            ..egui::TextStyle::Button.resolve(ui.style())
+                        },
                         accent,
                     );
                     let rect = Rect::from_center_size(center, galley.size() + egui::vec2(8.0, 2.0));
@@ -411,11 +447,15 @@ impl Layout {
                     {
                         clicked = Some(selection);
                     }
-                    ui.painter().rect_filled(rect, 4, selected_fill);
-                    ui.painter()
-                        .galley(center - galley.size() * 0.5, galley, accent);
+                    badges.push((rect, galley));
                 }
             }
+        }
+        // Keep counts above every path when multiple routes share a lane.
+        for (rect, galley) in badges {
+            ui.painter().rect_filled(rect, 7, selected_fill);
+            ui.painter()
+                .galley(rect.center() - galley.size() * 0.5, galley, accent);
         }
 
         let n_nodes = scene.folded.map_or(visible.nodes.len(), |f| f.glyphs.len());
@@ -431,6 +471,10 @@ impl Layout {
                 continue;
             }
             let node = &graph.nodes[index];
+            let state = scene
+                .progress
+                .and_then(|progress| progress.targets.get(&node.id))
+                .filter(|_| member_count == 1);
             let response = ui
                 .interact(
                     rect,
@@ -438,62 +482,35 @@ impl Layout {
                     Sense::click_and_drag(),
                 )
                 .on_hover_cursor(egui::CursorIcon::Grab)
-                .on_hover_text(if node.open_gaps > 0 {
-                    format!("{} · {} open graph gaps", node.id, node.open_gaps)
-                } else {
-                    node.id.clone()
+                .on_hover_ui(|ui| {
+                    ui.label(crate::design::bold(&node.label, 14.0));
+                    if node.label != node.id {
+                        ui.monospace(&node.id);
+                    }
+                    ui.weak(&node.kind);
+                    if let Some(state) = state {
+                        crate::design::badge(ui, state.label(), *state);
+                    }
+                    if node.open_gaps > 0 {
+                        ui.label(format!("{} open graph gaps", node.open_gaps));
+                    }
+                    if !node.description.is_empty() {
+                        ui.label(&node.description);
+                    }
                 });
             if response.dragged() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             }
-            let active = selected_glyph == Some(slot);
-            let fill = if active || response.hovered() {
-                selected_fill
-            } else if rect.height() < 6.0 {
-                outline
-            } else {
-                node_fill
-            };
-            let border = if active || response.hovered() {
-                Stroke::new(2.0, accent)
-            } else {
-                Stroke::new(1.0, outline)
-            };
-            let painter = ui.painter();
-            painter.rect(rect, 6, fill, border, StrokeKind::Inside);
-            if node.open_gaps > 0 && zoom >= 0.4 {
-                painter.circle_filled(
-                    rect.right_top() + egui::vec2(-5.0, 5.0),
-                    3.0,
-                    ui.visuals().warn_fg_color,
-                );
-            }
             if response.clicked() {
                 clicked = Some(Selection::Node(index));
             }
-            if zoom < 0.4 {
-                continue;
+            paint::Glyph {
+                node,
+                members: member_count,
+                state: state.copied(),
+                highlighted: selected_glyph == Some(slot) || response.hovered(),
             }
-            let mut job = egui::text::LayoutJob::single_section(
-                node.label.clone(),
-                TextFormat::simple(FontId::proportional((13.0 * zoom).max(10.0)), label_color),
-            );
-            job.wrap.max_width = rect.width() - 12.0 * zoom;
-            job.wrap.max_rows = 1;
-            job.wrap.break_anywhere = true;
-            let label = painter.layout_job(job);
-            let mut center = rect.center();
-            if member_count > 1 {
-                center.y -= 7.0 * zoom;
-                painter.text(
-                    rect.center() + egui::vec2(0.0, 9.0 * zoom),
-                    egui::Align2::CENTER_CENTER,
-                    format!("{member_count} nodes"),
-                    FontId::proportional((11.0 * zoom).max(8.0)),
-                    accent,
-                );
-            }
-            painter.galley(center - label.size() * 0.5, label, label_color);
+            .draw(ui, rect, zoom);
         }
         clicked
     }
@@ -549,8 +566,9 @@ fn route_midpoint(points: &[Pos2]) -> Pos2 {
 }
 
 fn arrowhead(painter: &Painter, tip: Pos2, direction: Vec2, stroke: Stroke, zoom: f32) {
-    let back = tip - direction * (8.0 * zoom);
-    let side = egui::vec2(-direction.y, direction.x) * (4.0 * zoom);
+    let length = (9.0 * zoom).clamp(1.0, 12.0);
+    let back = tip - direction * length;
+    let side = egui::vec2(-direction.y, direction.x) * (0.46 * length);
     painter.add(egui::Shape::convex_polygon(
         vec![tip, back + side, back - side],
         stroke.color,
@@ -660,6 +678,26 @@ mod tests {
     }
 
     #[test]
+    fn rounded_bends_preserve_ports_and_stay_inside_the_routed_bounds() {
+        let p = egui::pos2;
+        let route = [p(0., 20.), p(40., 20.), p(40., 0.), p(42., 0.)];
+        let path = paint::soften(&route, false, 9.0);
+        assert_eq!(path.first(), route.first());
+        assert_eq!(path.last(), route.last());
+        assert_eq!(path[1].y, 20.);
+        assert_eq!(path[path.len() - 2].y, 0.);
+        assert!(
+            path.iter()
+                .all(|&point| Rect::from_points(&route).contains(point))
+        );
+        assert!(
+            path.windows(2)
+                .all(|pair| pair[0].x <= pair[1].x && pair[0].y >= pair[1].y)
+        );
+        assert!(path.iter().any(|p| p.x < 40. && p.y < 20.));
+    }
+
+    #[test]
     fn canvas_paints_only_the_visible_records_at_their_original_positions() {
         let graph = graph(&["first", "hidden", "last"], &[(0, 2), (0, 2), (0, 1)]);
         let layout = Layout::new(&graph).unwrap();
@@ -674,6 +712,7 @@ mod tests {
             layout.draw(
                 ui,
                 &Scene {
+                    progress: None,
                     graph: &graph,
                     visible: &visible,
                     folded: None,
@@ -695,7 +734,7 @@ mod tests {
                 _ => {}
             }
         }
-        assert_eq!(labels, ["first", "last"]);
+        assert_eq!(labels, ["first", "Component", "last", "Component"]);
         let expected: Vec<_> = layout.routes[1]
             .points
             .iter()
@@ -715,6 +754,7 @@ mod tests {
         assert_eq!(layout.nodes.len(), fold.glyphs.len());
         assert_eq!(layout.routes.len(), fold.bundles.len());
         let scene = Scene {
+            progress: None,
             graph: &graph,
             visible: &visible,
             folded: Some(&fold),

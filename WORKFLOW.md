@@ -4,6 +4,11 @@ The workflow uses GDD 0.2 or 0.3 to prepare code work and track its
 integration. Existing agents from any vendor can use it. The CLI
 and Rust API produce plans and journal records. The host chooses and executes commands.
 
+For an optional controller, [focused execution](docs/focus.md) reads this
+same journal. Preview the next package briefs locally. With explicit approval,
+`gdd focus run` starts Docker Agent workers and calls a host selected by the
+operator. The existing workflow commands remain independent of Docker.
+
 A lead agent chooses a bounded objective, implementation, code base, packages, and
 file areas. The tool derives context, contracts, pseudocode, rules,
 scenarios, source lineage, design references, extension semantics, and required

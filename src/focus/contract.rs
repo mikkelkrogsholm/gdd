@@ -1,0 +1,263 @@
+use super::{Json, invalid, io, json};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Contract {
+    format: String,
+    pub plan_revision: String,
+    pub queue: Vec<Item>,
+    pub limits: Limits,
+    pub agents: BTreeMap<String, Agent>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Item {
+    pub package: String,
+    pub agent: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Limits {
+    pub total_tokens: u64,
+    pub tokens_per_attempt: u64,
+    pub max_attempts: usize,
+    pub max_parallel: usize,
+    pub max_iterations: u32,
+    pub total_seconds: u64,
+    pub attempt_seconds: u64,
+    pub brief_bytes: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Agent {
+    pub model: String,
+    pub instruction: String,
+    #[serde(default)]
+    pub thinking_budget: Option<ThinkingBudget>,
+    #[serde(default)]
+    pub tools: Vec<String>,
+    #[serde(default)]
+    pub sub_agents: Vec<String>,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum ThinkingBudget {
+    Minimal,
+    Low,
+    Medium,
+    High,
+    XHigh,
+    Max,
+}
+
+impl Contract {
+    pub fn read(data: &Json, plan: &Json) -> io::Result<Self> {
+        let spec: Self = serde_json::from_value(data.clone())?;
+        if spec.format != "gdd-focus/0.1" || plan["revision"] != spec.plan_revision {
+            return Err(invalid(
+                "Expected gdd-focus/0.1 and the exact frozen plan revision.",
+            ));
+        }
+        let l = &spec.limits;
+        if l.tokens_per_attempt == 0
+            || l.tokens_per_attempt > l.total_tokens
+            || l.max_attempts == 0
+            || !(1..=16).contains(&l.max_parallel)
+            || l.max_iterations == 0
+            || l.attempt_seconds == 0
+            || l.attempt_seconds > l.total_seconds
+            || l.brief_bytes == 0
+        {
+            return Err(invalid(
+                "Supply positive limits, 1..16 workers and an attempt within the shared allowance.",
+            ));
+        }
+        let mut selected = BTreeSet::new();
+        let packets = plan["packages"].as_array().expect("verified plan");
+        for packet in packets {
+            for field in ["read_resources", "write_resources"] {
+                for resource in packet[field].as_array().into_iter().flatten() {
+                    let name = resource.as_str().expect("verified path");
+                    if name.split('/').any(|p| matches!(p, "" | "." | ".."))
+                        || name
+                            .chars()
+                            .any(|c| c.is_control() || matches!(c, ',' | '=' | '{' | '}'))
+                    {
+                        return Err(invalid(
+                            "Focused workers need explicit relative file names, without directory grants or permission patterns.",
+                        ));
+                    }
+                }
+            }
+        }
+        for item in &spec.queue {
+            if !selected.insert(item.package.as_str())
+                || !packets.iter().any(|p| p["id"] == item.package)
+                || !spec.agents.contains_key(&item.agent)
+            {
+                return Err(invalid(
+                    "Queue entries must name unique approved packages and local workers.",
+                ));
+            }
+        }
+        if selected.is_empty() || selected.len() != packets.len() {
+            return Err(invalid(
+                "Order every package exactly once. Use a smaller workplan to narrow the mandate.",
+            ));
+        }
+        for (name, worker) in &spec.agents {
+            if name.is_empty()
+                || !name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                || worker.instruction.trim().is_empty()
+                || !worker
+                    .model
+                    .split_once('/')
+                    .is_some_and(|(p, m)| !p.is_empty() && !m.is_empty())
+                || worker.sub_agents.iter().any(|id| {
+                    spec.agents
+                        .get(id)
+                        .is_none_or(|child| !child.sub_agents.is_empty())
+                })
+                || worker.tools.len() > 1
+                || worker.tools.iter().any(|t| t != "file")
+            {
+                return Err(invalid(
+                    "Expected a native worker, provider/model, instructions, one level of local delegation and supported tools.",
+                ));
+            }
+        }
+        Ok(spec)
+    }
+}
+
+/// Preserve review obligations without embedding every reachable node or its history.
+pub(super) fn brief(
+    plan: &Json,
+    base: &str,
+    package: &str,
+    id: &str,
+    limit: usize,
+) -> io::Result<Json> {
+    let packet = plan["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == package)
+        .unwrap();
+    let mut targets = serde_json::Map::new();
+    for target in packet["implementation_targets"].as_array().unwrap() {
+        let key = target.as_str().unwrap();
+        let node = &packet["model_slice"]["nodes"][key];
+        if node.is_null() {
+            return Err(invalid(
+                "A required target is missing from the frozen packet.",
+            ));
+        }
+        targets.insert(key.to_owned(), node.clone());
+    }
+    let mut rules = serde_json::Map::new();
+    let mut checks = serde_json::Map::new();
+    for requirement in packet["required_checks"]
+        .as_array()
+        .expect("verified checks")
+    {
+        let key = requirement["rule"].as_str().expect("verified rule");
+        let node = &packet["model_slice"]["nodes"][key];
+        if node.is_null() {
+            return Err(invalid(
+                "A required rule is missing from the frozen packet.",
+            ));
+        }
+        rules.insert(key.to_owned(), node.clone());
+        for id in requirement["checks"]
+            .as_array()
+            .expect("verified check IDs")
+        {
+            let id = id.as_str().expect("verified check ID");
+            let check = &packet["check_plans"][id];
+            if check.is_null() {
+                return Err(invalid(
+                    "A required check is missing from the frozen packet.",
+                ));
+            }
+            checks.insert(id.to_owned(), check.clone());
+        }
+    }
+    let links: Vec<_> = packet["knowledge"]["links"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|link| {
+            link["target"]
+                .as_str()
+                .is_some_and(|t| targets.contains_key(t) || rules.contains_key(t))
+        })
+        .collect();
+    let omitted = packet["context"]["nodes"]
+        .as_array()
+        .unwrap()
+        .len()
+        .saturating_sub(targets.len() + rules.len());
+    let mut value = json!({
+        "format":"gdd-focus-brief/0.1","attempt":id,"package":package,
+        "objective":plan["request"]["objective"],"implementation":plan["request"]["implementation"],
+        "plan_revision":plan["revision"],"spec_revision":plan["spec_revision"],"base_code_revision":base,
+        "packet_revision":crate::canonical_digest(packet),
+        "omitted_nodes":omitted,
+        "targets":targets,"rules":rules,"check_plans":checks,"knowledge_links":links,
+        "sources":packet["model_slice"]["sources"],
+        "instructions":"Only change declared write resources. Report other findings separately. Request missing context from the host using the packet revision. Do not approve your own work."
+    });
+    for field in [
+        "scope",
+        "deliverables",
+        "integration_plan",
+        "read_resources",
+        "write_resources",
+        "locked_contracts",
+        "required_checks",
+        "verification_levels",
+    ] {
+        if let Some(v) = packet.get(field) {
+            value[field] = v.clone()
+        }
+    }
+    let size = serde_json::to_vec(&value)?.len();
+    if size > limit {
+        return Err(invalid(format!(
+            "{package} needs {size} brief bytes, above {limit}. Split the package or review its limit."
+        )));
+    }
+    Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unrelated_bodies_are_excluded_but_required_checks_and_wiki_pointers_survive() {
+        let mut plan: Json = serde_json::from_str(include_str!(
+            "../../examples/agent-native/workflow.plan.json"
+        ))
+        .unwrap();
+        let packet = &mut plan["packages"][0];
+        packet["model_slice"]["nodes"]["action.tax"]["description"] = json!("unrelated-sentinel");
+        packet["check_plans"]["check.extra"] = json!({"description":"unrelated-sentinel"});
+        packet["check_plans"]["check.demo.all"]["negative_controls"] = json!(["required-sentinel"]);
+        packet["verification_levels"] = json!({"action.discount":"defensive"});
+        packet["knowledge"] = json!({"links":[{"target":"action.discount","excerpt_ref":"section-4"},{"target":"action.tax","excerpt_ref":"unrelated-sentinel"}]});
+        let data = brief(&plan, "base", "package.discount", "focus.1", 12000).unwrap();
+        assert!(!data.to_string().contains("unrelated-sentinel"));
+        assert!(data.to_string().contains("required-sentinel"));
+        assert_eq!(data["knowledge_links"][0]["excerpt_ref"], "section-4");
+        assert_eq!(data["verification_levels"]["action.discount"], "defensive");
+    }
+}

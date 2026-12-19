@@ -16,6 +16,11 @@ never invoke them from graph content, pseudocode or a check method label. The
 caller must already have authorization for the selected command and edits.
 Worker results and externally supplied receipts do not grant host trust.
 
+The optional [Docker Agent controller](docs/focus.md#trusted-host-protocol)
+calls an explicit executable during preparation, inspection, integration
+and acceptance. Its operator owns isolation, observed changes, independent
+checks and recovery. No callback runs during a preview.
+
 ## Choose a scope and actual code base
 
 Refine the intended slice, assess readiness, and preserve the model snapshot.

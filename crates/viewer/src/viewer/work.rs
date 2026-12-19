@@ -8,13 +8,21 @@ use super::Viewer;
 impl Viewer {
     pub(super) fn show_work(&mut self, ui: &mut Ui, node: Option<usize>) {
         let graph = Arc::clone(&self.graph);
-        let Some(work) = &graph.work else { return };
+        let Some(report) = self.work.report.clone() else {
+            return;
+        };
+        let work = &report.overview;
         ui.separator();
-        ui.heading("Work status");
+        let selected = node.map(|i| graph.nodes[i].id.as_str());
+        ui.horizontal_wrapped(|ui| {
+            ui.heading("Work status");
+            if let Some(state) = selected.and_then(|id| self.work.graph()?.targets.get(id)) {
+                crate::design::badge(ui, state.label(), *state);
+            }
+        });
         if !work.plan_current {
             ui.label("This workplan is out of date or unresolved. Package activity is historical.");
         }
-        let selected = node.map(|i| graph.nodes[i].id.as_str());
         let mut packages = work
             .packages
             .iter()
@@ -50,7 +58,7 @@ impl Viewer {
             let state = if package.phase == "pending" && package.available {
                 "available"
             } else if package.phase == "pending" && !package.blockers.is_empty() {
-                "blocked"
+                "waiting"
             } else {
                 &package.phase
             };
@@ -66,6 +74,14 @@ impl Viewer {
                     }
                     if let Some(attempt) = &package.attempt {
                         ui.label(format!("Attempt: {attempt}"));
+                    }
+                    if let Some(worker) = report
+                        .progress
+                        .as_ref()
+                        .and_then(|p| p.focus.as_ref())
+                        .and_then(|m| m.agents.get(&package.id))
+                    {
+                        ui.label(format!("Worker · {worker}"));
                     }
                     for (id, level) in &package.verification_levels {
                         ui.label(format!("{id} · {level}"));
@@ -111,7 +127,7 @@ impl Viewer {
 }
 
 fn show_checks(ui: &mut Ui, package: &WorkPackage, integrated: &str, assessed: Option<&str>) {
-    ui.strong("Implementation evidence");
+    crate::design::section(ui, "Implementation evidence");
     if let Some(result) = package.verification {
         if let Some(revision) = assessed
             && revision != integrated

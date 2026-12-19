@@ -101,6 +101,8 @@ HTML implementations. Update the relevant row when its contract changes.
 | Context, parallel planning and import audit | `gdd-context/0.2`, `gdd-parallel-plan/0.2`, `gdd-import-audit/0.2` | The affected projection or planning contract changes |
 | Workplan and workflow result | `gdd-workplan/0.1`, `gdd-workplan/0.2`, `gdd-workflow-result/0.1` | The affected workflow contract changes |
 | Runs, events, status and dispatch | `gdd-run/0.1`, `gdd-run-event/0.1`, `gdd-run-status/0.1`, `gdd-dispatch/0.1` | The affected execution or dispatch contract changes |
+| [Focused execution](docs/focus.md) | `gdd-focus/0.1`, `gdd-focus-brief/0.1`, `gdd-focus-host/0.1`, `gdd-focus-report/0.1` | Mandate, worker input, callback or report semantics change |
+| [Work overview](docs/work-overview.md) | `gdd-work-overview/0.1` with optional `progress` | Package phases, graph target counting or evidence attribution change |
 | Host checks and code snapshots | `gdd-host-check/0.1`, `gdd-code-snapshot/0.1` | Host evidence or code identity contract changes |
 | Project initialization | `gdd-init/0.1` | Initialization result contract changes |
 | Project status, impact and comparison | `gdd-status/0.1`, `gdd-impact/0.1`, `gdd-model-diff/0.1` | The affected inspection contract changes |

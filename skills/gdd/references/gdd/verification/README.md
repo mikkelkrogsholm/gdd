@@ -14,7 +14,12 @@ The [CLI model](cli/gdd.json) applies the defensive verification level to
 `action.pdd`. See [the profile and interruption checks](profiles.md) for
 the pre-implementation predictions and the reproduction commands.
 
-The optional [workspace](workspace.json) adds three separate contracts to
+The [focused execution graph](execution/gdd-graph.md) adds an optional
+[Docker Agent workflow](execution/README.md). Its [seven decisions](execution/claims.md)
+have [independent check plans](execution/records.json). Their scope is separate
+from the proof of the decision functions below.
+
+The optional [workspace](workspace.json) connects the other contracts to
 the decision graph. Read the [pre-implementation challenges](workspaces/claims.md),
 then [replay the renderer change](workspaces/experiment.md) to compare a
 prediction with observed CLI and library behavior. The [workspace guide](../docs/workspaces.md)

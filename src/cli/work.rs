@@ -1,8 +1,8 @@
 use crate::{DisplayFormat, tool_input, write_output, write_text};
 use clap::{Args, Subcommand};
 use gdd::issues::{self, GitHub};
-use gdd::work_overview::{WorkOverview, work_overview, work_overview_text};
-use std::io;
+use gdd::work_overview::{WorkOverview, WorkReport, work_overview};
+use std::io::{self, Write};
 use std::path::PathBuf;
 
 #[derive(Args)]
@@ -39,6 +39,9 @@ pub struct WorkArgs {
     format: DisplayFormat,
     #[arg(long)]
     output: Option<PathBuf>,
+    /// Follow changes every two seconds until interrupted. JSON emits one object per change.
+    #[arg(long,conflicts_with_all=["output","refresh_issues"])]
+    watch: bool,
 }
 
 fn github() -> GitHub {
@@ -49,32 +52,58 @@ fn github() -> GitHub {
     GitHub::new(token)
 }
 
-pub fn show(args: WorkArgs) -> io::Result<()> {
-    let mut report = args.run.overview()?;
+fn snapshot(args: &WorkArgs) -> io::Result<WorkReport> {
+    let mut report = WorkReport::read(
+        &args.run.path,
+        &args.run.run,
+        args.run.host_context.as_deref(),
+    )?;
     report.retain_scope(&args.scope)?;
-    if let Some(root) = args.issues {
+    if let Some(root) = &args.issues {
         if !root.is_dir() {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
                 format!("Issue links directory does not exist: {}", root.display()),
             ));
         }
-        let github = github();
-        for package in &mut report.packages {
-            if let Some(mut link) = issues::lookup(&root, &report.project_id, &package.id)? {
-                if args.refresh_issues && link.is_github() {
+        let github = args.refresh_issues.then(github);
+        for package in &mut report.overview.packages {
+            if let Some(mut link) = issues::lookup(root, &report.overview.project_id, &package.id)?
+            {
+                if let Some(github) = &github
+                    && link.is_github()
+                {
                     link.github = Some(github.inspect(&link)?);
                 }
                 package.issue = Some(link);
             }
         }
     }
+    Ok(report)
+}
+
+pub fn show(args: WorkArgs) -> io::Result<()> {
+    if args.watch {
+        let mut last = None;
+        loop {
+            let report = snapshot(&args)?;
+            let data = match args.format {
+                DisplayFormat::Json => serde_json::to_string(&report)?,
+                DisplayFormat::Text => report.text(),
+            };
+            if last.as_ref() != Some(&data) {
+                let mut out = io::stdout().lock();
+                writeln!(out, "{data}")?;
+                out.flush()?;
+                last = Some(data);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+    }
+    let report = snapshot(&args)?;
     match args.format {
         DisplayFormat::Json => write_output(args.output.as_deref(), &report),
-        DisplayFormat::Text => write_text(
-            args.output.as_deref(),
-            &work_overview_text(&report, &args.scope),
-        ),
+        DisplayFormat::Text => write_text(args.output.as_deref(), &report.text()),
     }
 }
 

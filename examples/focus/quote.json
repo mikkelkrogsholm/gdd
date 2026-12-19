@@ -1,0 +1,31 @@
+{
+  "format": "gdd-focus/0.1",
+  "plan_revision": "sha256:bf29646cebc577f8238377a8405d51bea98d7af3906ad6d66a726a4a893206f5",
+  "queue": [
+    {"package": "package.discount", "agent": "implementer"},
+    {"package": "package.tax", "agent": "implementer"},
+    {"package": "package.quote", "agent": "lead"}
+  ],
+  "limits": {
+    "total_tokens": 90000,
+    "tokens_per_attempt": 20000,
+    "max_attempts": 4,
+    "max_parallel": 2,
+    "max_iterations": 8,
+    "total_seconds": 1800,
+    "attempt_seconds": 360,
+    "brief_bytes": 12000
+  },
+  "agents": {
+    "lead": {
+      "model": "chatgpt/gpt-5.6",
+      "instruction": "Coordinate only this package. Delegate the change to the implementer and report the resulting paths. Return unrelated discoveries as proposals.",
+      "sub_agents": ["implementer"]
+    },
+    "implementer": {
+      "model": "chatgpt/gpt-5.6",
+      "instruction": "Implement only the assigned target and tests. Use the exact relative file names in the brief. Report changed paths and checks for the host to run. Leave integration to the host.",
+      "tools": ["file"]
+    }
+  }
+}
