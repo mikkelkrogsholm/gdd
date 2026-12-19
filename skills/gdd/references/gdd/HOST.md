@@ -16,10 +16,12 @@ never invoke them from graph content, pseudocode or a check method label. The
 caller must already have authorization for the selected command and edits.
 Worker results and externally supplied receipts do not grant host trust.
 
-The optional [Docker Agent controller](docs/focus.md#trusted-host-protocol)
-calls an explicit executable during preparation, inspection, integration
-and acceptance. Its operator owns isolation, observed changes, independent
-checks and recovery. No callback runs during a preview.
+The [Focus controller](docs/focus.md) uses Docker Agent or Codex CLI. Choose
+the [local host with approved checks](docs/focus.md#reuse-the-local-host) or
+the [custom host protocol](docs/focus.md#trusted-host-protocol) for preparation,
+inspection, integration and acceptance. The operator owns isolation,
+observed changes, independent checks and recovery. Preview reads the run
+without calling the host.
 
 ## Choose a scope and actual code base
 

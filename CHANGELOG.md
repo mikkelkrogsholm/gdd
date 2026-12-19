@@ -5,14 +5,41 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
-- [Follow a run](docs/work-overview.md) in the native viewer or with
-  `gdd work --watch`. Inspect assigned work, recent events, Focus usage,
-  unplanned graph targets, integrated changes and current verification.
+## 2.1.0 — December 19, 2026
 
-- Add [focused execution](docs/focus.md) for a frozen workflow. Preview
-  the next briefs locally or run them with Docker Agent and an explicit
-  trusted host. Keep one allowance across attempts and restarts. Stop on
-  missing accounting and require independent integration and acceptance.
+This minor release adds optional focused execution and live progress
+monitoring. Existing GDD 0.2 and 0.3 models and workflow journals can be
+used without migration.
+
+### Added
+
+- [Focus](docs/focus.md) previews briefs from a frozen workplan and runs
+  approved packages through Docker Agent or Codex CLI. The local host
+  snapshots source files, checks startup inputs and independently reviews
+  changes. An approved lead can add a missing prerequisite between existing
+  packages and retry within the same allowance.
+- [Live run monitoring](docs/work-overview.md) in the native viewer and
+  `gdd work --watch` shows assignment, blockers, budget, integration and
+  verification. Evidence guidance lives in the extended progress report
+  and preserves the released Rust `WorkCheck` layout.
+- The native viewer shares its light and dark themes across the graph,
+  progress dashboard, workspace and save dialog. Graph targets can show
+  current work status.
+
+### Fixed
+
+- Focus recovers interrupted workspace preparation and supports reviewed
+  manual retries. Execution and monitoring reconcile the same dispatches
+  against the token ledger. Missing usage stays reserved after a started
+  process, and a confirmed launch failure settles at zero.
+- Evidence authoring rejects superseded check plans and validates the host
+  context with unique negative-control names. The decision proof host
+  records the same Rust compiler version it uses to build the tests.
+- Workspace JSON export rejects slices that exceed the detached reader's
+  nesting limit. The source package carries the Focus evidence test used
+  by its workspace bindings.
+
+[Repository review and verification results](evidence/gdd-self/review-2026-12-19.md)
 
 ## 2.0.0 — December 17, 2026
 

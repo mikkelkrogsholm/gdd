@@ -1,10 +1,65 @@
-//! A single writer drives the journal. Only Docker invocations run concurrently.
-use super::{Attempt, Job, Json, Path, docker, fs, invalid, io, json, now_ms, parse, workflow_run};
+//! A single writer drives the journal. Only worker invocations run concurrently.
+use super::contract::{Contract, Runner};
+use super::local_host::LocalHost;
+use super::{
+    Attempt, Job, Json, Path, codex, continuation, docker, fs, invalid, io, json, now_ms, parse,
+    workflow_run,
+};
 use crate::host::process::{Execution, collect};
 use crate::input;
+use std::io::{Seek, Write};
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::Duration;
+
+pub(super) struct Outcome {
+    pub tokens: Option<u64>,
+    pub reason: &'static str,
+}
+
+impl Outcome {
+    pub(super) fn unknown() -> Self {
+        Self {
+            tokens: None,
+            reason: "unconfirmed",
+        }
+    }
+
+    pub(super) fn deadline(tokens: Option<u64>) -> Self {
+        Self {
+            tokens,
+            reason: "deadline",
+        }
+    }
+}
+
+pub(super) fn stdin_bytes(bytes: &[u8]) -> io::Result<Stdio> {
+    let mut file = tempfile::tempfile()?;
+    file.write_all(bytes)?;
+    file.rewind()?;
+    Ok(Stdio::from(file))
+}
+
+fn launch(contract: &Contract, work: &Work<'_>, deadline: u64) -> io::Result<Outcome> {
+    match contract.runner {
+        Runner::Docker => docker::launch(contract, &work.workspace, work.item, deadline),
+        Runner::Codex => codex::launch(contract, &work.workspace, work.item, deadline),
+    }
+}
+
+enum Host<'a> {
+    Program(&'a Path),
+    Local(Box<LocalHost>),
+}
+
+impl Host<'_> {
+    fn identity(&self) -> io::Result<String> {
+        match self {
+            Self::Program(path) => Ok(crate::sha256(&fs::read(path)?)),
+            Self::Local(host) => Ok(host.identity.clone()),
+        }
+    }
+}
 
 struct Work<'a> {
     item: &'a Json,
@@ -22,11 +77,15 @@ impl Work<'_> {
 impl Job<'_> {
     fn host(
         &self,
-        program: &Path,
+        host: &Host<'_>,
         stage: &str,
         item: &Json,
         workspace: Option<&Path>,
     ) -> io::Result<Json> {
+        let program = match host {
+            Host::Program(program) => program,
+            Host::Local(host) => return host.call(self, stage, item, workspace),
+        };
         let request = json!({
             "format":"gdd-focus-host/0.1","stage":stage,"run":self.run,"model":self.model,
             "contract_revision":self.ledger.contract_revision,"workflow_revision":self.status.revision,
@@ -37,7 +96,8 @@ impl Job<'_> {
             return Err(invalid("The approved host program changed."));
         }
         let mut cmd = Command::new(program);
-        cmd.arg(stage).stdin(docker::stdin_json(&request)?);
+        cmd.arg(stage)
+            .stdin(stdin_bytes(&serde_json::to_vec(&request)?)?);
         let ms = self.ledger.deadline_ms.saturating_sub(now_ms()?);
         if ms == 0 {
             return Err(invalid("The host deadline expired."));
@@ -90,9 +150,9 @@ impl Job<'_> {
 
     fn prepare<'a>(
         &self,
-        host: &Path,
+        host: &Host<'_>,
         batch: &'a [Json],
-        path: &Path,
+        contract_path: &Path,
     ) -> io::Result<Vec<Work<'a>>> {
         let mut work: Vec<Work> = vec![];
         for item in batch {
@@ -118,9 +178,10 @@ impl Job<'_> {
             if !raw.is_absolute()
                 || !dir.is_dir()
                 || dir.starts_with(self.run)
-                || [self.run, self.model, host, path]
+                || [self.run, self.model, contract_path]
                     .iter()
                     .any(|p| p.starts_with(&dir))
+                || matches!(host, Host::Program(program) if program.starts_with(&dir))
                 || work
                     .iter()
                     .any(|w| w.workspace.starts_with(&dir) || dir.starts_with(&w.workspace))
@@ -145,7 +206,7 @@ impl Job<'_> {
         Ok(())
     }
 
-    fn review(&mut self, host: &Path, w: &Work) -> io::Result<()> {
+    fn review(&mut self, host: &Host<'_>, w: &Work) -> io::Result<()> {
         let inspection = self.host(host, "inspect", w.item, Some(&w.workspace))?;
         if let Some(reason) = inspection.get("block") {
             return self.block(
@@ -159,7 +220,9 @@ impl Job<'_> {
         for key in ["summary", "artifact_uri", "changed_resources"] {
             submit[key] = inspection[key].clone()
         }
-        self.apply(submit, None)?;
+        if !self.apply(submit, None)? {
+            return self.block(w, "needs-review");
+        }
         let review = self.host(host, "integrate", w.item, Some(&w.workspace))?;
         if review["review"]["verdict"] != "PASS" {
             return Ok(());
@@ -209,16 +272,7 @@ impl Job<'_> {
         let results = std::thread::scope(|scope| {
             let workers: Vec<_> = work
                 .iter()
-                .map(|w| {
-                    scope.spawn(|| {
-                        docker::launch(
-                            &self.contract,
-                            &w.workspace,
-                            w.item,
-                            self.ledger.deadline_ms,
-                        )
-                    })
-                })
+                .map(|w| scope.spawn(|| launch(&self.contract, w, self.ledger.deadline_ms)))
                 .collect();
             workers
                 .into_iter()
@@ -226,7 +280,7 @@ impl Job<'_> {
                     h.join()
                         .ok()
                         .and_then(Result::ok)
-                        .unwrap_or_else(docker::Outcome::unknown)
+                        .unwrap_or_else(Outcome::unknown)
                 })
                 .collect::<Vec<_>>()
         });
@@ -247,12 +301,55 @@ impl Job<'_> {
     }
 }
 
-/// Run an explicitly approved local host and Docker Agent. The caller must
+/// Run an explicitly approved local host and worker runtime. The caller must
 /// isolate worker access to the host, journal, source tree and credentials.
 pub fn run(model: &Path, run: &Path, path: &Path, host: &Path) -> io::Result<Json> {
     if !host.is_absolute() {
         return Err(invalid("Pass an absolute path to the trusted host."));
     }
+    run_with(model, run, path, host, false, None)
+}
+
+/// Check a local host policy and runner before any worker starts.
+pub fn preflight(model: &Path, run: &Path, contract: &Path, policy: &Path) -> io::Result<Json> {
+    let (model, run, contract) = (
+        model.canonicalize()?,
+        run.canonicalize()?,
+        contract.canonicalize()?,
+    );
+    let job = Job::open(&model, &run, &contract)?;
+    LocalHost::open(policy, &job)?.preflight(&job)
+}
+
+/// Run Focus with operator-chosen local inputs and trusted host commands.
+pub fn run_local(model: &Path, run: &Path, contract: &Path, policy: &Path) -> io::Result<Json> {
+    run_with(model, run, contract, policy, true, None)
+}
+
+/// Run a local host with an explicitly approved lead that can add missing
+/// dependencies between already approved packages.
+pub fn run_local_with_lead(
+    model: &Path,
+    run: &Path,
+    contract: &Path,
+    policy: &Path,
+    lead: &Path,
+) -> io::Result<Json> {
+    if !lead.is_absolute() {
+        return Err(invalid("Pass an absolute path to the trusted Focus lead."));
+    }
+    let lead = lead.canonicalize()?;
+    run_with(model, run, contract, policy, true, Some(&lead))
+}
+
+fn run_with(
+    model: &Path,
+    run: &Path,
+    path: &Path,
+    host: &Path,
+    local: bool,
+    lead: Option<&Path>,
+) -> io::Result<Json> {
     let (model, run, path, host) = (
         model.canonicalize()?,
         run.canonicalize()?,
@@ -266,25 +363,78 @@ pub fn run(model: &Path, run: &Path, path: &Path, host: &Path) -> io::Result<Jso
         .open(run.join(".focus.lock"))?;
     lock.try_lock()
         .map_err(|_| invalid("A focus controller already owns this run."))?;
-    let digest = crate::sha256(&fs::read(&host)?);
     let mut job = Job::open(&model, &run, &path)?;
+    let host = if local {
+        Host::Local(Box::new(LocalHost::open(&host, &job)?))
+    } else {
+        Host::Program(&host)
+    };
+    let digest = host.identity()?;
     let revision = job.ledger.contract_revision.clone();
     if job.ledger.host_sha256.get_or_insert(digest.clone()) != &digest {
         return Err(invalid("Cannot resume with a different host program."));
     }
-    job.ledger.save(&run)?;
+    let lead = match (&host, lead) {
+        (Host::Local(local), Some(lead)) => {
+            local.check_lead(&job, lead)?;
+            continuation::Continuation::bind(&mut job.ledger, lead)?;
+            Some((local.as_ref(), lead))
+        }
+        (_, None) if job.ledger.continuation.is_none() => None,
+        _ => {
+            return Err(invalid(
+                "Resume this run with its approved local Focus lead.",
+            ));
+        }
+    };
+    let mut report = job.report()?;
+    let mut startup_checked = false;
+    let mut saved = false;
     loop {
-        let mut report = job.report()?;
-        match report["status"].as_str() {
-            Some("needs_acceptance") => {
+        let may_repair = matches!(
+            report["status"].as_str(),
+            Some("ready" | "waiting" | "needs_decision")
+        );
+        if !startup_checked
+            && let Host::Local(host) = &host
+            && (report["status"] == "ready"
+                || (lead.is_some() && may_repair && continuation::may_call_lead(&job)?))
+        {
+            let preflight = host.preflight(&job)?;
+            host.record_preflight(&preflight)?;
+            if preflight["status"] != "ready" {
+                report["status"] = json!("preflight_blocked");
+                report["preflight"] = preflight;
+                return Ok(report);
+            }
+            startup_checked = true;
+            report = job.report()?;
+        }
+        if !saved {
+            job.ledger.save(&run)?;
+            saved = true;
+        }
+        let repair = if let Some((local, lead)) = lead
+            && matches!(
+                report["status"].as_str(),
+                Some("ready" | "waiting" | "needs_decision")
+            ) {
+            continuation::apply(&job)? || continuation::consider(&mut job, local, lead)?
+        } else {
+            false
+        };
+        match (repair, report["status"].as_str()) {
+            (false, Some("needs_acceptance")) => {
                 let reply = job.host(&host, "accept", &Json::Null, None)?;
-                if job.apply(json!({"type":"accept"}), Some(&reply["host_context"]))? {
+                if !reply["host_context"].is_null()
+                    && job.apply(json!({"type":"accept"}), Some(&reply["host_context"]))?
+                {
                     report["status"] = json!("accepted");
                     report["workflow_revision"] = json!(job.status.revision);
                 }
                 return Ok(report);
             }
-            Some("ready") => {
+            (false, Some("ready")) => {
                 let work = job.prepare(&host, report["batch"].as_array().unwrap(), &path)?;
                 job.dispatch(&work)?;
                 for w in &work {
@@ -296,6 +446,7 @@ pub fn run(model: &Path, run: &Path, path: &Path, host: &Path) -> io::Result<Jso
                     }
                 }
             }
+            (true, _) => {}
             _ => return Ok(report),
         }
         job = Job::open(&model, &run, &path)?;
@@ -304,5 +455,6 @@ pub fn run(model: &Path, run: &Path, path: &Path, host: &Path) -> io::Result<Jso
         {
             return Err(invalid("The contract or host changed during execution."));
         }
+        report = job.report()?;
     }
 }

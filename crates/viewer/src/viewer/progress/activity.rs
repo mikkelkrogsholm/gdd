@@ -28,15 +28,32 @@ fn heading(ui: &mut Ui, title: &str, detail: String) {
     }
 }
 
+pub(super) fn startup(ui: &mut Ui, p: &Progress) {
+    let Some(startup) = &p.startup else {
+        return;
+    };
+    if startup.blocked() {
+        panel(ui).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(bold(startup.label(), 16.0).color(color(ui, State::Blocked)));
+            for check in startup.checks.iter().filter(|check| check.status != "pass") {
+                ui.label(format!("{} · {}", check.id, check.reason));
+            }
+        });
+    } else {
+        ui.label(RichText::new(startup.label()).size(13.0).color(muted(ui)));
+    }
+}
+
 pub(super) fn budget(ui: &mut Ui, p: &Progress) {
+    if let Some(error) = &p.focus_error {
+        ui.colored_label(
+            ui.visuals().error_fg_color,
+            format!("Focus status incomplete · {error}"),
+        );
+        ui.add_space(10.0);
+    }
     let Some(m) = &p.focus else {
-        if let Some(error) = &p.focus_error {
-            ui.colored_label(
-                ui.visuals().error_fg_color,
-                format!("Focus accounting unavailable · {error}"),
-            );
-            ui.add_space(10.0);
-        }
         return;
     };
     panel(ui).show(ui, |ui| {
@@ -96,6 +113,10 @@ pub(super) fn budget(ui: &mut Ui, p: &Progress) {
         };
         if let Some((msg, state)) = status {
             ui.label(RichText::new(msg).size(13.0).color(color(ui, state)));
+        }
+        if let Some(reason) = &m.lead_decision {
+            ui.label(bold("Lead decision required", 13.0).color(color(ui, State::Review)));
+            ui.label(reason);
         }
     });
     ui.add_space(12.0);

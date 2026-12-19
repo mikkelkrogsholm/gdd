@@ -6,8 +6,10 @@ and Rust API produce plans and journal records. The host chooses and executes co
 
 For an optional controller, [focused execution](docs/focus.md) reads this
 same journal. Preview the next package briefs locally. With explicit approval,
-`gdd focus run` starts Docker Agent workers and calls a host selected by the
-operator. The existing workflow commands remain independent of Docker.
+`gdd focus run` starts Docker Agent or Codex CLI workers through an approved
+local or custom host. The local host checks startup inputs and can apply a
+reviewed scheduling repair. Focus is included in GDD 2.1. The journal and
+standard workflow commands work with any host.
 
 A lead agent chooses a bounded objective, implementation, code base, packages, and
 file areas. The tool derives context, contracts, pseudocode, rules,

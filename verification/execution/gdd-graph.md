@@ -1,5 +1,5 @@
-<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=2f39600eea9b137825949e326e24ef9ba71a916d681c7299d50d47059a335ac8 -->
-# Focused execution with Docker Agent
+<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=9d538af58d9eb9b6aa5c7b230e8e78910941f2573291f96c0b369c2d57698be4 -->
+# Focused execution with reviewed continuation
 
 Graph navigation for `project.gdd.execution`.
 
@@ -25,7 +25,7 @@ action · Project the minimum mandatory context within a byte limit.
 
 ### `action.dispatch`
 
-action · Authorize one Docker Agent invocation for a committed attempt.
+action · Start the authorized Docker Agent or Codex CLI worker once.
 
 - [Focused execution · Focused execution / Dispatch](<./claims.md#dispatch>) · contract (pinned), provenance (pinned)
 
@@ -45,6 +45,30 @@ action · Select the next eligible package from the current journal.
 
 - [Focused execution · Focused execution / Selection](<./claims.md#selection>) · contract (pinned), provenance (pinned)
 
+<a name="gdd-node-action.observe"></a>
+
+### `action.observe`
+
+action · Project trustworthy run status for terminal and native viewer.
+
+- [Focused execution · Focused execution / Observation](<./claims.md#observation>) · contract (pinned), provenance (pinned)
+
+<a name="gdd-node-action.preflight"></a>
+
+### `action.preflight`
+
+action · Check approved local execution inputs before dispatch.
+
+- [Focused execution · Focused execution / Local preflight](<./claims.md#local-preflight>) · contract (pinned), provenance (pinned)
+
+<a name="gdd-node-action.repair"></a>
+
+### `action.repair`
+
+action · Add a reviewed prerequisite after a failed package check.
+
+- [Focused execution · Focused execution / Execution repair](<./claims.md#execution-repair>) · contract (pinned), provenance (pinned)
+
 <a name="gdd-node-action.reserve"></a>
 
 ### `action.reserve`
@@ -57,7 +81,7 @@ action · Check the shared allowance before granting a worker attempt.
 
 ### `action.settle`
 
-action · Interpret Docker Agent termination and usage independently of the exit code.
+action · Interpret runner termination and usage independently of the exit code.
 
 - [Focused execution · Focused execution / Settlement](<./claims.md#settlement>) · contract (pinned), provenance (pinned)
 
@@ -65,7 +89,7 @@ action · Interpret Docker Agent termination and usage independently of the exit
 
 ### `component.docker`
 
-component · Specify the Docker Agent launch and result boundary.
+component · Specify the Docker Agent and Codex CLI launch and result boundary.
 
 <a name="gdd-node-component.host"></a>
 
@@ -83,7 +107,7 @@ component · Keep each assignment within the agreed objective and prepare its ne
 
 ### `rule.advance`
 
-rule · Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance.
+rule · Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level.
 
 <a name="gdd-node-rule.brief"></a>
 
@@ -108,6 +132,24 @@ rule · The host accepts only the pinned scope, predecessor set and worker polic
 ### `rule.next`
 
 rule · Select a ready package in approved order only after all required integrations and write isolation checks.
+
+<a name="gdd-node-rule.observe"></a>
+
+### `rule.observe`
+
+rule · Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.
+
+<a name="gdd-node-rule.preflight"></a>
+
+### `rule.preflight`
+
+rule · Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.
+
+<a name="gdd-node-rule.repair"></a>
+
+### `rule.repair`
+
+rule · After a settled failed review, an approved lead may add a useful acyclic dependency between existing packages after the host confirms the previous writer stopped. The frozen product graph and its approval remain intact.
 
 <a name="gdd-node-rule.reserve"></a>
 
@@ -137,7 +179,7 @@ scenario · The required control does not fit by one byte.
 
 ### `scenario.boundary.dispatch`
 
-scenario · The host restarts after launch but before receiving a result.
+scenario · Preparation is interrupted before reservation, or a dispatched worker stops before review.
 
 <a name="gdd-node-scenario.boundary.mandate"></a>
 
@@ -151,17 +193,35 @@ scenario · A worker appends an unapproved repair or a package loses its prerequ
 
 scenario · Quote depends on two packages and only one has integrated.
 
+<a name="gdd-node-scenario.boundary.observe"></a>
+
+### `scenario.boundary.observe`
+
+scenario · A startup result is stale, a check lacks evidence, or the lead's final usage is unknown.
+
+<a name="gdd-node-scenario.boundary.preflight"></a>
+
+### `scenario.boundary.preflight`
+
+scenario · A source file or declared checker executable is missing.
+
+<a name="gdd-node-scenario.boundary.repair"></a>
+
+### `scenario.boundary.repair`
+
+scenario · The lead requests unauthorized work, cannot start, reports an overrun, or has unresolved usage or writer termination.
+
 <a name="gdd-node-scenario.boundary.reserve"></a>
 
 ### `scenario.boundary.reserve`
 
-scenario · Two workers request 60 each from a shared 100.
+scenario · A reservation competes for the last available tokens, or the ledger names a different package for a recorded dispatch.
 
 <a name="gdd-node-scenario.boundary.settle"></a>
 
 ### `scenario.boundary.settle`
 
-scenario · The process exits zero with a budget stop or a final turn exceeds its allowance.
+scenario · A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.
 
 <a name="gdd-node-scenario.concurrent.dispatch"></a>
 
@@ -211,6 +271,24 @@ scenario · The lead approves discount before tax under a shared allowance.
 
 scenario · Discount stops while tax is ready.
 
+<a name="gdd-node-scenario.normal.observe"></a>
+
+### `scenario.normal.observe`
+
+scenario · A current journal contains two integrated packages with no final attestation.
+
+<a name="gdd-node-scenario.normal.preflight"></a>
+
+### `scenario.normal.preflight`
+
+scenario · All required prerequisites are present for two ordered packages.
+
+<a name="gdd-node-scenario.normal.repair"></a>
+
+### `scenario.normal.repair`
+
+scenario · The quote fails because discount was omitted as a prerequisite.
+
 <a name="gdd-node-scenario.normal.reserve"></a>
 
 ### `scenario.normal.reserve`
@@ -222,6 +300,18 @@ scenario · One reservation of 60 settles at 45 from an allowance of 100.
 ### `scenario.normal.settle`
 
 scenario · The current worker returns a complete stream with accountable usage and an in-scope patch.
+
+<a name="gdd-node-scenario.restart.repair"></a>
+
+### `scenario.restart.repair`
+
+scenario · The process stops after the repair is durable and before the retry event.
+
+<a name="gdd-node-scenario.resume.preflight"></a>
+
+### `scenario.resume.preflight`
+
+scenario · A waiting run has a failed package eligible for repair, and its startup check now fails.
 
 ## Edges
 
@@ -314,6 +404,12 @@ scenario · The current worker returns a complete stream with accountable usage 
 ### `edge.next.mandate`
 
 [`action.next`](#gdd-node-action.next) → [`action.mandate`](#gdd-node-action.mandate) · depends\_on
+
+<a name="gdd-edge-edge.next.repair"></a>
+
+### `edge.next.repair`
+
+[`action.next`](#gdd-node-action.next) → [`action.repair`](#gdd-node-action.repair) · depends\_on
 
 <a name="gdd-edge-edge.exercise.scenario.normal.brief"></a>
 
@@ -554,5 +650,191 @@ scenario · The current worker returns a complete stream with accountable usage 
 ### `edge.advance.settle`
 
 [`action.advance`](#gdd-node-action.advance) → [`action.settle`](#gdd-node-action.settle) · depends\_on
+
+<a name="gdd-edge-edge.owner.preflight"></a>
+
+### `edge.owner.preflight`
+
+[`action.preflight`](#gdd-node-action.preflight) → [`component.host`](#gdd-node-component.host) · owned\_by
+
+<a name="gdd-edge-edge.constrain.preflight"></a>
+
+### `edge.constrain.preflight`
+
+[`rule.preflight`](#gdd-node-rule.preflight) → [`action.preflight`](#gdd-node-action.preflight) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.preflight"></a>
+
+### `edge.exercise.scenario.normal.preflight`
+
+[`scenario.normal.preflight`](#gdd-node-scenario.normal.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.preflight"></a>
+
+### `edge.verify.scenario.normal.preflight`
+
+[`scenario.normal.preflight`](#gdd-node-scenario.normal.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.preflight"></a>
+
+### `edge.exercise.scenario.boundary.preflight`
+
+[`scenario.boundary.preflight`](#gdd-node-scenario.boundary.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.preflight"></a>
+
+### `edge.verify.scenario.boundary.preflight`
+
+[`scenario.boundary.preflight`](#gdd-node-scenario.boundary.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
+
+<a name="gdd-edge-edge.preflight.mandate"></a>
+
+### `edge.preflight.mandate`
+
+[`action.preflight`](#gdd-node-action.preflight) → [`action.mandate`](#gdd-node-action.mandate) · depends\_on
+
+<a name="gdd-edge-edge.owner.repair"></a>
+
+### `edge.owner.repair`
+
+[`action.repair`](#gdd-node-action.repair) → [`component.host`](#gdd-node-component.host) · owned\_by
+
+<a name="gdd-edge-edge.constrain.repair"></a>
+
+### `edge.constrain.repair`
+
+[`rule.repair`](#gdd-node-rule.repair) → [`action.repair`](#gdd-node-action.repair) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.repair"></a>
+
+### `edge.exercise.scenario.normal.repair`
+
+[`scenario.normal.repair`](#gdd-node-scenario.normal.repair) → [`action.repair`](#gdd-node-action.repair) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.repair"></a>
+
+### `edge.verify.scenario.normal.repair`
+
+[`scenario.normal.repair`](#gdd-node-scenario.normal.repair) → [`rule.repair`](#gdd-node-rule.repair) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.repair"></a>
+
+### `edge.exercise.scenario.boundary.repair`
+
+[`scenario.boundary.repair`](#gdd-node-scenario.boundary.repair) → [`action.repair`](#gdd-node-action.repair) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.repair"></a>
+
+### `edge.verify.scenario.boundary.repair`
+
+[`scenario.boundary.repair`](#gdd-node-scenario.boundary.repair) → [`rule.repair`](#gdd-node-rule.repair) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.restart.repair"></a>
+
+### `edge.exercise.scenario.restart.repair`
+
+[`scenario.restart.repair`](#gdd-node-scenario.restart.repair) → [`action.repair`](#gdd-node-action.repair) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.restart.repair"></a>
+
+### `edge.verify.scenario.restart.repair`
+
+[`scenario.restart.repair`](#gdd-node-scenario.restart.repair) → [`rule.repair`](#gdd-node-rule.repair) · verifies
+
+<a name="gdd-edge-edge.repair.settle"></a>
+
+### `edge.repair.settle`
+
+[`action.repair`](#gdd-node-action.repair) → [`action.settle`](#gdd-node-action.settle) · depends\_on
+
+<a name="gdd-edge-edge.repair.reserve"></a>
+
+### `edge.repair.reserve`
+
+[`action.repair`](#gdd-node-action.repair) → [`action.reserve`](#gdd-node-action.reserve) · depends\_on
+
+<a name="gdd-edge-edge.owner.observe"></a>
+
+### `edge.owner.observe`
+
+[`action.observe`](#gdd-node-action.observe) → [`component.host`](#gdd-node-component.host) · owned\_by
+
+<a name="gdd-edge-edge.constrain.observe"></a>
+
+### `edge.constrain.observe`
+
+[`rule.observe`](#gdd-node-rule.observe) → [`action.observe`](#gdd-node-action.observe) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.observe"></a>
+
+### `edge.exercise.scenario.normal.observe`
+
+[`scenario.normal.observe`](#gdd-node-scenario.normal.observe) → [`action.observe`](#gdd-node-action.observe) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.observe"></a>
+
+### `edge.verify.scenario.normal.observe`
+
+[`scenario.normal.observe`](#gdd-node-scenario.normal.observe) → [`rule.observe`](#gdd-node-rule.observe) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.observe"></a>
+
+### `edge.exercise.scenario.boundary.observe`
+
+[`scenario.boundary.observe`](#gdd-node-scenario.boundary.observe) → [`action.observe`](#gdd-node-action.observe) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.observe"></a>
+
+### `edge.verify.scenario.boundary.observe`
+
+[`scenario.boundary.observe`](#gdd-node-scenario.boundary.observe) → [`rule.observe`](#gdd-node-rule.observe) · verifies
+
+<a name="gdd-edge-edge.observe.advance"></a>
+
+### `edge.observe.advance`
+
+[`action.observe`](#gdd-node-action.observe) → [`action.advance`](#gdd-node-action.advance) · depends\_on
+
+<a name="gdd-edge-edge.observe.repair"></a>
+
+### `edge.observe.repair`
+
+[`action.observe`](#gdd-node-action.observe) → [`action.repair`](#gdd-node-action.repair) · depends\_on
+
+<a name="gdd-edge-edge.observe.preflight"></a>
+
+### `edge.observe.preflight`
+
+[`action.observe`](#gdd-node-action.observe) → [`action.preflight`](#gdd-node-action.preflight) · depends\_on
+
+<a name="gdd-edge-edge.dispatch.preflight"></a>
+
+### `edge.dispatch.preflight`
+
+[`action.dispatch`](#gdd-node-action.dispatch) → [`action.preflight`](#gdd-node-action.preflight) · depends\_on
+
+<a name="gdd-edge-edge.advance.repair"></a>
+
+### `edge.advance.repair`
+
+[`action.advance`](#gdd-node-action.advance) → [`action.repair`](#gdd-node-action.repair) · depends\_on
+
+<a name="gdd-edge-edge.exercise.scenario.resume.preflight"></a>
+
+### `edge.exercise.scenario.resume.preflight`
+
+[`scenario.resume.preflight`](#gdd-node-scenario.resume.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.resume.preflight"></a>
+
+### `edge.verify.scenario.resume.preflight`
+
+[`scenario.resume.preflight`](#gdd-node-scenario.resume.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
+
+<a name="gdd-edge-edge.repair.preflight"></a>
+
+### `edge.repair.preflight`
+
+[`action.repair`](#gdd-node-action.repair) → [`action.preflight`](#gdd-node-action.preflight) · depends\_on
 
 ## Questions

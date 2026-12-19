@@ -392,6 +392,20 @@ fn exclusions<'a>(
 type Adjacency<'a> = BTreeMap<&'a str, Vec<ContextLink<'a>>>;
 type Paths<'a> = BTreeMap<&'a str, Vec<ContextLink<'a>>>;
 
+pub(crate) fn is_core_dependency(relation: &str) -> bool {
+    matches!(
+        relation,
+        "calls"
+            | "depends_on"
+            | "imports"
+            | "reads"
+            | "creates"
+            | "changes"
+            | "navigates_to"
+            | "state_of"
+    )
+}
+
 pub(crate) fn dependencies<'a>(bundle: &'a Bundle, graph: &ContextGraph<'a>) -> Adjacency<'a> {
     let custom: BTreeSet<_> = bundle
         .extensions()
@@ -405,17 +419,7 @@ pub(crate) fn dependencies<'a>(bundle: &'a Bundle, graph: &ContextGraph<'a>) -> 
             ("type-reference", _, _) => ("type-reference-consumer", "semantic"),
             ("machine-trigger", _, _) => ("machine-trigger-consumer", "semantic"),
             ("declared-context", "forward", Some(relation))
-                if matches!(
-                    relation,
-                    "calls"
-                        | "depends_on"
-                        | "imports"
-                        | "reads"
-                        | "creates"
-                        | "changes"
-                        | "navigates_to"
-                        | "state_of"
-                ) || custom.contains(relation) =>
+                if is_core_dependency(relation) || custom.contains(relation) =>
             {
                 ("declared-dependency-consumer", "reverse")
             }

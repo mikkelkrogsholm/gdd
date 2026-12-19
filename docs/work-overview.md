@@ -64,6 +64,10 @@ The meter is advisory. If the private ledger cannot be matched to the
 journal, the report withholds it and explains why. Saved reports include
 the captured information, so review them before sharing.
 
+CLI and viewer also show a local Focus startup result when it applies to the
+captured journal head. If the run is active and all packages have integrated,
+both show **Awaiting acceptance**. The status survives package filtering.
+
 ## Replay the example
 
 The included journal is complete. Open a live reader on it to inspect
@@ -113,6 +117,12 @@ report leaves verification unassessed except for stopped attempts. A mismatched 
 revision or conflicting check selection leaves verification unknown. Admitted
 evidence names the original record and code revision. A saved report captures
 the stated journal head. Rerun the command to see later activity.
+
+An evidence item can suggest a next action. **Evidence missing** means no
+matching observation was found for the plan. **Evidence is out of date** means
+the evidence or host context points at a different revision. **Host attestation
+needed** means a trusted context must assess the package or confirm the
+required provenance, environment, controls or implementation binding.
 
 Rust callers use `gdd::work_overview::work_report` for the CLI capture.
 Its `WorkReport` adds an optional `progress` member to

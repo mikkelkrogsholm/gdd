@@ -1,7 +1,6 @@
 //! Pure observations of one supplied Graphify artifact.
 
 pub mod alignment;
-mod decode;
 mod files;
 pub(crate) use files::same_projection;
 pub use files::{
@@ -12,7 +11,7 @@ mod proposal;
 mod records;
 pub use proposal::propose_graphify;
 
-use crate::input::MAX_CONTAINER_DEPTH;
+use crate::input::{MAX_CONTAINER_DEPTH, decode_ordered, read_ordered_json};
 use crate::report::CheckResult::{Fail, Pass, Unknown};
 use crate::report::{Check, CheckResult, Diagnostic, checks_exit_code};
 use jsonschema::Validator;
@@ -47,15 +46,7 @@ impl Layout {
 /// Decode a producer JSON value, preserving field order, arbitrary keys and exact numbers.
 /// Duplicate keys, invalid syntax and values deeper than the projection limit are errors.
 pub fn decode_json(raw: &[u8]) -> io::Result<Value> {
-    let (value, too_deep) = decode::decode(raw, MAX_CONTAINER_DEPTH)
-        .map_err(|message| io::Error::new(io::ErrorKind::InvalidData, message))?;
-    if too_deep {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!("Graphify JSON exceeds the {MAX_CONTAINER_DEPTH}-container projection limit."),
-        ));
-    }
-    Ok(value)
+    read_ordered_json(raw)
 }
 
 /// Caller-supplied layout, locator and provenance claims for one byte snapshot.
@@ -197,7 +188,7 @@ pub fn observe_graphify(
     let mut report = import_report(Vec::new());
     report.result("raw", Pass, format!("Supplied artifact {revision}: original bytes hashed; producer completeness and code correctness are not inferred."), None);
     if let Some(profile) = options.profile {
-        match decode::decode(raw, MAX_CONTAINER_DEPTH) {
+        match decode_ordered(raw, MAX_CONTAINER_DEPTH) {
             Err(error) => report.result("json", Fail, error, Some("SCHEMA_INVALID")),
             Ok((data, _)) if !data.is_object() => report.result("layout", Fail,
                 "Graphify artifact must be a JSON object.", Some("SCHEMA_INVALID")),

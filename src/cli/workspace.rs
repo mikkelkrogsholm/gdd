@@ -189,7 +189,7 @@ fn select(args: Selection, direction: Option<Direction>) -> io::Result<ExitCode>
         workspace::impact(&mut reader, &args.scope, options)?
     };
     match args.display.format {
-        DisplayFormat::Json => write_output(args.display.output.as_deref(), &slice)?,
+        DisplayFormat::Json => write_output(args.display.output.as_deref(), &slice.document()?)?,
         DisplayFormat::Text => write_text(args.display.output.as_deref(), &text(&slice)?)?,
     }
     Ok(ExitCode::from(if slice.complete { 0 } else { 2 }))

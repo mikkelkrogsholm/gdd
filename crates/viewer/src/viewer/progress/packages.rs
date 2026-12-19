@@ -189,6 +189,9 @@ impl Viewer {
                             self.target(ui, id, title.map(|_| pkg.id.as_str()), &mut picked);
                         }
                         assignment(ui, pkg, state, agent);
+                        for action in p.evidence_actions(pkg) {
+                            ui.label(RichText::new(action.label()).size(13.0).color(muted(ui)));
+                        }
                         for reason in &pkg.blockers {
                             ui.label(bold(reason, 14.0).color(color(ui, state)));
                         }

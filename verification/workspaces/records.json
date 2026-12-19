@@ -40,7 +40,7 @@
     },
     "check.slice": {
       "kind": "check",
-      "description": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass.",
+      "description": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass. A detached JSON export must fit the reader's input depth.",
       "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
       "scope": [
         "rule.slice",
@@ -53,7 +53,8 @@
         "tests"
       ],
       "negative_controls": [
-        "missing-and-corrupt-shards"
+        "missing-and-corrupt-shards",
+        "detached-slice-depth"
       ]
     },
     "check.compare": {

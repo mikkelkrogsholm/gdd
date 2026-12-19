@@ -3,8 +3,9 @@ use crate::guard::{git::Candidate, relative};
 use crate::{
     bundle::{self, DocumentKind},
     context::ContextGraph,
-    graphify::decode_json,
-    host, impact, input, pdd,
+    host, impact, input,
+    input::read_ordered_json,
+    pdd,
     projection::load_projection_bundle,
     sha256,
     validation::to_json,
@@ -475,11 +476,11 @@ fn assets(root: &Path, model: &str, advisory: bool, paths: &mut BTreeSet<String>
 /// Invalid declarations never replace an existing index.
 pub fn build(manifest: &Path, output: &Path, trust: Option<&Path>) -> io::Result<Reader> {
     let raw = fs::read(manifest)?;
-    let config: Manifest = serde_json::from_value(decode_json(&raw)?)?;
+    let config: Manifest = serde_json::from_value(read_ordered_json(&raw)?)?;
     config.validate()?;
     let mut trusts: BTreeMap<String, Trust> = if let Some(path) = trust {
         let mut map: BTreeMap<String, Trust> =
-            serde_json::from_value(decode_json(&fs::read(path)?)?)?;
+            serde_json::from_value(read_ordered_json(&fs::read(path)?)?)?;
         for (alias, info) in &mut map {
             if !config.graphs.contains_key(alias) {
                 return Err(invalid(format!("Unknown trusted member {alias}.")));

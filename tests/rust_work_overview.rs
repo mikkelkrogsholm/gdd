@@ -1,7 +1,9 @@
 use gdd::{
     input::Value,
     report::CheckResult,
-    work_overview::{WorkOverview, work_overview, work_overview_text},
+    work_overview::{
+        EvidenceAction, WorkCheck, WorkOverview, work_overview, work_overview_text, work_report,
+    },
 };
 use std::{fs, path::Path};
 
@@ -52,6 +54,15 @@ fn package_progress_tracks_only_targets_and_their_owners() {
 
 #[test]
 fn captured_evidence_matches_the_run_and_keeps_original_references() {
+    let legacy = WorkCheck {
+        id: "check.legacy".into(),
+        rule: None,
+        result: CheckResult::Unknown,
+        reason: "Evidence unavailable.".into(),
+        code_revision: None,
+        evidence_refs: vec![],
+    };
+    assert_eq!(serde_json::to_value(legacy).unwrap()["result"], "UNKNOWN");
     let fixture = Path::new(FIXTURE);
     let run = fixture.join("native-run");
     let model = fixture.join("model.gdd.json");
@@ -96,12 +107,58 @@ fn captured_evidence_matches_the_run_and_keeps_original_references() {
     let offline: WorkOverview = serde_json::from_slice(&saved).unwrap();
     assert_eq!(offline.run_revision, report.run_revision);
 
+    let mut untrusted = host.clone();
+    untrusted["trusted_evidence"] = serde_json::json!([]);
+    let untrusted = work_report(&model, &run, Some(&Value::from(&untrusted))).unwrap();
+    let progress = untrusted.progress.as_ref().unwrap();
+    assert!(untrusted.overview.packages.iter().any(|package| {
+        package.evidence.iter().enumerate().any(|(index, check)| {
+            progress.evidence_hint(package, index) == Some(EvidenceAction::AttestEvidence)
+                && check.reason.contains("provenance")
+                && check.evidence_refs.is_empty()
+        })
+    }));
+
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["model.gdd.json", "model.records.json", "REQUIREMENTS.md"] {
+        fs::copy(fixture.join(name), tmp.path().join(name)).unwrap();
+    }
+    let records_path = tmp.path().join("model.records.json");
+    let mut records: serde_json::Value =
+        serde_json::from_slice(&fs::read(&records_path).unwrap()).unwrap();
+    records["records"]
+        .as_object_mut()
+        .unwrap()
+        .remove("evidence.demo.final")
+        .unwrap();
+    fs::write(records_path, serde_json::to_vec(&records).unwrap()).unwrap();
+    let missing = work_report(
+        &tmp.path().join("model.gdd.json"),
+        &run,
+        Some(&Value::from(&host)),
+    )
+    .unwrap();
+    assert!(
+        missing.overview.packages.iter().any(|package| {
+            missing
+                .progress
+                .as_ref()
+                .unwrap()
+                .evidence_actions(package)
+                .contains(&EvidenceAction::CollectEvidence)
+        }),
+        "{}",
+        missing.text()
+    );
+
     host["code_revision"] = "a-different-checkout".into();
-    let stale = work_overview(&model, &run, Some(&Value::from(&host))).unwrap();
-    assert!(!stale.acceptance_current);
-    assert!(stale.evidence_revision.is_none());
+    let stale = work_report(&model, &run, Some(&Value::from(&host))).unwrap();
+    assert!(!stale.overview.acceptance_current);
+    assert!(stale.overview.evidence_revision.is_none());
+    assert!(stale.text().contains("Evidence is out of date"));
     assert!(
         stale
+            .overview
             .packages
             .iter()
             .all(|p| p.verification == Some(CheckResult::Unknown)

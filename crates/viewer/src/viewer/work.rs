@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use eframe::egui::{self, Ui};
-use gdd::work_overview::WorkPackage;
+use gdd::work_overview::{Progress, WorkPackage};
 
 use super::Viewer;
 
@@ -112,6 +112,7 @@ impl Viewer {
                         package,
                         &work.code_revision,
                         work.evidence_revision.as_deref(),
+                        report.progress.as_ref(),
                     );
                 });
             if selected.is_none()
@@ -126,7 +127,13 @@ impl Viewer {
     }
 }
 
-fn show_checks(ui: &mut Ui, package: &WorkPackage, integrated: &str, assessed: Option<&str>) {
+fn show_checks(
+    ui: &mut Ui,
+    package: &WorkPackage,
+    integrated: &str,
+    assessed: Option<&str>,
+    progress: Option<&Progress>,
+) {
     crate::design::section(ui, "Implementation evidence");
     if let Some(result) = package.verification {
         if let Some(revision) = assessed
@@ -139,10 +146,18 @@ fn show_checks(ui: &mut Ui, package: &WorkPackage, integrated: &str, assessed: O
         }
     } else {
         ui.label("Unassessed at capture");
+        if let Some(progress) = progress {
+            for action in progress.evidence_actions(package) {
+                ui.label(action.label());
+            }
+        }
     }
     for (index, check) in package.evidence.iter().enumerate() {
         let label = check.rule.as_deref().unwrap_or(&check.id);
-        egui::CollapsingHeader::new(format!("{label} · {}", check.result))
+        let detail = progress
+            .and_then(|progress| progress.evidence_hint(package, index))
+            .map_or_else(|| check.result.to_string(), |action| action.label().into());
+        egui::CollapsingHeader::new(format!("{label} · {detail}"))
             .id_salt(("work-check", &package.id, index))
             .show(ui, |ui| {
                 if check.rule.is_some() {

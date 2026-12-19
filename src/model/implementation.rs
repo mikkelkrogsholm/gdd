@@ -260,13 +260,22 @@ impl<'a> Assessment<'_, 'a> {
                 && string(r, "check") == check_id
                 && implementation.is_none_or(|s| s == string(r, "implementation"))
         });
-        let (Some((&evidence_id, &evidence)), None) = (observations.next(), observations.next())
-        else {
-            unknown(
-                "REVISION_UNRESOLVED",
-                format!("No unambiguous evidence for {check_id}."),
-            );
-            return check;
+        let (&evidence_id, &evidence) = match (observations.next(), observations.next()) {
+            (Some(observation), None) => observation,
+            (None, _) => {
+                unknown(
+                    "EVIDENCE_MISSING",
+                    format!("No matching evidence for {check_id}."),
+                );
+                return check;
+            }
+            _ => {
+                unknown(
+                    "EVIDENCE_SELECTION_REQUIRED",
+                    format!("Select one of the recorded observations for {check_id}."),
+                );
+                return check;
+            }
         };
         let valid_record = !self.invalid.contains(evidence_id);
         if !valid_record {
@@ -306,7 +315,7 @@ impl<'a> Assessment<'_, 'a> {
             && flag(evidence, "executed");
         if !trusted {
             unknown(
-                "REVISION_UNRESOLVED",
+                "EVIDENCE_ATTESTATION_MISSING",
                 "Checker method/execution provenance is not host-verified.".into(),
             );
         }
@@ -331,7 +340,7 @@ impl<'a> Assessment<'_, 'a> {
         let controls = covers(self.host, plan, "negative_controls");
         if !controls {
             unknown(
-                "REVISION_UNRESOLVED",
+                "NEGATIVE_CONTROL_ATTESTATION_MISSING",
                 "Declared negative controls lack host-verified execution.".into(),
             );
         }

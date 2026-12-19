@@ -59,6 +59,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
 | `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
+| `examples/focus/local-host.json` | [examples/focus/local-host.json](gdd/examples/focus/local-host.json) |
 | `examples/focus/quote.json` | [examples/focus/quote.json](gdd/examples/focus/quote.json) |
 | `examples/guard/alignment.json` | [examples/guard/alignment.json](gdd/examples/guard/alignment.json) |
 | `examples/guard/policy.json` | [examples/guard/policy.json](gdd/examples/guard/policy.json) |
@@ -121,6 +122,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/cli/records.json` | [verification/cli/records.json](gdd/verification/cli/records.json) |
 | `verification/execution/README.md` | [verification/execution/README.md](gdd/verification/execution/README.md) |
 | `verification/execution/claims.md` | [verification/execution/claims.md](gdd/verification/execution/claims.md) |
+| `verification/execution/codex-pilot.md` | [verification/execution/codex-pilot.md](gdd/verification/execution/codex-pilot.md) |
 | `verification/execution/gdd-graph.md` | [verification/execution/gdd-graph.md](gdd/verification/execution/gdd-graph.md) |
 | `verification/execution/gdd.json` | [verification/execution/gdd.json](gdd/verification/execution/gdd.json) |
 | `verification/execution/progress.md` | [verification/execution/progress.md](gdd/verification/execution/progress.md) |
@@ -173,6 +175,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `docs/tutorial.md`
 - `evidence/README.md`
 - `evidence/gdd-self/README.md`
+- `evidence/gdd-self/review-2026-12-19.md`
 - `evidence/graphify-review.md`
 - `evidence/review-loops/README.md`
 - `evidence/viewer-cytoscape-0.3.0/README.md`
@@ -181,6 +184,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `examples/agent-native/README.md`
 - `examples/agent-native/host.acceptance.json`
 - `examples/agent-native/host.implementation.json`
+- `examples/agent-native/rust/README.md`
 - `examples/agent-native/workflow.request.json`
 - `examples/concert-0.3.gdd.yaml`
 - `examples/concert-0.3.gddview`

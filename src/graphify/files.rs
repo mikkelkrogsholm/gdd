@@ -2,9 +2,10 @@
 
 use super::{
     GraphifyOptions, IMPORTER, ImportReport, RAW, SCHEMA_V1_PROFILE, VERSION, compact_observations,
-    decode, import_report, observations_schema, observe_graphify, version_issue,
+    import_report, observations_schema, observe_graphify, version_issue,
 };
 use crate::bundle::{read_regular, resolve_local};
+use crate::input::decode_ordered;
 use crate::model::canonical::comparison_number;
 use crate::report::CheckResult::{Fail, Pass, Unknown};
 use crate::report::{Check, CheckResult, Diagnostic};
@@ -103,7 +104,7 @@ fn file_uri(path: &Path) -> io::Result<String> {
 }
 
 fn decode_manifest(bytes: &[u8]) -> Result<Value, Issue> {
-    match decode::decode(bytes, MAX_MANIFEST_DEPTH) {
+    match decode_ordered(bytes, MAX_MANIFEST_DEPTH) {
         Ok((value, false)) => Ok(value),
         Ok((_, true)) => Err(Issue(
             Unknown,

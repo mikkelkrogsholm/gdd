@@ -195,23 +195,72 @@ struct FocusArgs {
 
 #[derive(Subcommand)]
 enum FocusCommand {
+    /// Hash the exact source inventory used by a local Focus host.
+    Snapshot {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(required = true)]
+        files: Vec<String>,
+    },
     /// Inspect the next batch without starting a worker or writing state.
     Preview(FocusArgs),
+    /// Check a local host policy, runner and source before starting agents.
+    Preflight {
+        #[command(flatten)]
+        args: FocusArgs,
+        #[arg(long)]
+        host_policy: PathBuf,
+    },
     /// Execute until acceptance, review, exhaustion or no eligible work.
     Run {
         #[command(flatten)]
         args: FocusArgs,
         /// Absolute path of the trusted host executable. This command can run code.
+        #[arg(
+            long,
+            required_unless_present = "host_policy",
+            conflicts_with = "host_policy"
+        )]
+        host: Option<PathBuf>,
+        /// Operator-approved local host policy. Its commands can run code.
         #[arg(long)]
-        host: PathBuf,
+        host_policy: Option<PathBuf>,
+        /// Absolute path of an approved lead for bounded schedule repairs.
+        #[arg(long, requires = "host_policy")]
+        lead: Option<PathBuf>,
     },
 }
 
 impl FocusCommand {
     fn execute(self) -> io::Result<ExitCode> {
         let report = match self {
+            Self::Snapshot { root, files } => {
+                let files = files.iter().map(String::as_str).collect::<Vec<_>>();
+                write_output(None, &gdd::host::snapshot_code(&root, &files)?)?;
+                return Ok(ExitCode::SUCCESS);
+            }
             Self::Preview(a) => gdd::focus::preview(&a.path, &a.run, &a.contract)?,
-            Self::Run { args: a, host } => gdd::focus::run(&a.path, &a.run, &a.contract, &host)?,
+            Self::Preflight {
+                args: a,
+                host_policy,
+            } => gdd::focus::preflight(&a.path, &a.run, &a.contract, &host_policy)?,
+            Self::Run {
+                args: a,
+                host: Some(host),
+                ..
+            } => gdd::focus::run(&a.path, &a.run, &a.contract, &host)?,
+            Self::Run {
+                args: a,
+                host_policy: Some(policy),
+                lead: Some(lead),
+                ..
+            } => gdd::focus::run_local_with_lead(&a.path, &a.run, &a.contract, &policy, &lead)?,
+            Self::Run {
+                args: a,
+                host_policy: Some(policy),
+                ..
+            } => gdd::focus::run_local(&a.path, &a.run, &a.contract, &policy)?,
+            Self::Run { .. } => unreachable!("clap requires a host or a host policy"),
         };
         write_output(None, &report)?;
         Ok(ExitCode::from(
@@ -228,7 +277,7 @@ impl FocusCommand {
 enum Command {
     /// List this CLI's version, commands, model formats and built-in profiles as JSON.
     Capabilities,
-    /// Preview or execute bounded work packages with Docker Agent.
+    /// Preview or execute bounded work packages with Docker Agent or Codex CLI.
     Focus {
         #[command(subcommand)]
         command: FocusCommand,

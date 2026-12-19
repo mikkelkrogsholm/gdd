@@ -395,6 +395,50 @@ fn check_identity_and_actual_coverage_are_required() {
 }
 
 #[test]
+fn host_authoring_follows_check_supersession_and_emits_valid_context() {
+    let mut project = Project::new();
+    write(&project.receipt, &project.receipt_fields());
+    let mut ledger = read(&project.ledger);
+    let replacement = "check.replacement";
+    ledger["records"][replacement] = ledger["records"][CHECK].clone();
+    ledger["records"][replacement]["supersedes"] = json!(CHECK);
+    ledger["records"][replacement]["negative_controls"] = json!(["mutation"]);
+    write(&project.ledger, &ledger);
+    assert!(project.attest(&project.options()).is_err());
+
+    let controls = ["mutation".into(), "other".into(), "mutation".into()];
+    let fragment = verification_records(
+        &project.model,
+        replacement,
+        &project.receipt,
+        &Attestation {
+            verified_negative_controls: &controls,
+            ..project.options()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        fragment["host"]["negative_controls"],
+        json!(["mutation", "other"])
+    );
+    assert_eq!(fragment["records"][EVIDENCE]["check"], replacement);
+
+    project.environment.insert("extra".into(), String::new());
+    assert!(
+        verification_records(
+            &project.model,
+            replacement,
+            &project.receipt,
+            &Attestation {
+                verified_negative_controls: &controls,
+                ..project.options()
+            },
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn append_validates_original_and_merged_ledgers_and_cleans_up() {
     let project = Project::new();
     write(&project.receipt, &project.receipt_fields());

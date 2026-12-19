@@ -5,7 +5,7 @@
     "check.mandate": {
       "kind": "check",
       "description": "Bind the approved objective and priority to one run and verified plan. Contrast the independent cases in Mandate.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.mandate",
         "scenario.normal.mandate",
@@ -23,7 +23,7 @@
     "check.next": {
       "kind": "check",
       "description": "Select the next eligible package from the current journal. Contrast the independent cases in Selection.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.next",
         "scenario.normal.next",
@@ -42,7 +42,7 @@
     "check.brief": {
       "kind": "check",
       "description": "Project the minimum mandatory context within a byte limit. Contrast the independent cases in Brief.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.brief",
         "scenario.normal.brief",
@@ -60,7 +60,7 @@
     "check.reserve": {
       "kind": "check",
       "description": "Check the shared allowance before granting a worker attempt. Contrast the independent cases in Reservation.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.reserve",
         "scenario.normal.reserve",
@@ -73,13 +73,14 @@
         "tests"
       ],
       "negative_controls": [
-        "reset-on-restart"
+        "reset-on-restart",
+        "dispatch-package-mismatch"
       ]
     },
     "check.dispatch": {
       "kind": "check",
-      "description": "Authorize one Docker Agent invocation for a committed attempt. Contrast the independent cases in Dispatch.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "description": "Authorize one worker invocation for a committed attempt. Compare recorded Docker and Codex launches with their journal receipts.",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.dispatch",
         "scenario.normal.dispatch",
@@ -92,13 +93,15 @@
         "tests"
       ],
       "negative_controls": [
-        "replay-launch"
+        "replay-launch",
+        "interrupted-unreserved-preparation",
+        "manual-retry-without-stopped-writer"
       ]
     },
     "check.settle": {
       "kind": "check",
-      "description": "Interpret Docker Agent termination and usage independently of the exit code. Contrast the independent cases in Settlement.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "description": "Interpret Docker Agent and Codex CLI termination and usage independently of the exit code. Contrast the independent cases in Settlement.",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.settle",
         "scenario.normal.settle",
@@ -110,13 +113,15 @@
         "tests"
       ],
       "negative_controls": [
-        "zero-exit-budget-stop"
+        "zero-exit-budget-stop",
+        "codex-incomplete-turn",
+        "budget-stop-with-pending-usage"
       ]
     },
     "check.advance": {
       "kind": "check",
       "description": "Reassess the integrated result and continue within the approved objective. Contrast the independent cases in Progress.",
-      "spec_revision": "sha256:b072251f3430c56034780bc45d4dc7401e9bbb24003f168ca251c0b5680d0b79",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
       "scope": [
         "rule.advance",
         "scenario.normal.advance",
@@ -128,7 +133,75 @@
         "tests"
       ],
       "negative_controls": [
-        "repeat-without-progress"
+        "repeat-without-progress",
+        "stale-record-evidence"
+      ]
+    },
+    "check.preflight": {
+      "kind": "check",
+      "description": "Check approved local execution inputs before dispatch. Compare the independent cases in Local preflight.",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "scope": [
+        "rule.preflight",
+        "scenario.normal.preflight",
+        "scenario.boundary.preflight",
+        "scenario.resume.preflight"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "missing-source",
+        "missing-checker",
+        "resume-with-failing-startup"
+      ]
+    },
+    "check.repair": {
+      "kind": "check",
+      "description": "Add a reviewed prerequisite after a failed package check. Compare the independent cases in Execution repair.",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "scope": [
+        "rule.repair",
+        "scenario.normal.repair",
+        "scenario.boundary.repair",
+        "scenario.restart.repair"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "scope-expansion",
+        "cycle",
+        "unconfirmed-writer",
+        "unknown-lead-usage",
+        "lead-overrun",
+        "restart-before-retry",
+        "lead-unavailable"
+      ]
+    },
+    "check.observe": {
+      "kind": "check",
+      "description": "Project trustworthy run status for terminal and native viewer. Compare the independent cases in Observation.",
+      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "scope": [
+        "rule.observe",
+        "scenario.normal.observe",
+        "scenario.boundary.observe"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "stale-startup",
+        "missing-evidence",
+        "unattested-evidence",
+        "unknown-lead-usage"
       ]
     }
   }

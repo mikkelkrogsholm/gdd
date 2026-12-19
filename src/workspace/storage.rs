@@ -1,6 +1,6 @@
 use super::{Index, Locator, Member, Node, invalid, key, validate};
 use crate::bundle::valid_hash;
-use crate::{graphify::decode_json, sha256};
+use crate::{input::read_ordered_json, sha256};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
 use std::{
@@ -94,7 +94,7 @@ impl Source {
                 "Workspace object digest mismatch for {digest}."
             )));
         }
-        Ok(serde_json::from_value(decode_json(&bytes)?)?)
+        Ok(serde_json::from_value(read_ordered_json(&bytes)?)?)
     }
 }
 
@@ -144,7 +144,7 @@ impl Reader {
         if expected.is_some_and(|pin| pin != revision) {
             return Err(invalid("Unexpected workspace revision."));
         }
-        let index: Index = serde_json::from_value(decode_json(&bytes)?)?;
+        let index: Index = serde_json::from_value(read_ordered_json(&bytes)?)?;
         index.validate()?;
         Ok(Self {
             source,

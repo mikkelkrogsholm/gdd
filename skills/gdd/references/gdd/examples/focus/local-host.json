@@ -1,0 +1,32 @@
+{
+  "format": "gdd-focus-local-host/0.1",
+  "contract_revision": "replace-with-the-contract-revision-from-focus-preview",
+  "source": "source",
+  "workspace_root": "workers",
+  "files": ["discount.rs", "quote.rs"],
+  "implementation_context": {
+    "implementation": "implementation.example",
+    "policy": {
+      "revision": "replace-with-the-current-policy-revision",
+      "activity": "implementation",
+      "actor": "actor.lead",
+      "spec_revision": "replace-with-the-workplan-spec-revision",
+      "scope": ["action.discount", "action.quote"],
+      "requirement": "none",
+      "authorities": ["actor.lead"],
+      "basis": "The operator approved implementation for the reviewed scope."
+    },
+    "trusted_decisions": []
+  },
+  "startup": [
+    { "id": "toolchain", "argv": ["/absolute/operator/check-toolchain"], "timeout_seconds": 10 }
+  ],
+  "review": {
+    "package.discount": [
+      { "id": "discount", "argv": ["/absolute/operator/check-discount"], "timeout_seconds": 30 }
+    ],
+    "package.quote": [
+      { "id": "quote", "argv": ["/absolute/operator/check-quote"], "timeout_seconds": 30 }
+    ]
+  }
+}

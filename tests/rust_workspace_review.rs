@@ -83,6 +83,9 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
             "execution::action.dispatch",
             "execution::action.mandate",
             "execution::action.next",
+            "execution::action.observe",
+            "execution::action.preflight",
+            "execution::action.repair",
             "execution::action.reserve",
             "execution::action.settle",
         ]
@@ -97,6 +100,67 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
         slice.products.keys().collect::<Vec<_>>(),
         ["product.cli", "product.execution", "product.library"]
     );
+    let slice = workspace::impact(
+        &mut reader,
+        &["execution::action.repair".into()],
+        Options::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        slice
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.node.kind == "action")
+            .map(|(id, _)| id.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "execution::action.advance",
+            "execution::action.brief",
+            "execution::action.dispatch",
+            "execution::action.next",
+            "execution::action.observe",
+            "execution::action.repair",
+            "execution::action.reserve",
+            "execution::action.settle",
+        ]
+    );
+    assert_eq!(
+        slice.products.keys().collect::<Vec<_>>(),
+        ["product.execution"]
+    );
+}
+
+#[test]
+fn workspace_cli_refuses_a_detached_slice_the_reader_cannot_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let manifest = registry(root);
+    let model_path = root.join("provider/model.gdd.json");
+    let mut model: Value = serde_json::from_slice(&fs::read(&model_path).unwrap()).unwrap();
+    model.as_object_mut().unwrap().remove("record_files");
+    let deep_annotation = (0..251).fold(Value::Null, |value, _| Value::Array(vec![value]));
+    model["nodes"]["action.match"]["annotations"] = json!({"audit.fixture": deep_annotation});
+    fs::write(model_path, serde_json::to_vec(&model).unwrap()).unwrap();
+    let mut reader = publish(root, &manifest, "index");
+    let serial = workspace::query(
+        &mut reader,
+        &["api::action.match".into()],
+        Options::default(),
+    )
+    .unwrap();
+    assert!(serial.nodes.contains_key("api::action.match"));
+    assert!(Slice::read(&serde_json::to_vec(&serial).unwrap()).is_err());
+    let saved = root.join("report.gddslice");
+    let result = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .args(["workspace", "query"])
+        .arg(root.join("index"))
+        .args(["--scope", "api::action.match", "--output"])
+        .arg(&saved)
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("nesting limit"));
+    assert!(!saved.exists());
 }
 
 #[test]

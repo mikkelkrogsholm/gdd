@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -8,7 +8,8 @@ repository = "https://github.com/mikkelkrogsholm/gdd"
 readme = "README.md"
 publish = false
 include = [
-    "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md", "/INSTALL.md", "/SPEC.md", "/VALIDATOR.md",
+    "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md", "/INSTALL.md", "/CHANGELOG.md", "/RELEASING.md", "/SPEC.md", "/VALIDATOR.md",
+    "/evidence/gdd-self/review-2026-12-19.md",
     "/docs/gaps.md", "/docs/knowledge.md", "/examples/knowledge/*.json", "/examples/knowledge/*.md", "/examples/knowledge/wiki/*.md", "/docs/issues.md", "/docs/work-overview.md", "/docs/alignment.md", "/docs/rust-migration.md", "/docs/python-imports.md",
     "/GDD.md", "/AGENTS.md", "/HOST.md", "/WORKFLOW.md", "/GRAPHIFY.md", "/VIEWER.md", "/standard/*.md",
     "/agents/*.md", "/docs/inspection.md", "/docs/model-diff.md", "/docs/PERSPECTIVES.md", "/schemas/README.md",
@@ -92,7 +93,7 @@ zip = { version = "9.1", default-features = false, features = ["deflate-flate2-z
 time = { version = "0.3", features = ["parsing"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-rustix = { version = "1.1", features = ["fs"] }
+rustix = { version = "1.1", features = ["fs", "process"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

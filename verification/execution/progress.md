@@ -23,3 +23,66 @@ dispatched process is still alive.
 These observations apply to one run at one model revision. They do not prove
 code coverage for other runs, worker liveness, cumulative effort or time to
 completion. The trusted host still owns evidence and approval.
+
+## Continuing after a missing dependency
+
+The approved workplan fixes the product scope, required checks and writable
+resources. A revision of the execution graph may add a prerequisite between
+existing packages. It must preserve the frozen workplan and the shared
+allowance. This is a new prediction, not an execution receipt.
+
+| Promise | Counterexample and independent control |
+| --- | --- |
+| A known failed review can cause one scoped repair. | Omit discount → quote from the price plan and give quote first priority. The independent Rust check should fail once. Require an audited prerequisite, a reviewed retry and the exact launch order quote, discount, quote. |
+| Restarts preserve the repair and budget. | Stop after the approved repair was saved and before the retry event. On resume, check that there is one retry, the same allowance and no duplicate lead request. |
+| The lead cannot grant additional authority. | Submit a change of product rules, an unknown package or a dependency cycle. Require no new retry or permission. Unknown worker or lead usage must remain held. |
+| The old writer must be stopped before a retry. | Refuse the operator's termination check. Keep the failed submission and prevent redispatch of that package. |
+
+Run `cargo test --locked -p gdd --test rust_focus_local_host` to replay the
+controls. The fixture records three worker launches and one lead request,
+with 145 of 150 simulated tokens settled. The Rust discount and quote
+assertions execute independently of the scripted agents. The restart
+control reconstructs the durable state after the approved repair was saved
+and before its retry receipt was published. The fixture stops awaiting
+final acceptance. It supplies neither live provider usage nor an acceptance
+attestation.
+
+## Earlier self-review of the local host and continuation
+
+The base Focus model at commit `c1d7152` had seven actions. This review adds
+local preflight, execution repair and observation, preserves existing
+postconditions, and names the integration and budget effects in the model.
+The [workspace](../workspace.json) binds their implementations and check
+plans. The updated Focus model revision is
+`sha256:0b7abd1f416c2d513c94df9fe97b7900c64edfa74c2dc415c0252f5b63e8b3c3`.
+
+The new case `resuming_a_waiting_run_checks_startup_before_calling_the_lead`
+failed on the prior controller. Focus reached `needs_acceptance` while the
+startup command was set to fail. The same test passed after applying the
+startup gate before an eligible lead call. It observes the prior ledger,
+journal head and launch count, then restores startup and finishes the retry
+within the original allowance.
+
+`cargo test --locked -p gdd -p gdd-viewer` passed 373 tests. The final model
+and workspace impact tests also passed when repeated after the contract
+review. All five self-models passed validity, readiness, navigation and gap
+checks. The authority seed reached ten execution actions, the repair seed
+reached eight, and the renderer seed reached none. The graph comparison
+reported zero removed identities and no structural weakening advisories.
+
+The selected Focus review inputs were recorded with `gdd focus snapshot`
+as `sha256:ce70dbe75f89fbb0d03420c2799f4e8a4b0b1fe7d0021f9d5921ddaab886a50c`
+on the working tree based on `c1d7152`. To reconstruct this selection, use
+Git's tracked and non-ignored untracked paths under `Cargo.toml`, `Cargo.lock`,
+`build.rs`, `src`, `crates/viewer`, `tests`, `schemas`, `examples/focus`,
+`examples/agent-native`, `verification/workspace.json` and the Focus model,
+ledger and claims in this directory.
+
+These are local execution results and reproducible plans. The strict Focus
+evidence gate returned `UNKNOWN` across the ten plans. Historical evidence
+retains its original revision.
+
+The [December 19 repository review](../../evidence/gdd-self/review-2026-12-19.md)
+records the subsequent Focus revision, restart and accounting regressions,
+and package and proof checks. The revision above still identifies the
+earlier run.

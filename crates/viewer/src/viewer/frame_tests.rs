@@ -1705,6 +1705,56 @@ fn live_progress_follows_the_journal_and_keeps_the_selected_node() {
 }
 
 #[test]
+fn progress_displays_the_current_startup_block_and_clears_it_after_dispatch() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native");
+    let model = source.join("model.gdd.json");
+    let dir = tempfile::tempdir().unwrap();
+    let run = dir.path();
+    fs::create_dir(run.join("events")).unwrap();
+    fs::create_dir(run.join("local-host")).unwrap();
+    fs::copy(source.join("native-run/run.json"), run.join("run.json")).unwrap();
+    let snapshot = || gdd::work_overview::WorkReport::read(&model, run, None).unwrap();
+    let initial = snapshot();
+    let reason = "Required file discount.rs is unavailable.";
+    fs::write(
+        run.join("local-host/preflight.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "format": "gdd-focus-preflight/0.1",
+            "status": "preflight_blocked",
+            "workflow_revision": initial.overview.run_revision,
+            "code_revision": initial.overview.code_revision,
+            "checks": [{"id":"source","status":"fail","reason":reason}]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut graph = Graph::load(&model).unwrap();
+    graph.work = Some(snapshot());
+    let mut window = Window::from_graph(graph);
+    let (sender, receiver) = mpsc::channel();
+    window.viewer.work.updates = Some(receiver);
+    window.viewer.work.open = true;
+    for width in [1280.0, 390.0] {
+        window.size.x = width;
+        window.frame(vec![]);
+        let board = window.frame(vec![]);
+        assert!(widget(&board, Role::Label, "Focus startup blocked").is_some());
+        assert!(widget(&board, Role::Label, &format!("source · {reason}")).is_some());
+    }
+    for number in 1..=9 {
+        let event = format!("events/{number:06}.json");
+        fs::copy(source.join("native-run").join(&event), run.join(event)).unwrap();
+    }
+    sender.send(Ok(snapshot())).unwrap();
+    window.size.x = 1280.0;
+    window.frame(vec![]);
+    let next = window.frame(vec![]);
+    assert!(widget(&next, Role::Label, "Focus startup blocked").is_none());
+    assert!(widget(&next, Role::Label, "Awaiting acceptance").is_some());
+    assert!(widget(&next, Role::Label, "Host attestation needed").is_some());
+}
+
+#[test]
 fn progress_filters_follow_the_keyboard_across_resize_and_refresh() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/agent-native");
     let model = source.join("model.gdd.json");

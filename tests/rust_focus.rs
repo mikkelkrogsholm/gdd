@@ -222,6 +222,81 @@ printf '{"type":"stream_stopped","agent_name":"%s","reason":"normal","finish_rea
             .output()
             .unwrap()
     }
+
+    fn codex_contract() -> Json {
+        let mut contract = policy();
+        contract["runner"] = json!("codex");
+        for agent in contract["agents"].as_object_mut().unwrap().values_mut() {
+            let agent = agent.as_object_mut().unwrap();
+            agent.remove("tools");
+            agent.remove("sub_agents");
+            agent.insert("model".into(), json!("gpt-6.2-sol"));
+            agent.insert("thinking_budget".into(), json!("medium"));
+        }
+        contract
+    }
+
+    #[test]
+    fn codex_uses_its_own_meter_and_retains_a_hold_on_restart() {
+        for interrupted in [false, true] {
+            let tmp = run_dir();
+            let d = tmp.path();
+            arrange(d);
+            fs::remove_file(d.join("docker")).unwrap();
+            executable(
+                &d.join("codex"),
+                r#"#!/bin/sh
+set -eu
+[ "$1" = exec ]
+printf '%s\n' "$@" >args
+cat >brief.json
+printf '%s\n' codex >>calls
+printf '%s\n' '{"type":"turn.started"}'
+[ "$(basename "$PWD")" != discount ] || [ ! -f ../stop ] || exec sleep 15
+printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input_tokens":24,"output_tokens":7}}'
+"#,
+            );
+            let mut contract = codex_contract();
+            if interrupted {
+                fs::write(d.join("stop"), "").unwrap();
+                contract["limits"]["attempt_seconds"] = json!(1);
+            }
+            let result = if interrupted {
+                stopped(execute(d, &contract))
+            } else {
+                report(execute(d, &contract))
+            };
+            let args = fs::read_to_string(d.join("discount/args")).unwrap();
+            for line in [
+                "--ephemeral",
+                "--json",
+                "workspace-write",
+                "gpt-6.2-sol",
+                "model_reasoning_effort=\"medium\"",
+            ] {
+                assert!(args.lines().any(|arg| arg == line), "missing {line}");
+            }
+            let meter = monitor(d).focus.unwrap();
+            if interrupted {
+                assert_eq!(result["status"], "reconcile");
+                assert_eq!((meter.settled_tokens, meter.held_tokens), (45, 20000));
+                assert_eq!(result["packages"]["package.discount"]["state"], "blocked");
+                assert_eq!(result["packages"]["package.tax"]["state"], "integrated");
+                assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+                assert_eq!(stopped(execute(d, &contract))["status"], "reconcile");
+                assert_eq!(calls(d), 2);
+            } else {
+                assert_eq!(result["status"], "accepted");
+                assert_eq!(meter.settled_tokens, 135);
+                assert_eq!(calls(d), 3);
+                assert_eq!(
+                    stopped(execute(d, &contract))["status"],
+                    "accepted_recorded"
+                );
+                assert_eq!(calls(d), 3);
+            }
+        }
+    }
     fn calls(dir: &Path) -> usize {
         ["discount", "tax", "quote"]
             .iter()
@@ -525,6 +600,28 @@ printf '{"type":"stream_stopped","agent_name":"%s","reason":"normal","finish_rea
         );
         assert_eq!(report(execute(d, &policy()))["status"], "accepted");
         assert_eq!(calls(d), 3);
+        write(
+            d.join("acceptance-context.json"),
+            &read(format!("{FIXTURE}/host.acceptance.json")),
+        );
+        let strict = stopped(
+            Command::new(env!("CARGO_BIN_EXE_gdd"))
+                .current_dir(FIXTURE)
+                .args([
+                    "pdd",
+                    "model.gdd.json",
+                    "--scope",
+                    "action.quote",
+                    "--require-evidence",
+                    "--host-context",
+                ])
+                .arg(d.join("acceptance-context.json"))
+                .output()
+                .unwrap(),
+        );
+        assert_eq!(strict["implementation"], "PASS");
+        assert_eq!(strict["evidence_gate"], "UNKNOWN");
+        assert!(!strict["gaps"].as_array().unwrap().is_empty());
     }
 }
 
@@ -533,9 +630,19 @@ fn the_ideal_model_maps_every_promise_and_does_not_attest_itself() {
     let model = "verification/execution/gdd.json";
     let mut pdd = Command::new(env!("CARGO_BIN_EXE_gdd"));
     pdd.args(["pdd", model, "--require-evidence"]);
-    for id in [
-        "mandate", "next", "brief", "reserve", "dispatch", "settle", "advance",
-    ] {
+    let expected = [
+        "mandate",
+        "next",
+        "brief",
+        "reserve",
+        "dispatch",
+        "settle",
+        "advance",
+        "preflight",
+        "repair",
+        "observe",
+    ];
+    for id in expected {
         pdd.arg("--scope").arg(format!("action.{id}"));
     }
     let strict = stopped(pdd.output().unwrap());
@@ -544,13 +651,32 @@ fn the_ideal_model_maps_every_promise_and_does_not_attest_itself() {
     assert_eq!(strict["evidence_gate"], "UNKNOWN");
     assert_eq!(strict["gaps"], json!([]));
     let actions = strict["actions"].as_array().unwrap();
-    assert_eq!(actions.len(), 7);
+    assert_eq!(actions.len(), expected.len());
     for a in actions {
         assert_eq!(a["verification_level"], "defensive");
         assert_eq!(a["contract"]["postconditions"].as_array().unwrap().len(), 2);
         assert_eq!(a["unmapped"], json!([]));
     }
-    assert_eq!(strict["obligations"].as_array().unwrap().len(), 7);
+    for id in expected {
+        let rule = format!("rule.{id}");
+        let check = format!("check.{id}");
+        let obligation = strict["obligations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|obligation| obligation["rule"] == rule)
+            .unwrap_or_else(|| panic!("Missing obligation for {rule}"));
+        assert_eq!(obligation["plan_id"], check, "{obligation}");
+        assert_eq!(obligation["plan"]["spec_revision"], strict["spec_revision"]);
+        assert_eq!(
+            obligation["assessment"]["result"], "UNKNOWN",
+            "{obligation}"
+        );
+    }
+    assert_eq!(
+        strict["obligations"].as_array().unwrap().len(),
+        expected.len()
+    );
     let gaps = report(
         Command::new(env!("CARGO_BIN_EXE_gdd"))
             .args(["gaps", model, "--check"])

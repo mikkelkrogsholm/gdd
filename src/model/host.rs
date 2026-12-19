@@ -118,16 +118,19 @@ fn current_plan<'a>(
         return Err(model_error());
     }
     let records: BTreeMap<_, _> = bundle.records().map(|r| (r.id, r.value)).collect();
+    let invalid_records = model.invalid_records(&records, Some(&revision));
+    let retired = super::implementation::retired(&records, &invalid_records, &input::Value::Null);
     let check = records
         .get(check_id)
         .filter(|record| {
             string(record, "kind") == "check"
                 && string(record, "spec_revision") == revision
-                && !model
-                    .invalid_records(&records, Some(&revision))
-                    .contains(check_id)
+                && !invalid_records.contains(check_id)
+                && !retired.contains(check_id)
         })
-        .ok_or_else(|| invalid("Select a valid current immutable check plan."))?;
+        .ok_or_else(|| {
+            invalid("Select a valid, active check plan for the current model revision.")
+        })?;
     let model_ids = model.model_id_counts();
     if options.binding_id == options.evidence_id
         || [options.binding_id, options.evidence_id]
@@ -260,14 +263,14 @@ pub fn verification_records(
             .ok_or_else(|| invalid("Supply the actual declared checker environment."))?;
         environment.insert(name, value);
     }
-    let controls: BTreeSet<_> = options
+    let mut seen = BTreeSet::new();
+    let controls: Vec<_> = options
         .verified_negative_controls
         .iter()
         .map(String::as_str)
+        .filter(|control| seen.insert(*control))
         .collect();
-    if controls.contains("")
-        || strings(plan.record, "negative_controls").any(|s| !controls.contains(s))
-    {
+    if seen.contains("") || strings(plan.record, "negative_controls").any(|s| !seen.contains(s)) {
         return Err(invalid(
             "The host must explicitly attest every performed negative control required by the plan.",
         ));
@@ -291,12 +294,14 @@ pub fn verification_records(
     validate_ledger(
         &json!({"format": "gdd-records/0.2", "project_id": plan.project_id, "records": records}),
     )?;
-    Ok(json!({"records": records, "host": {
+    let host = json!({
         "implementation": options.implementation, "code_revision": snapshot.revision,
         "verified_bindings": [options.binding_id], "trusted_evidence": [options.evidence_id],
         "supported_methods": [check["method"]], "environment": options.environment,
-        "negative_controls": options.verified_negative_controls, "evidence_selection": {(check_id): options.evidence_id},
-    }}))
+        "negative_controls": controls, "evidence_selection": {(check_id): options.evidence_id},
+    });
+    crate::validation::validate_input("host", &input::Value::from(&host))?;
+    Ok(json!({"records": records, "host": host}))
 }
 
 /// Append schema-valid new record IDs under an exclusive sibling `.lock`.

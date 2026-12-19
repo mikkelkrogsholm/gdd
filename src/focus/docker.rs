@@ -1,31 +1,11 @@
 //! Run one native Docker Agent team in a host-provided workspace.
 //! Never infer success from the process exit code or from the worker's prose.
+use super::runner::{Outcome, stdin_bytes};
 use super::{Contract, Json, Path, invalid, io, json, now_ms, parse};
 use crate::host::process::{Execution, collect};
-use std::io::{Seek, Write};
-use std::process::{Command, Stdio};
+use std::io::Write;
+use std::process::Command;
 use std::time::{Duration, Instant};
-
-pub(super) fn stdin_json(value: &Json) -> io::Result<Stdio> {
-    let mut f = tempfile::tempfile()?;
-    serde_json::to_writer(&mut f, value)?;
-    f.rewind()?;
-    Ok(Stdio::from(f))
-}
-
-pub(super) struct Outcome {
-    pub tokens: Option<u64>,
-    pub reason: &'static str,
-}
-
-impl Outcome {
-    pub fn unknown() -> Self {
-        Self {
-            tokens: None,
-            reason: "unconfirmed",
-        }
-    }
-}
 
 /// Only Docker's cumulative run counter includes all delegated work.
 /// A missing final count cannot be reconstructed by summing model events.
@@ -80,7 +60,7 @@ fn events(bytes: &[u8], agent: &str, limit: u64) -> io::Result<Outcome> {
             _ => {}
         }
     }
-    if stop.is_none() || (pending_usage && !budget_stop) || tokens.is_none_or(|n| n == 0) {
+    if stop.is_none() || pending_usage || tokens.is_none_or(|n| n == 0) {
         return Ok(Outcome::unknown());
     }
     let reason = if budget_stop || tokens.is_some_and(|n| n > limit) {
@@ -181,7 +161,7 @@ pub(super) fn launch(
         .args(["--safety", "restricted", "--working-dir"])
         .arg(workspace)
         .arg("-")
-        .stdin(stdin_json(&item["brief"])?);
+        .stdin(stdin_bytes(&serde_json::to_vec(&item["brief"])?)?);
     let timeout = Duration::from_millis(ms.min(deadline.saturating_sub(now_ms()?)));
     if timeout.is_zero() {
         return Ok(Outcome {
@@ -231,6 +211,7 @@ mod tests {
             (vec![start, COUNT, COUNT, END], 60, "completed", Some(45)),
             (vec![COUNT, END], 40, "budget", Some(45)),
             (vec![COUNT, exceeded], 60, "budget", Some(45)),
+            (vec![COUNT, start, exceeded], 60, "unconfirmed", None),
             (vec![COUNT, child_stop, END], 60, "budget", Some(45)),
             (vec![COUNT, error, END], 60, "interrupted", Some(45)),
             (vec![COUNT, child], 60, "unconfirmed", None),

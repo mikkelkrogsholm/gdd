@@ -1,7 +1,7 @@
 //! A read-only view over one capture. Package filters never change the graph denominator.
 use super::{
-    Bundle, CheckResult, Value, WorkOverview, WorkPackage, capture, get, items, string, strings,
-    work_overview_text,
+    Bundle, CheckResult, EvidenceAction, EvidenceHints, Value, WorkOverview, WorkPackage, capture,
+    get, items, render_work_overview, string, strings,
 };
 use crate::focus::Meter;
 use crate::workflow_run::Journal;
@@ -29,6 +29,81 @@ pub struct Progress {
     pub recent: Vec<Change>,
     pub focus: Option<Meter>,
     pub focus_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startup: Option<Startup>,
+    #[serde(default)]
+    pub acceptance_pending: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    evidence_hints: EvidenceHints,
+}
+
+impl Progress {
+    pub fn evidence_hint(&self, package: &WorkPackage, index: usize) -> Option<EvidenceAction> {
+        self.evidence_hints
+            .get(&package.id)?
+            .get(index)
+            .copied()
+            .flatten()
+    }
+
+    pub fn evidence_actions(&self, package: &WorkPackage) -> BTreeSet<EvidenceAction> {
+        if package.phase == "integrated" && package.verification.is_none() {
+            return [EvidenceAction::AttestEvidence].into();
+        }
+        self.evidence_hints
+            .get(&package.id)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .copied()
+            .collect()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Startup {
+    format: String,
+    pub workflow_revision: String,
+    pub code_revision: String,
+    pub status: String,
+    pub checks: Vec<StartupCheck>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StartupCheck {
+    pub id: String,
+    pub status: String,
+    #[serde(default)]
+    pub reason: String,
+}
+
+impl Startup {
+    fn read(run: &Path, work: &WorkOverview) -> io::Result<Option<Self>> {
+        let raw = match std::fs::read(run.join("local-host/preflight.json")) {
+            Ok(raw) => raw,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        let startup: Self = serde_json::from_slice(&raw)?;
+        Ok((startup.format == "gdd-focus-preflight/0.1"
+            && matches!(startup.status.as_str(), "ready" | "preflight_blocked")
+            && work.plan_current
+            && startup.workflow_revision == work.run_revision
+            && startup.code_revision == work.code_revision)
+            .then_some(startup))
+    }
+
+    pub fn blocked(&self) -> bool {
+        self.status == "preflight_blocked"
+    }
+
+    pub fn label(&self) -> &'static str {
+        if self.blocked() {
+            "Focus startup blocked"
+        } else {
+            "Last Focus startup check passed"
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -197,19 +272,47 @@ fn changes(journal: &Journal) -> Vec<Change> {
 }
 
 pub fn work_report(model: &Path, run: &Path, host: Option<&Value>) -> io::Result<WorkReport> {
-    let (overview, journal, bundle) = capture(model, run, host)?;
+    let (mut overview, journal, bundle, evidence_hints) = capture(model, run, host)?;
     let plan = journal.plan();
-    let (focus, focus_error) = match Meter::read(run, &journal) {
+    let (focus, mut focus_error) = match Meter::read(run, &journal) {
         Ok(meter) => (meter, None),
         Err(e) => (None, Some(e.to_string())),
     };
+    if let Some(meter) = &focus {
+        for package in &mut overview.packages {
+            if package.phase == "pending"
+                && let Some(prerequisites) = meter.waiting_for.get(&package.id)
+            {
+                package.available = false;
+                package.blockers.extend(prerequisites.iter().map(|before| {
+                    format!("Waiting for {before} to be integrated (Focus repair).")
+                }));
+            }
+        }
+    }
+    let startup = match Startup::read(run, &overview) {
+        Ok(startup) => startup,
+        Err(error) => {
+            let summary = focus_error.get_or_insert_with(String::new);
+            if !summary.is_empty() {
+                summary.push(' ');
+            }
+            write!(summary, "Startup report unavailable. {error}").unwrap();
+            None
+        }
+    };
+    let packages = PackageCounts::new(&overview);
     let progress = Progress {
         objective: string(
             get(plan, "request").expect("validated request"),
             "objective",
         )
         .into(),
-        packages: PackageCounts::new(&overview),
+        acceptance_pending: overview.plan_current
+            && overview.run_phase == "active"
+            && packages.total > 0
+            && packages.total == packages.integrated,
+        packages,
         graph: overview
             .plan_current
             .then(|| GraphProgress::new(&bundle, &overview, plan)),
@@ -217,6 +320,8 @@ pub fn work_report(model: &Path, run: &Path, host: Option<&Value>) -> io::Result
         recent: changes(&journal),
         focus,
         focus_error,
+        startup,
+        evidence_hints,
     };
     Ok(WorkReport {
         overview,
@@ -236,6 +341,12 @@ impl WorkReport {
         self.overview.retain_scope(scope)?;
         if let Some(progress) = &mut self.progress {
             progress.packages = PackageCounts::new(&self.overview);
+            progress.evidence_hints.retain(|id, _| {
+                self.overview
+                    .packages
+                    .iter()
+                    .any(|package| &package.id == id)
+            });
         }
         Ok(())
     }
@@ -284,6 +395,15 @@ impl WorkReport {
             let c = &p.packages;
             writeln!(lines,"Packages   {}/{} integrated · {} assigned · {} in review · {} ready · {} waiting · {} blocked",
                 c.integrated,c.total,c.assigned,c.review,c.ready,c.waiting,c.blocked).unwrap();
+            if p.acceptance_pending {
+                lines.push_str("Awaiting acceptance\n");
+            }
+            if let Some(startup) = &p.startup {
+                writeln!(lines, "{}", startup.label()).unwrap();
+                for check in startup.checks.iter().filter(|check| check.status != "pass") {
+                    writeln!(lines, "  {} · {}", check.id, check.reason).unwrap();
+                }
+            }
             if let Some(m) = &p.focus {
                 writeln!(
                     lines,
@@ -296,9 +416,12 @@ impl WorkReport {
                     m.status
                 )
                 .unwrap();
+                if let Some(reason) = &m.lead_decision {
+                    writeln!(lines, "Lead decision required · {reason}").unwrap();
+                }
             }
             if let Some(error) = &p.focus_error {
-                writeln!(lines, "Focus accounting unavailable. {error}").unwrap();
+                writeln!(lines, "Focus status incomplete. {error}").unwrap();
             }
             for pkg in &self.overview.packages {
                 if matches!(pkg.phase.as_str(), "dispatched" | "submitted") {
@@ -325,7 +448,11 @@ impl WorkReport {
                 .unwrap();
             }
         }
-        lines.push_str(&work_overview_text(&self.overview, &[]));
+        lines.push_str(&render_work_overview(
+            &self.overview,
+            &[],
+            self.progress.as_ref(),
+        ));
         lines
     }
 }
@@ -336,7 +463,7 @@ mod tests {
     #[test]
     fn one_package_cannot_finish_a_target_shared_with_another() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/agent-native");
-        let (mut overview, journal, bundle) =
+        let (mut overview, journal, bundle, _) =
             capture(&root.join("model.gdd.json"), &root.join("native-run"), None).unwrap();
         let mut plan = crate::validation::to_json(journal.plan()).unwrap();
         plan["packages"][1]["implementation_targets"] = serde_json::json!(["action.discount"]);

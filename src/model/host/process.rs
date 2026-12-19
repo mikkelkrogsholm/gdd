@@ -33,14 +33,27 @@ fn captured(reader: File) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn wait(child: &mut Child, timeout: Duration) -> io::Result<Option<ExitStatus>> {
+fn terminate(child: &mut Child, group: bool) -> io::Result<()> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if group {
+        let pid = rustix::process::Pid::from_child(child);
+        match rustix::process::kill_process_group(pid, rustix::process::Signal::KILL) {
+            Ok(()) | Err(rustix::io::Errno::SRCH) => return Ok(()),
+            Err(error) => return Err(error.into()),
+        }
+    }
+    let _ = group;
+    child.kill()
+}
+
+fn wait(child: &mut Child, timeout: Duration, group: bool) -> io::Result<Option<ExitStatus>> {
     let start = Instant::now();
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ok(Some(status)),
             Ok(None) => (),
             Err(error) => {
-                if child.kill().is_ok() {
+                if terminate(child, group).is_ok() {
                     child.wait()?;
                 }
                 return Err(error);
@@ -48,7 +61,7 @@ fn wait(child: &mut Child, timeout: Duration) -> io::Result<Option<ExitStatus>> 
         }
         let remaining = timeout.saturating_sub(start.elapsed());
         if remaining.is_zero() {
-            child.kill()?;
+            terminate(child, group)?;
             child.wait()?;
             return Ok(None);
         }
@@ -59,7 +72,22 @@ fn wait(child: &mut Child, timeout: Duration) -> io::Result<Option<ExitStatus>> 
 /// Redirect stdout and stderr to private files. On timeout, kill and reap the
 /// selected child, then collect the bytes present even if descendants still run.
 /// Capture and wait errors are returned separately from a failure to spawn.
-pub fn collect(mut command: Command, timeout: Duration) -> io::Result<Execution> {
+pub fn collect(command: Command, timeout: Duration) -> io::Result<Execution> {
+    collect_inner(command, timeout, false)
+}
+
+/// Bound the worker and processes remaining in its Unix process group.
+/// A supervisor still owns containment if a descendant leaves that group.
+pub(crate) fn collect_group(command: Command, timeout: Duration) -> io::Result<Execution> {
+    collect_inner(command, timeout, true)
+}
+
+fn collect_inner(mut command: Command, timeout: Duration, group: bool) -> io::Result<Execution> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if group {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     let (stdout, stdout_writer) = capture_file()?;
     let (stderr, stderr_writer) = capture_file()?;
     command.stdout(stdout_writer).stderr(stderr_writer);
@@ -69,7 +97,7 @@ pub fn collect(mut command: Command, timeout: Duration) -> io::Result<Execution>
     };
     // The collector has no input to send through a caller-requested stdin pipe.
     drop(child.stdin.take());
-    let status = wait(&mut child, timeout)?;
+    let status = wait(&mut child, timeout, group)?;
     let stdout = captured(stdout)?;
     let stderr = captured(stderr)?;
     Ok(match status {

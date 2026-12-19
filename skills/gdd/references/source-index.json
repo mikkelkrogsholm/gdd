@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "885062c6688b8704b78c3895fc435dc55a6bd68c5568e53e7a43ad44d40cb485",
+      "sha256": "cd34b65aeacdf1fff16c49766d58bfcf0074780bb9c3c4e2dc6534e63364a613",
       "bytes": 7729
     },
     {
@@ -27,8 +27,8 @@
     {
       "path": "references/gdd/HOST.md",
       "source": "HOST.md",
-      "sha256": "3467672800396fd5ee5564b5f11443be0978edd0f5aa7af5fb2595df5741dd5b",
-      "bytes": 14022
+      "sha256": "1171c9b79350eb777ccb32a244df6cf551420813d57bb20b9b9a3d109a002cad",
+      "bytes": 14145
     },
     {
       "path": "references/gdd/SPEC.md",
@@ -51,8 +51,8 @@
     {
       "path": "references/gdd/WORKFLOW.md",
       "source": "WORKFLOW.md",
-      "sha256": "e4b36ce85808b6593f837e608eebe312febc8551884396f091712fb9e6bc7852",
-      "bytes": 13051
+      "sha256": "091981310922dd97da0f05000e32a0655c122cc366bc8b3acc2dcc0c9ac6ba14",
+      "bytes": 13176
     },
     {
       "path": "references/gdd/agents/gdd-lead.md",
@@ -87,8 +87,8 @@
     {
       "path": "references/gdd/docs/focus.md",
       "source": "docs/focus.md",
-      "sha256": "bcf103fb5649a849a2cfb3285ed5b5de17bfeb5bb729eeb1aab33cfec8ac56c8",
-      "bytes": 12451
+      "sha256": "6ef155829c01d211f54f1685a7aa4a0779fdb3fb7aa8f7e3649068f88a32b535",
+      "bytes": 20019
     },
     {
       "path": "references/gdd/docs/guard.md",
@@ -135,8 +135,8 @@
     {
       "path": "references/gdd/docs/work-overview.md",
       "source": "docs/work-overview.md",
-      "sha256": "003680a45b76771fd6e1425dc763a08c4c0d4a0cf32912dd93501d290a4c8c2a",
-      "bytes": 6756
+      "sha256": "5ed9c8f3b50d3e328118ac7e702e9e4b747afbad4041bd5e912335908bd35117",
+      "bytes": 7362
     },
     {
       "path": "references/gdd/docs/workspaces.md",
@@ -167,6 +167,12 @@
       "source": "examples/coverage/release.json",
       "sha256": "3eacf68b643eaebd381cb1a129b2c7fb1975a44d9eaad24f89c97e62b6ac99e9",
       "bytes": 649
+    },
+    {
+      "path": "references/gdd/examples/focus/local-host.json",
+      "source": "examples/focus/local-host.json",
+      "sha256": "7b4713f7c0a1429ff7ffbf72638baad610b7a2e2020b0be098f92c20abee65ff",
+      "bytes": 1125
     },
     {
       "path": "references/gdd/examples/focus/quote.json",
@@ -501,8 +507,8 @@
     {
       "path": "references/gdd/verification/README.md",
       "source": "verification/README.md",
-      "sha256": "7e0adea27e8a613ee501d3823f7ebbbb7986ff46e9b8017e8334aa6eac5fc074",
-      "bytes": 8322
+      "sha256": "7442dad9c5294cf4e1442b5784dac48c3d69aeb4b9ad2539c29b51a9a2de9c3e",
+      "bytes": 8746
     },
     {
       "path": "references/gdd/verification/cli/claims.md",
@@ -531,38 +537,44 @@
     {
       "path": "references/gdd/verification/execution/README.md",
       "source": "verification/execution/README.md",
-      "sha256": "3c0afe379a858abab7f10b04e8446386cdeaee29cffafb46326e295f41d35eeb",
-      "bytes": 6190
+      "sha256": "bdb48c2932949d7fc4ea786d42c35b24301400140f718003ae18a2408d94a84f",
+      "bytes": 7879
     },
     {
       "path": "references/gdd/verification/execution/claims.md",
       "source": "verification/execution/claims.md",
-      "sha256": "ca6f17f3a6c6e6287bd7a411f18b2dedc062e459806c963078ae68192b11f234",
-      "bytes": 6283
+      "sha256": "4b10a2aa72ad2fe86724ed0ee093c81294f49cac4f3244d302d2dc4ccb2a2be0",
+      "bytes": 10533
+    },
+    {
+      "path": "references/gdd/verification/execution/codex-pilot.md",
+      "source": "verification/execution/codex-pilot.md",
+      "sha256": "ce1a5e4ad338d8559c74261cd697860f85d55efb590d37935a5514d0abf1053a",
+      "bytes": 3692
     },
     {
       "path": "references/gdd/verification/execution/gdd-graph.md",
       "source": "verification/execution/gdd-graph.md",
-      "sha256": "e1795fc1642485fa333840d23dfde2c70308d17e7b08c5f0878aaeb8c0b2c200",
-      "bytes": 17958
+      "sha256": "6947a5085f0a67c1c34bca88cddc3b92dab3e5c661f18f9161d3d22963b5c45b",
+      "bytes": 27798
     },
     {
       "path": "references/gdd/verification/execution/gdd.json",
       "source": "verification/execution/gdd.json",
-      "sha256": "436dfc44386793302d7efd85a7480a654825f6d434b1e1ae780f9bf37d0f5086",
-      "bytes": 44226
+      "sha256": "d3292399b2ebcc26a9828e8ddc9ebbd45b82ddb0ea083b82d02198031fe6d868",
+      "bytes": 67946
     },
     {
       "path": "references/gdd/verification/execution/progress.md",
       "source": "verification/execution/progress.md",
-      "sha256": "3ae78070a0a04fcd0167ccbfefca8bd39684d59a73ef94af87582edde02a4def",
-      "bytes": 2612
+      "sha256": "705b29e049562e496a41c3bec9f91a6b268cd32da2a7c7935e907f56f5491fee",
+      "bytes": 6630
     },
     {
       "path": "references/gdd/verification/execution/records.json",
       "source": "verification/execution/records.json",
-      "sha256": "2f1736cebc4c86c0709066d46da369da739181f357e6656796164c48d6f963a9",
-      "bytes": 4231
+      "sha256": "7fa87c9f4d81ffb81abe15c5662a2b4fe6e286d45a613a1dfc4258fe66d3b560",
+      "bytes": 6606
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",
@@ -621,8 +633,8 @@
     {
       "path": "references/gdd/verification/workspace.json",
       "source": "verification/workspace.json",
-      "sha256": "ebf5714bab1187717b740b15c02a44091bdd44397ccd5d0f2fc5754091561471",
-      "bytes": 6732
+      "sha256": "814fed7a81c493aa8f3a93ae987edf7418f64156385b6fb0de6ec8f0e7a7e8f3",
+      "bytes": 7764
     },
     {
       "path": "references/gdd/verification/workspaces/claims.md",
@@ -669,8 +681,8 @@
     {
       "path": "references/gdd/verification/workspaces/records.json",
       "source": "verification/workspaces/records.json",
-      "sha256": "a77728716d438881f16251b68742f0c177c29542abd3e5b46c8590303633696f",
-      "bytes": 3090
+      "sha256": "1b260e3f44bbdaee6e57e44b8213aa71fd4564759b2987c9a33b682ab92c3966",
+      "bytes": 3180
     },
     {
       "path": "references/gdd/verification/workspaces/review.md",
@@ -1078,6 +1090,12 @@
     },
     {
       "from": "verification/README.md",
+      "href": "../evidence/gdd-self/review-2026-12-19.md",
+      "source_target": "evidence/gdd-self/review-2026-12-19.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/README.md",
       "href": "../src/decision.rs",
       "source_target": "src/decision.rs",
       "role": "optional-repository-reference"
@@ -1152,6 +1170,18 @@
       "from": "verification/execution/README.md",
       "href": "../../examples/agent-native/workflow.request.json",
       "source_target": "examples/agent-native/workflow.request.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/execution/codex-pilot.md",
+      "href": "../../examples/agent-native/rust/README.md#replaying-the-repair",
+      "source_target": "examples/agent-native/rust/README.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/execution/progress.md",
+      "href": "../../evidence/gdd-self/review-2026-12-19.md",
+      "source_target": "evidence/gdd-self/review-2026-12-19.md",
       "role": "optional-repository-reference"
     },
     {

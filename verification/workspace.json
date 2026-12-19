@@ -42,16 +42,22 @@
         "action.next": {"path": "src/focus/mod.rs", "symbol": "Job::report"},
         "action.brief": {"path": "src/focus/contract.rs", "symbol": "brief"},
         "action.reserve": {"path": "src/focus/runner.rs", "symbol": "Job::dispatch"},
-        "action.dispatch": {"path": "src/focus/docker.rs", "symbol": "launch"},
-        "action.settle": {"path": "src/focus/docker.rs", "symbol": "events"},
-        "action.advance": {"path": "src/focus/runner.rs", "symbol": "run"},
+        "action.dispatch": {"path": "src/focus/runner.rs", "symbol": "Job::dispatch"},
+        "action.settle": {"path": "src/focus/runner.rs", "symbol": "Job::dispatch"},
+        "action.advance": {"path": "src/focus/runner.rs", "symbol": "run_with"},
+        "action.preflight": {"path": "src/focus/local_host.rs", "symbol": "LocalHost::preflight"},
+        "action.repair": {"path": "src/focus/continuation.rs", "symbol": "consider"},
+        "action.observe": {"path": "src/work_overview/progress.rs", "symbol": "work_report"},
         "check.mandate": {"path": "tests/rust_focus.rs", "symbol": "no_extra_authority_and_no_silent_truncation"},
         "check.next": {"path": "tests/rust_focus.rs", "symbol": "a_policy_block_preserves_independent_progress_and_cannot_repeat"},
         "check.brief": {"path": "tests/rust_focus.rs", "symbol": "preview_keeps_target_and_controls_but_does_not_dispatch"},
         "check.reserve": {"path": "tests/rust_focus.rs", "symbol": "shared_budget_survives_restart_and_charges_the_full_overrun"},
         "check.dispatch": {"path": "tests/rust_focus.rs", "symbol": "concurrent_owners_and_shared_workspaces_cannot_dispatch"},
         "check.settle": {"path": "src/focus/docker.rs", "symbol": "only_a_complete_root_turn_with_accounting_can_finish"},
-        "check.advance": {"path": "tests/rust_focus.rs", "symbol": "two_writers_then_one_dependent_and_no_replay"}
+        "check.advance": {"path": "tests/rust_focus.rs", "symbol": "two_writers_then_one_dependent_and_no_replay"},
+        "check.preflight": {"path": "tests/rust_focus_local_host.rs", "symbol": "preflight_failure_never_reserves_or_launches_and_success_releases_the_next_package"},
+        "check.repair": {"path": "tests/rust_focus_local_host.rs", "symbol": "the_lead_repairs_a_dependency_and_recovery_keeps_the_same_budget"},
+        "check.observe": {"path": "tests/rust_work_overview.rs", "symbol": "captured_evidence_matches_the_run_and_keeps_original_references"}
       }
     },
     "workspace": {
@@ -84,12 +90,13 @@
     {"id":"link.mandate","from":"execution::action.mandate","relation":"depends_on","to":"decisions::action.authority","basis":"declared","source":"verification/execution/claims.md, Mandate requires current host authority"},
     {"id":"link.isolation","from":"execution::action.next","relation":"depends_on","to":"decisions::action.conflict","basis":"declared","source":"verification/execution/claims.md, Selection excludes conflicting writers"},
     {"id":"link.progress","from":"execution::action.advance","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"verification/execution/claims.md, Progress requires current PDD evidence"},
+    {"id":"link.observed-evidence","from":"execution::action.observe","relation":"depends_on","to":"decisions::action.evidence","basis":"declared","source":"src/work_overview.rs, assess_work_checks projects required implementation checks"},
     {"id":"link.print","from":"cli::action.pdd","relation":"calls","to":"reports::action.render","basis":"declared","source":"src/cli/pdd.rs, DisplayFormat::Text calls plan.text()"},
     {"id":"link.verdict","from":"reports::action.render","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"src/model/pdd.rs, Plan::text displays the strict gate result"},
     {"id":"link.consumers","from":"workspace::action.impact","relation":"depends_on","to":"decisions::action.impact","basis":"declared","source":"src/model/impact.rs, dependency orientations shared by both projections"}
   ],
   "products": {
-    "product.execution": {"title":"Focused execution with Docker Agent","roots":["execution::action.advance"]},
+    "product.execution": {"title":"Focused execution with reviewed continuation","roots":["execution::action.advance","execution::action.observe"]},
     "product.cli": {"title":"GDD terminal reports","roots":["cli::action.pdd"]},
     "product.library": {"title":"GDD Rust reporting API","roots":["reports::action.render"]},
     "product.workspace": {"title":"GDD workspace analysis","roots":["workspace::action.capture","workspace::action.impact","workspace::action.compare","workspace::action.view"]}

@@ -1,6 +1,7 @@
 # Install and start
 
 - [Install the Rust CLI](#install-the-rust-cli-and-viewer) for local checks.
+- [Build from a development checkout](#build-from-a-development-checkout) for unreleased features.
 - [Upgrade from 1.x](#upgrade-from-1x) to use verification profiles and record interrupted work.
 - [Use the agent skill](#install-the-standalone-agent-skill) with an existing coding agent.
 - [Migrate an integration](docs/rust-migration.md) or [replay Python 0.8.0](#install-the-tagged-python-cli).
@@ -12,7 +13,7 @@ install directory. If you have the release source, start in its root directory
 and skip the clone. The CLI works on its own. The viewer is optional.
 
 ```sh
-git clone --branch v2.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 ```
 
@@ -29,10 +30,15 @@ gdd --version
 gdd capabilities
 ```
 
-Expect `gdd 2.0.0` and a JSON report named `gdd-capabilities/1`. Set the same
+Expect `gdd 2.1.0` and a JSON report named `gdd-capabilities/1`. Set the same
 PATH in the shell that launches your agent. If another installation still wins,
 check `type -a gdd` and the agent's environment. Keep the release, its agent
 skill and the project model format visible in handoffs.
+
+Existing 2.0 installations can install 2.1 with the same commands and update
+their portable skill from this release. Existing models and journals remain
+usable. Try [Focus](docs/focus.md) and [live run monitoring](docs/work-overview.md)
+with the matching CLI and viewer.
 
 For desktop use, install the viewer from the same checkout.
 
@@ -82,6 +88,23 @@ gdd-viewer "$GDD_PROJECT/graph.gddview"
 The [Rust graph-to-code tutorial](docs/tutorial.md) takes a fresh draft through
 implementation, a failing subtraction control, evidence review and a later edit.
 
+## Build from a development checkout
+
+To try work after the latest release, build the CLI and viewer together from
+the root of a full development checkout.
+
+```sh
+cargo build --locked -p gdd -p gdd-viewer
+target/debug/gdd capabilities
+```
+
+Look for `focus` in the capability report. Use `target/debug/gdd` and
+`target/debug/gdd-viewer` for the [Focus](docs/focus.md) and
+[live progress](docs/work-overview.md) guides. The reported package version
+can match the latest release before a version bump. Keep the Git revision
+with handoffs that use a development build. Contributors follow any
+[build limits in their checkout](AGENTS.md).
+
 ## Upgrade from 1.x
 
 Existing GDD 0.2 and 0.3 models, records and `.gddview` files can stay in
@@ -89,16 +112,16 @@ place. To try the upgrade alongside your current installation, run the
 following from a directory outside the existing checkout.
 
 ```sh
-git clone --branch v2.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.0.0
-cd gdd-2.0.0
-GDD_INSTALL_ROOT="$HOME/.local/gdd-2.0.0"
+git clone --branch v2.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.1.0
+cd gdd-2.1.0
+GDD_INSTALL_ROOT="$HOME/.local/gdd-2.1.0"
 cargo install --locked --path . --root "$GDD_INSTALL_ROOT"
 export PATH="$GDD_INSTALL_ROOT/bin:$PATH"
 gdd --version
 gdd capabilities
 ```
 
-Check for `gdd 2.0.0` and `verification_profiles` in the capabilities report.
+Check for `gdd 2.1.0` and `verification_profiles` in the capabilities report.
 Install the viewer and runner from the same directory if you use them.
 Update the agent skill separately, then restart the agent so it sees the new
 skill and PATH. Update all readers before adding a profile or recording the
@@ -127,8 +150,8 @@ The fastest route is to point an agent at [GDD.md](GDD.md) or the local
 No global configuration is needed. The skill includes references, an asset
 verifier and examples. Install the CLI separately to run checks.
 
-For a portable copy, extract `gdd-skill-2.0.0.zip` from the
-[release assets](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.0.0) into a fresh
+For a portable copy, extract `gdd-skill-2.1.0.zip` from the
+[release assets](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.1.0) into a fresh
 directory. Compare the SHA-256 digest of the downloaded archive with the
 corresponding line in `SHA256SUMS` before using it. Set `GDD_SKILL_COPY` to
 the absolute path of the extracted `gdd` directory. Alternatively, copy the

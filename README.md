@@ -14,14 +14,14 @@ must do and how a check would catch a mistake. You can use GDD in any language.
 | Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
 | Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
 | Can the team continue when one agent stops? | [Verification profiles](docs/verification-profiles.md) set the required test depth. The host can pause one assignment and continue independent work. |
-| How do I keep agents on task? | [Focused execution](docs/focus.md) previews the next eligible packages. An optional Docker Agent controller limits their context, attempts, elapsed time and shared token allowance. |
-| What is being built right now? | [Follow implementation progress](docs/work-overview.md) in the native graph viewer with `gdd-viewer MODEL --run RUN` or in a terminal with `gdd work MODEL --run RUN --watch --format text`. |
+| How do I keep agents on task? | [Use Focus](#run-and-monitor-focused-work) to preview eligible packages and run them within a shared allowance. |
+| What is being built right now? | [Follow implementation progress](#run-and-monitor-focused-work) from the work journal in the native viewer or terminal. |
 | Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
 | Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Tools 2.0.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.0.0)** · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.1.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.1.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
 **New in 2.0.** Set [verification levels](docs/verification-profiles.md)
 per project or action. If an agent stops, record the interruption with
@@ -37,7 +37,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.0.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.1.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -46,7 +46,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.0.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.1.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -161,7 +161,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.0.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.1.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -252,6 +252,24 @@ The combined quote waits for both. The host records the interruption with
 `gdd workflow block` and reads `gdd work` for the next available packages.
 [Walk through the interruption and recovery](docs/verification-profiles.md#continue-when-a-worker-stops).
 
+### Run and monitor focused work
+
+From a frozen workplan and an approved contract, Focus dispatches eligible
+packages through Docker Agent or Codex CLI. Its trusted local host checks
+startup inputs and reviews each change before releasing dependent work.
+An approved lead can add a missing prerequisite between existing packages
+and retry within the same allowance.
+
+```sh
+gdd focus preview MODEL --run RUN --contract CONTRACT
+gdd work MODEL --run RUN --watch --format text
+gdd-viewer MODEL --run RUN
+```
+
+Preview and monitoring are read-only. The dashboard shows assigned work,
+blockers, budget and verification separately from integration.
+[Try the quote example and configure execution](docs/focus.md) · [Follow a run](docs/work-overview.md)
+
 ### EU Cyber Resilience Act (CRA)
 
 A graph can miss an entire requirement. The optional [CRA profile](src/coverage/eu-cra.json)
@@ -318,7 +336,7 @@ across all 512 directed graphs on three actions. The proof covers specific
 decisions under stated assumptions. The parser, host and wider application
 need separate checks.
 
-[Reproduce the verification](verification/README.md) · [Inspect the recorded results](evidence/gdd-self/README.md)
+[Reproduce the verification](verification/README.md) · [Read the latest repository review and its four rejected proof controls](evidence/gdd-self/review-2026-12-19.md)
 
 ## Read, contribute and extend
 
@@ -331,7 +349,7 @@ need separate checks.
 | Coordinate work across agents | [Workflow](WORKFLOW.md) · [Lead](agents/gdd-lead.md) · [Worker](agents/gdd-worker.md) · [Work packages](docs/work-overview.md) · [Issues](docs/issues.md) |
 | Integrate GDD | [CLI and API](VALIDATOR.md) · [Schemas](schemas/README.md) · [Host](HOST.md) · [Python to Rust migration](docs/rust-migration.md) |
 | Study the standard | [Specification](SPEC.md) · [Format](standard/FORMAT.md) · [Validation](standard/VALIDATION.md) · [Design principles](standard/DESIGN-PRINCIPLES.md) |
-| Contribute | [Contributor guide](CONTRIBUTING.md) · [Repository rules](AGENTS.md) · [Open an issue](https://github.com/mikkelkrogsholm/gdd/issues/new/choose) · [Security](SECURITY.md) |
+| Contribute | [Repository map](CONTRIBUTING.md#repository-map) · [Contributor guide](CONTRIBUTING.md) · [Repository rules](AGENTS.md) · [Open an issue](https://github.com/mikkelkrogsholm/gdd/issues/new/choose) · [Security](SECURITY.md) |
 | Check a release | [Changelog](CHANGELOG.md) · [Compatibility and local verification](RELEASING.md) · [GitHub releases](https://github.com/mikkelkrogsholm/gdd/releases) |
 
 GDD is [MIT licensed](LICENSE). The Rust tool release and the draft graph format

@@ -1,4 +1,4 @@
-# Focused execution with Docker Agent
+# Focused execution with reviewed continuation
 
 [Ideal graph](gdd.json) · [Browse nodes](gdd-graph.md) · [Decisions and counterexamples](claims.md) · [PDD plans](records.json) · [Workspace](../workspace.json) · [Run guide](../../docs/focus.md)
 
@@ -11,18 +11,22 @@ can propose follow-up work. Only a new mandate authorizes it.
 flowchart TD
     owner["Owner + lead · goal, order and limits"] --> mandate["Verify the mandate"]
     mandate --> next{"Which approved package is ready?"}
-    next -->|ready| brief["Select contracts, files and checks"]
-    next -->|ready| reserve["Reserve shared tokens, time and attempts"]
+    next -->|ready| preflight{"Local host startup ready?"}
+    preflight -->|yes or custom host| brief["Select contracts, files and checks"]
+    preflight -->|blocked| decision
+    brief --> reserve["Reserve shared tokens, time and attempts"]
     brief --> dispatch["Journal dispatch once"]
     reserve --> dispatch
-    dispatch --> docker["Docker Agent · isolated workspace"]
-    docker --> settle["Settle usage and termination"]
+    dispatch --> runner["Docker Agent or Codex CLI · isolated workspace"]
+    runner --> settle["Settle usage and termination"]
     settle -->|complete| review["Host checks patch and integration"]
     settle -->|stopped| pause["Hold affected work and explain why"]
     pause -->|independent work within budget| next
     pause -->|unknown spend or exhausted run| decision["Reconcile before further spending"]
     review -->|integrated| next
-    review -->|failed| pause
+    review -->|failed| repair{"Approved ordering repair?"}
+    repair -->|yes| next
+    repair -->|needs decision or usage unknown| pause
     next -->|all integrated| gate{"Current evidence and authority?"}
     gate -->|yes| done["Accepted"]
     gate -->|missing| decision
@@ -31,7 +35,9 @@ flowchart TD
 
 The diagram shows the runtime loop. The model edges describe which decisions
 depend on other contracts. The journal and explicit workplan ordering determine
-when a particular package can start. Do not iterate over every node in the graph.
+when a particular package can start. Selection reads repairs published by a
+previous decision. This feedback in the design graph is separate from the
+cycle check on dependencies between packages.
 
 For the [quote request](../../examples/agent-native/workflow.request.json)
 one valid path is to reserve discount and tax together, integrate the results
@@ -45,11 +51,14 @@ At base `8fac31c`, impact from `decisions::action.authority` reached no
 product. Impact from `decisions::action.gate` reached the CLI and reporting
 library. Neither query could explain the effects on Docker Agent dispatch.
 
-The new registry links mandate to authority, selection to the writer conflict
-decision and progress to the strict gate. Predict that a change to authority
-reopens all seven execution decisions. A renderer-only change must leave them
-alone. A change to the strict gate also affects progress. Check the exact
-sets separately from implementation evidence.
+The registry links mandate to authority, selection to writer conflict,
+progress to the strict gate and observation to evidence assessment. A change
+to authority reaches all ten execution decisions, including local startup,
+execution repair and observation. A change to evidence assessment reaches
+observation. A change to repair reaches selection and the downstream
+execution and monitoring decisions. A renderer-only change leaves the
+execution decisions outside its affected set. Compare these sets separately
+from implementation evidence.
 
 ```sh
 model=verification/execution/gdd.json
@@ -58,27 +67,30 @@ gdd wiki "$model" --check --format text
 gdd gaps "$model" --check
 gdd pdd "$model" --scope action.mandate --scope action.next --scope action.brief \
   --scope action.reserve --scope action.dispatch --scope action.settle \
-  --scope action.advance --require-evidence --format text
+  --scope action.advance --scope action.preflight --scope action.repair \
+  --scope action.observe --require-evidence --format text
 ```
 
-The strict command must exit 2 without a trusted execution. All 14
-postconditions have plans. No proof or historical execution is claimed for
-them. The existing Verus evidence covers its original decision functions only.
+The strict command exits 2 without current trusted evidence. All 20
+postconditions are mapped to ten check plans. The established Verus
+evidence covers its original decision functions.
 
 ```sh
 index="$(mktemp -d)/index"
 gdd workspace build verification/workspace.json --output "$index"
 gdd workspace impact "$index" --scope decisions::action.authority --format text
+gdd workspace impact "$index" --scope decisions::action.evidence --format text
 gdd workspace impact "$index" --scope decisions::action.gate --format text
+gdd workspace impact "$index" --scope execution::action.repair --format text
 gdd workspace impact "$index" --scope reports::action.render --format text
-cargo test --locked -p gdd --test rust_workspace_review --test rust_focus --test rust_workflow_block
+cargo test --locked -p gdd --test rust_workspace_review --test rust_focus \
+  --test rust_focus_local_host --test rust_workflow_block --test rust_work_overview
 cargo test --locked -p gdd --lib focus::
 ```
 
-The workspace regression found the seven predicted actions for the authority
-seed and no execution actions for the renderer. The registry links those
-actions and checks to their Rust implementations. These bindings describe
-which files to inspect when a decision changes.
+The registry links all ten decisions and check plans to their Rust
+implementations. These bindings identify which files to inspect when a
+decision changes.
 
 The controller tests use real workflow events and a scripted host and
 worker on Unix. They compare selection, resource limits, interruptions,
@@ -87,14 +99,23 @@ They do not attest a live model, a Docker installation, process isolation,
 provider billing or the correctness of a production host. No recorded check
 is upgraded by these local tests.
 
+| Newly modeled decision | Reproducible checks |
+| --- | --- |
+| [Local preflight](gdd-graph.md#gdd-node-action.preflight) | `rust_focus_local_host` checks missing source and checker inputs, zero launches and reservations on failure, and reviewed progression after restoration. |
+| [Execution repair](gdd-graph.md#gdd-node-action.repair) | `rust_focus_local_host` exercises the missing quote dependency, the durable restart cut, out-of-scope and cyclic requests, a missing termination attestation, missing usage and an overrun. |
+| [Observation](gdd-graph.md#gdd-node-action.observe) | `rust_work_overview` checks evidence categories and revision matching. `rust_focus_local_host` checks settled and held totals on the real CLI and read-only capture. A viewer frame replay checks stale startup and pending acceptance. |
+
 ## Monitor a run
 
 The [progress controls](progress.md) cover the read-only projection of
 the journal and reservations. [Follow the example](../../docs/work-overview.md)
 or run `cargo test --locked -p gdd --test rust_work_overview --test rust_focus`
-and `cargo test --locked -p gdd-viewer -- live_progress work_report`.
+and `cargo test --locked -p gdd-viewer progress_displays_the_current_startup_block_and_clears_it_after_dispatch`.
 
 ## How to measure the intended benefit
+
+The [Codex CLI quote pilot](codex-pilot.md) records a paired token comparison
+and a stopped-run replay with the same model and acceptance tests.
 
 Compare the same starting commit, tasks, model, tools and independent acceptance
 checks. Alternate order and report cached input, fresh input, output, all

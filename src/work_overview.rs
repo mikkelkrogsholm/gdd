@@ -68,6 +68,57 @@ pub struct WorkCheck {
     pub evidence_refs: Vec<String>,
 }
 
+type EvidenceHints = BTreeMap<String, Vec<Option<EvidenceAction>>>;
+type AssessedCheck = (WorkCheck, Option<EvidenceAction>);
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceAction {
+    FixFailure,
+    RefreshPlan,
+    RefreshEvidence,
+    CollectEvidence,
+    AttestEvidence,
+    ReviewEvidence,
+}
+
+impl EvidenceAction {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::FixFailure => "Check failed",
+            Self::RefreshPlan => "Workplan needs updating",
+            Self::RefreshEvidence => "Evidence is out of date",
+            Self::CollectEvidence => "Evidence missing",
+            Self::AttestEvidence => "Host attestation needed",
+            Self::ReviewEvidence => "Evidence needs review",
+        }
+    }
+
+    fn for_check(check: &Check) -> Option<Self> {
+        match check.result {
+            CheckResult::Pass | CheckResult::Granted => None,
+            CheckResult::Fail | CheckResult::Denied => Some(Self::FixFailure),
+            CheckResult::Unknown | CheckResult::Unresolved => Some(
+                check
+                    .diagnostics
+                    .iter()
+                    .map(|diagnostic| match diagnostic.code {
+                        "CHECK_PLAN_MISSING" => Self::RefreshPlan,
+                        "EVIDENCE_STALE" | "CHECK_REVISION_MISMATCH" => Self::RefreshEvidence,
+                        "EVIDENCE_MISSING" => Self::CollectEvidence,
+                        "EVIDENCE_ATTESTATION_MISSING"
+                        | "NEGATIVE_CONTROL_ATTESTATION_MISSING"
+                        | "REQUIRED_ENVIRONMENT_MISSING"
+                        | "BINDING_REVISION_MISSING" => Self::AttestEvidence,
+                        _ => Self::ReviewEvidence,
+                    })
+                    .min()
+                    .unwrap_or(Self::ReviewEvidence),
+            ),
+        }
+    }
+}
+
 impl WorkOverview {
     pub fn packages_for(&self, scope: &[String]) -> Vec<&WorkPackage> {
         self.packages.iter().filter(|p| p.matches(scope)).collect()
@@ -132,7 +183,7 @@ fn assess_work_checks(
     bundle: &Bundle,
     scope: &[String],
     host: &Value,
-) -> io::Result<Vec<WorkCheck>> {
+) -> io::Result<Vec<AssessedCheck>> {
     let record_checks: BTreeMap<_, _> = bundle
         .records()
         .filter_map(|record| {
@@ -172,14 +223,17 @@ fn assess_work_checks(
                 || check.check_id.starts_with(crate::verification::GAP_PREFIX))
             .then(|| check.scope.first().cloned())
             .flatten();
-            WorkCheck {
-                id: id.to_owned(),
-                rule,
-                result: check.result,
-                reason: describe(check),
-                code_revision,
-                evidence_refs,
-            }
+            (
+                WorkCheck {
+                    id: id.to_owned(),
+                    rule,
+                    result: check.result,
+                    reason: describe(check),
+                    code_revision,
+                    evidence_refs,
+                },
+                EvidenceAction::for_check(check),
+            )
         })
         .collect();
     Ok(checks)
@@ -190,8 +244,8 @@ fn assess_work_checks(
 fn package_checks(
     packet: &Value,
     nodes: &[String],
-    checks: &[WorkCheck],
-) -> (Option<CheckResult>, Vec<WorkCheck>) {
+    checks: &[AssessedCheck],
+) -> (Option<CheckResult>, Vec<AssessedCheck>) {
     let mut rules: BTreeSet<&str> = nodes.iter().map(String::as_str).collect();
     if let Some(slice) = get(packet, "model_slice") {
         if let Some(Value::Object(declarations)) = get(slice, "nodes") {
@@ -224,28 +278,35 @@ fn package_checks(
     }
     let evidence: Vec<_> = checks
         .iter()
-        .filter(|check| check.rule.as_deref().is_none_or(|id| rules.contains(id)))
+        .filter(|(check, _)| check.rule.as_deref().is_none_or(|id| rules.contains(id)))
         .cloned()
         .collect();
-    match evidence.iter().map(|check| check.result).max() {
+    match evidence.iter().map(|(check, _)| check.result).max() {
         Some(result) => (Some(result), evidence),
         None => unavailable_verification(
+            EvidenceAction::ReviewEvidence,
             "No verified blocking rule applies directly to this package's targets.",
         ),
     }
 }
 
-fn unavailable_verification(reason: &str) -> (Option<CheckResult>, Vec<WorkCheck>) {
+fn unavailable_verification(
+    action: EvidenceAction,
+    reason: &str,
+) -> (Option<CheckResult>, Vec<AssessedCheck>) {
     (
         Some(CheckResult::Unknown),
-        vec![WorkCheck {
-            id: "workflow.evidence_context".into(),
-            rule: None,
-            result: CheckResult::Unknown,
-            reason: reason.into(),
-            code_revision: None,
-            evidence_refs: Vec::new(),
-        }],
+        vec![(
+            WorkCheck {
+                id: "workflow.evidence_context".into(),
+                rule: None,
+                result: CheckResult::Unknown,
+                reason: reason.into(),
+                code_revision: None,
+                evidence_refs: Vec::new(),
+            },
+            Some(action),
+        )],
     )
 }
 
@@ -259,7 +320,7 @@ fn capture(
     model: &Path,
     run: &Path,
     host: Option<&Value>,
-) -> io::Result<(WorkOverview, workflow_run::Journal, Bundle)> {
+) -> io::Result<(WorkOverview, workflow_run::Journal, Bundle, EvidenceHints)> {
     let journal = workflow_run::load_journal(run)?;
     let scope = journal
         .request_scope()
@@ -322,6 +383,7 @@ fn capture(
         _ => Vec::new(),
     };
     let mut packages = Vec::new();
+    let mut hints = EvidenceHints::new();
     for packet in items(plan, "packages") {
         let id = string(packet, "id");
         let state = &status.state.packages[id];
@@ -349,14 +411,25 @@ fn capture(
         let (mut verification, evidence) = match &evidence_context {
             None => (None, Vec::new()),
             Some(_) if !plan_current => unavailable_verification(
+                EvidenceAction::RefreshPlan,
                 "Rebuild the workplan for the current model and check declarations.",
             ),
             Some(_) if !bound_host => unavailable_verification(
+                if host
+                    .and_then(|h| get(h, "code_revision"))
+                    .and_then(text)
+                    .is_some_and(|revision| revision != status.state.code_revision)
+                {
+                    EvidenceAction::RefreshEvidence
+                } else {
+                    EvidenceAction::AttestEvidence
+                },
                 "Host evidence must identify this run's implementation and current integrated code revision.",
             ),
-            Some((_, true)) => {
-                unavailable_verification("Host check selection differs from the workplan.")
-            }
+            Some((_, true)) => unavailable_verification(
+                EvidenceAction::ReviewEvidence,
+                "Host check selection differs from the workplan.",
+            ),
             Some((_, false)) => package_checks(packet, &nodes, &checks),
         };
         if let Some(block) = &state.block {
@@ -370,6 +443,10 @@ fn capture(
                 block.reason
             ));
             verification = verification.max(Some(CheckResult::Unknown));
+        }
+        let (evidence, actions): (Vec<_>, Vec<_>) = evidence.into_iter().unzip();
+        if actions.iter().any(Option::is_some) {
+            hints.insert(id.into(), actions);
         }
         packages.push(WorkPackage {
             id: id.into(),
@@ -413,11 +490,19 @@ fn capture(
         acceptance_current: status.acceptance_current,
         packages,
     };
-    Ok((overview, journal, bundle))
+    Ok((overview, journal, bundle, hints))
 }
 
 /// Format a captured report without reopening model or workflow files.
 pub fn work_overview_text(overview: &WorkOverview, scope: &[String]) -> String {
+    render_work_overview(overview, scope, None)
+}
+
+fn render_work_overview(
+    overview: &WorkOverview,
+    scope: &[String],
+    progress: Option<&Progress>,
+) -> String {
     let mut output = format!(
         "{} — {}\nCode revision: {}\n",
         overview.project_id, overview.run_phase, overview.code_revision
@@ -457,8 +542,11 @@ pub fn work_overview_text(overview: &WorkOverview, scope: &[String]) -> String {
         for reason in &p.blockers {
             writeln!(output, "  {reason}").unwrap();
         }
-        for check in &p.evidence {
-            writeln!(output, "  {} {}  {}", check.id, check.result, check.reason).unwrap();
+        for (index, check) in p.evidence.iter().enumerate() {
+            let label = progress
+                .and_then(|progress| progress.evidence_hint(p, index))
+                .map_or_else(|| check.result.to_string(), |action| action.label().into());
+            writeln!(output, "  {} · {label} · {}", check.id, check.reason).unwrap();
             if let Some(revision) = &check.code_revision {
                 writeln!(
                     output,
@@ -467,6 +555,13 @@ pub fn work_overview_text(overview: &WorkOverview, scope: &[String]) -> String {
                     revision
                 )
                 .unwrap();
+            }
+        }
+        if p.evidence.is_empty()
+            && let Some(progress) = progress
+        {
+            for action in progress.evidence_actions(p) {
+                writeln!(output, "  {}", action.label()).unwrap();
             }
         }
         if let Some(issue) = &p.issue {

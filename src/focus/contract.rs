@@ -7,9 +7,19 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Contract {
     format: String,
     pub plan_revision: String,
+    #[serde(default)]
+    pub runner: Runner,
     pub queue: Vec<Item>,
     pub limits: Limits,
     pub agents: BTreeMap<String, Agent>,
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum Runner {
+    #[default]
+    Docker,
+    Codex,
 }
 
 #[derive(Deserialize)]
@@ -112,25 +122,41 @@ impl Contract {
             ));
         }
         for (name, worker) in &spec.agents {
+            let valid_worker = match spec.runner {
+                Runner::Docker => {
+                    worker
+                        .model
+                        .split_once('/')
+                        .is_some_and(|(p, m)| !p.is_empty() && !m.is_empty())
+                        && worker.sub_agents.iter().all(|id| {
+                            spec.agents
+                                .get(id)
+                                .is_some_and(|child| child.sub_agents.is_empty())
+                        })
+                        && worker.tools.len() <= 1
+                        && worker.tools.iter().all(|t| t == "file")
+                }
+                Runner::Codex => {
+                    worker
+                        .model
+                        .starts_with(|c: char| c.is_ascii_alphanumeric())
+                        && worker
+                            .model
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_'))
+                        && worker.tools.is_empty()
+                        && worker.sub_agents.is_empty()
+                }
+            };
             if name.is_empty()
                 || !name
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
                 || worker.instruction.trim().is_empty()
-                || !worker
-                    .model
-                    .split_once('/')
-                    .is_some_and(|(p, m)| !p.is_empty() && !m.is_empty())
-                || worker.sub_agents.iter().any(|id| {
-                    spec.agents
-                        .get(id)
-                        .is_none_or(|child| !child.sub_agents.is_empty())
-                })
-                || worker.tools.len() > 1
-                || worker.tools.iter().any(|t| t != "file")
+                || !valid_worker
             {
                 return Err(invalid(
-                    "Expected a native worker, provider/model, instructions, one level of local delegation and supported tools.",
+                    "Supply an agent name and instructions. Docker needs provider/model and supported tools or delegates. Codex needs a CLI model ID and no Docker tools or delegates.",
                 ));
             }
         }

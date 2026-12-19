@@ -1,4 +1,4 @@
-# Focused execution with Docker Agent
+# Focused execution
 
 Use this optional controller when you have agreed on a finite change and
 want a lead to keep work moving without another prompt between packages.
@@ -6,9 +6,9 @@ For a single edit you can keep using ordinary [GDD workflows](../WORKFLOW.md).
 
 **The owner and lead** choose the objective, workplan, order and limits.
 **GDD** selects ready packages, reserves capacity, records each attempt and
-checks the next transition. **Docker Agent** works on one brief at a time
-in a dedicated workspace. **The trusted host** observes the patch, runs the
-checks, reviews integration and supplies current evidence.
+checks the next transition. **Docker Agent or Codex CLI** works on one brief
+at a time in a dedicated workspace. **The trusted host** observes the patch,
+runs the checks, reviews integration and supplies current evidence.
 
 A node in the ideal graph can be a rule, a screen or a scenario. It does
 not automatically need a worker. Make one package for a reviewable change.
@@ -16,7 +16,7 @@ Use `serialized` in the workflow request to declare required ordering. Read
 the [ideal graph and independent checks](../verification/execution/README.md)
 for the reasoning behind these choices.
 
-## Preview without Docker
+## Preview without launching workers
 
 Use a build whose `gdd capabilities` contains `focus`. From the repository
 root, create a disposable journal for the recorded quote example.
@@ -66,12 +66,14 @@ silently cuts a check.
 Copy [quote.json](../examples/focus/quote.json) outside worker access.
 Pin `plan_revision` to the verified plan's `revision`. Approve the bytes of
 the host executable and review the entire contract before starting.
-The JSON format is `gdd-focus/0.1`. Unknown fields fail validation.
+The JSON format is `gdd-focus/0.1`. Unknown fields fail validation. Set
+`runner` to `docker` (the default) or `codex`. The selection is pinned
+with the rest of the contract.
 
 - List each package once in `queue`, with its assigned agent. Order breaks
   ties among packages that the workflow can currently dispatch. For a
   smaller goal create a smaller plan.
-- Define named native agents with a `provider/model`, instructions and
+- With Docker, define native agents with a `provider/model`, instructions and
   optional `tools: ["file"]`. The [ChatGPT provider](https://docs.docker.com/ai/docker-agent/providers/chatgpt/)
   in the example assumes a configured account and an available model.
   Choose a model approved by your host. GDD never signs in for you.
@@ -79,15 +81,22 @@ The JSON format is `gdd-focus/0.1`. Unknown fields fail validation.
   `thinking_budget` to `minimal`, `low`, `medium`, `high`, `xhigh` or `max`.
   GDD passes the value to Docker Agent. The provider determines which
   levels the model supports.
+- With Codex, use the CLI model ID, such as `gpt-6.2-sol`, and set
+  `thinking_budget: "medium"` to pin the reasoning effort. Leave `tools` and
+  `sub_agents` empty. GDD starts one fresh `codex exec --json` process per
+  package and uses its existing CLI authentication. The host supplies a
+  workspace compatible with the Codex sandbox. GDD selects workspace-write,
+  unattended approvals and no user configuration. The host independently
+  checks the exact changed paths before committing a patch.
 - Use one external lead to prioritize the plan. A package can use a Docker
   lead with one level of [delegation](https://docs.docker.com/ai/docker-agent/concepts/multi-agent/)
   to local `sub_agents`. Only the selected team is emitted. Delegates share
   the package workspace and native run budget. GDD starts parallel packages
-  in different workspaces. External CLI harnesses, shell commands and arbitrary
+  in different workspaces. Shell commands and arbitrary
   toolsets cannot be specified in this contract.
 - Declare exact relative file names in the workplan. Avoid directory grants,
   glob characters, empty path components and traversal. Prepare only approved
-  inputs. The official [file tool](https://docs.docker.com/ai/docker-agent/tools/file/)
+  inputs. When using Docker, the official [file tool](https://docs.docker.com/ai/docker-agent/tools/file/)
   is limited to the workspace. GDD generates exact path rules for file reads,
   writes and edits and uses [restricted mode](https://docs.docker.com/ai/docker-agent/configuration/permissions/).
   The operator must independently isolate writes and check actual changes.
@@ -97,7 +106,7 @@ The JSON format is `gdd-focus/0.1`. Unknown fields fail validation.
 | `total_tokens`, `tokens_per_attempt` | Reserve the entire per-attempt amount before a launch. Settle the cumulative native run count once, including delegated usage. |
 | `max_attempts`, `max_parallel` | Count dispatches across the run, including reviewed retries. Start at most 1 to 16 concurrent workers per batch. |
 | `total_seconds`, `attempt_seconds` | Persist an absolute wall-clock deadline, including pauses. Bound each worker by the shorter remaining interval. |
-| `max_iterations` | Set the Docker iteration limit for each agent. |
+| `max_iterations` | Set the Docker iteration limit for each agent. Codex runs one CLI turn, which can include several model requests and tool calls. |
 | `brief_bytes` | Bound the compact JSON sent to one worker on stdin. |
 
 All limits are positive integers. With 100 tokens remaining and a reservation
@@ -108,19 +117,141 @@ GDD records the full charge, rejects the overrun and admits no work that
 cannot fit. Use provider-side spending controls for a hard financial ceiling.
 The external lead and the host's own costs are outside the worker counter.
 
+With Codex, the per-attempt limit reserves capacity and is checked when the
+turn reports usage. It cannot stop an in-flight turn at a token boundary.
+Focus charges the full input plus output from a valid `turn.completed`
+event. Cached input is already included in input tokens. A timeout, malformed
+stream or failed turn without complete usage leaves the reservation held.
+The wall-clock deadline still applies. On Linux and macOS GDD signals the worker's
+process group on timeout, and the trusted supervisor remains responsible for
+descendants outside that group.
+
+## Reuse the local host
+
+The built-in host is an opt-in way to run Focus on a local checkout. Use
+it for changes to existing, explicitly inventoried files. Select sources,
+manifests, lockfiles, fixtures and any other inputs required by your checks.
+Keep the ordered workplan packages and their read and write lists specific.
+The host copies only those files to each worker. New paths, missing paths
+and writes outside the package's declared set require operator review.
+
+1. Use `gdd focus snapshot --root SOURCE PATH [PATH ...]` with the exact
+   inventory. Use its `revision` as the work request's `base_code_revision`.
+   Create the workplan and run as usual.
+2. Approve a Focus contract for that run. Use `gdd focus preview` to obtain
+   its `contract_revision`. Copy the [host policy template](../examples/focus/local-host.json)
+   and supply that revision, the same inventory and your current implementation
+   host context. Relative directories are resolved beside the policy.
+3. Keep the existing source and workspace directories, the run, and the
+   worker's accessible files separate. Put the policy and each approved
+   checker outside worker access. The caller supplies process and filesystem
+   isolation, including during checker execution if it runs worker-authored code.
+4. Give every package an independent review command. Use absolute executables
+   with explicit arguments and a timeout in seconds. Commands start in a
+   private copy of the input, with `GDD_FOCUS_CODE_REVISION`,
+   `GDD_FOCUS_MODEL` and `GDD_FOCUS_RUN` set. A review needs exit zero and
+   must leave the inventoried bytes unchanged. Optional `startup` commands
+   can check project prerequisites such as the toolchain, fixtures or
+   existing runner authentication.
+
+```sh
+gdd focus preflight MODEL --run RUN --contract CONTRACT --host-policy POLICY
+gdd focus run MODEL --run RUN --contract CONTRACT --host-policy POLICY
+gdd work MODEL --run RUN --watch --format text
+```
+
+The standalone preflight checks the source revision, workspace creation,
+runner availability and configured commands. It does not write the journal.
+Before the first dispatch or lead call of a resumed or new invocation, the
+run repeats preflight and saves the result under `RUN/local-host/preflight.json`.
+A failed startup makes no new reservation, starts no worker or lead and shows its reason
+in the progress dashboard for that journal head.
+
+Inspect submissions and checker output under `RUN/local-host/<attempt>/`.
+Integrated bytes live under `RUN/local-host/snapshots/<hash>/`. The current
+code revision in the GDD journal selects the snapshot. The host does not
+modify the source checkout or create Git commits. Keep worker directories
+until outstanding writers and artifacts have been reviewed, then reclaim
+them under the configured workspace root.
+
+An optional `acceptance` command uses the same command shape and returns a
+current acceptance host context as JSON on stdout. GDD still checks authority,
+bindings and required evidence. Omit it to stop at `needs_acceptance`.
+To enable an automatic, reviewed retry, configure the local host and an
+approved lead as described below.
+
+Run `cargo test --locked -p gdd --test rust_focus_local_host` from the
+checkout to replay the local pilot. It uses a recording Codex substitute
+and independent Rust checks for discount followed by quote. It covers
+missing startup inputs, a failed review, an extra write and a restart
+after integration. It requires Unix and uses no model API.
+
+## Repair the execution graph during a run
+
+Supply a trusted executable as `--lead` when you start a local Focus run.
+This hook is optional. It can be a deterministic program or a trusted
+adapter to a main agent. The adapter may propose a prerequisite between
+two packages already in the mandate. GDD checks that the prerequisite
+writes an input the failed package reads, that it can still affect that
+attempt, and that the edge is new and acyclic. The frozen product graph,
+file permissions and acceptance plans stay pinned.
+
+Configure `retry_review` in the operator's host policy with the same shape as
+a review command. GDD appends two arguments to the configured command: the
+previous attempt ID and its workspace path. The command must independently
+confirm the writer has stopped before exiting successfully. Its receipt is
+filed beside the failed review. Configure this before starting the run.
+
+```sh
+gdd focus run MODEL --run RUN --contract CONTRACT \
+  --host-policy POLICY --lead /absolute/operator/focus-lead
+```
+
+GDD calls the lead once per completed worker with an independently failed
+local review. The lead request on stdin has format `gdd-focus-lead/0.1`,
+the `attempt`, failed `package`, `allowed_predecessors`, the absolute
+`review` receipt path, `code_revision`, `workflow_revision` and
+`reserved_tokens`. Its standard output must contain a single object:
+
+```json
+{
+  "attempt": "focus.1",
+  "tokens_used": 10,
+  "decision": {
+    "action": "add_dependency",
+    "before": "package.discount",
+    "reason": "The quote review depends on the integrated discount calculation."
+  }
+}
+```
+
+The adapter supplies actual usage, including zero for a deterministic
+program. It can request a decision with `{"action":"needs_decision","reason":"…"}`
+when the issue goes beyond this repair. Scope and requirement changes need
+a reviewed workplan. An approved repair is saved in Focus accounting before
+the retry event is published. Its predecessor must integrate before the
+failed package can start again. Independent packages can still proceed.
+
+The lead uses the same token allowance and deadline as the workers, with
+one reservation equal to the existing per-attempt limit. Unknown usage
+stays reserved. Restart with the same command to recover a published repair
+and preserve its accounting. The operator's lead and retry reviewer remain
+trusted executables outside the worker environment.
+
 ## Trusted host protocol
 
 **Execution starts local programs and can incur model charges.** Supply
 an operator-controlled absolute executable path. The graph supplies no
 commands. The host is a project-specific integration with your own checks,
-workspaces and approval process. No production host is installed by GDD.
+workspaces and approval process beyond what the built-in host provides.
 
 ```sh
 gdd focus run MODEL --run RUN --contract CONTRACT --host /absolute/path/to/host
 ```
 
-Use a dedicated execution environment with a trusted `docker` on `PATH`,
-an isolated Docker configuration and narrow credentials. Each worker must
+Use a dedicated execution environment with a trusted `docker` or `codex`
+on `PATH`, the selected runner's isolated configuration and narrow credentials.
+Each worker must
 see only its assigned checkout. Protect the host, runtime, control files,
 other workspaces, credentials, temporary files and journal outside worker
 reach. Use a supervisor to constrain descendants and disk use. A working
@@ -165,14 +296,16 @@ with `gdd-viewer MODEL --run RUN`. A terminal-only observer can run
 `gdd work MODEL --run RUN --watch --format text`. Both show settled
 charges separately from unsettled attempts. Observing cannot launch work.
 
-The Rust entry points are `gdd::focus::preview` and `gdd::focus::run`.
-The CLI prints a `gdd-focus-report/0.1` document. Exit 0 means a ready
-preview or newly accepted run. Exit 2 means the reported state needs no
+The execution commands print a `gdd-focus-report/0.1` document. Preflight
+prints `gdd-focus-preflight/0.1`. Exit 0 means a ready preview, a passed
+preflight or a newly accepted run. Exit 2 means the reported state needs no
 new launch. Invalid inputs and host errors fail the command.
 
 | State | Operator action |
 | --- | --- |
+| `preflight_blocked` | Repair the named source, workspace, runner or checker prerequisite. |
 | `waiting` | Inspect package states and block reasons. Review submitted work or resolve a prerequisite. |
+| `needs_decision` | Review the lead's reason. Independent packages have proceeded while eligible. |
 | `budget` or `deadline` | Inspect charges, attempts and time. A new allowance requires a new reviewed assignment. |
 | `reconcile` | Halt new spending. Establish writer termination and recover actual metering independently. |
 | `needs_acceptance` | Collect current authority and evidence. Running again only calls the acceptance stage. |
@@ -180,12 +313,13 @@ new launch. Invalid inputs and host errors fail the command.
 
 The run directory holds a controller lock and private `focus.json` ledger.
 Keep a single trusted journal writer. Reservations are saved before dispatch.
-The host and contract stay pinned across restarts. A new Docker session
+The host and contract stay pinned across restarts. A new worker session
 cannot reset the shared allowance. The controller reads the cumulative
 `run` counter in native `budget_usage` events and the selected agent's
-terminal stream status from [JSON CLI output](https://docs.docker.com/ai/docker-agent/features/cli/).
-A zero exit, a worker's claim of success or an individual model count cannot
-replace that pair. Raw event streams are excluded from the journal.
+terminal stream status from [JSON CLI output](https://docs.docker.com/ai/docker-agent/features/cli/),
+or the single completed turn from [Codex JSONL](https://developers.openai.com/codex/noninteractive).
+The worker's prose and exit code cannot replace the corresponding usage
+and completion evidence. Raw event streams are excluded from the journal.
 
 Never delete accounting to resume a run. A crash, timeout, malformed stream
 or missing usage may leave a hold. The controller can stop its direct child.
@@ -196,8 +330,10 @@ outstanding charge included. There is no automatic replacement or provider
 switch. A known block holds its dependents. Independent eligible work can
 continue within the allowance.
 
-After reviewing an unfinished attempt and confirming the writer has stopped,
-the lead can record a workflow `retry` with a reason. The next `prepare`
-must acknowledge that exact attempt. A fresh dispatch consumes another
-slot. The controller never requests its own retry. File a separate proposal
-for newly discovered work and keep the original acceptance checks intact.
+After reviewing an unfinished attempt, record a workflow `retry` with a
+reason. The next `prepare` must acknowledge that exact attempt. With the
+local host, configure the trusted `retry_review` command to confirm the
+previous writer stopped. The approved `--lead` path may also record the
+retry for a supported repair automatically. A fresh dispatch consumes
+another slot. Keep scope changes in a reviewed proposal with their own
+acceptance checks.

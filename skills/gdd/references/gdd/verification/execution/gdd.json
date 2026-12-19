@@ -2,9 +2,9 @@
   "format": "gdd/0.3",
   "project": {
     "id": "project.gdd.execution",
-    "title": "Focused execution with Docker Agent",
+    "title": "Focused execution with reviewed continuation",
     "goal": "Complete the approved work with bounded context, independent checks and explicit stops.",
-    "scope": "Decisions over host observations for an optional Docker Agent workflow.",
+    "scope": "Decisions over host observations, bounded Docker Agent or Codex CLI execution, and read-only run monitoring.",
     "verification_profile": {
       "format": "gdd-verification/0.1",
       "default": "defensive"
@@ -34,7 +34,10 @@
       "maturity": "specified",
       "interfaces": [
         "action.reserve",
-        "action.advance"
+        "action.advance",
+        "action.preflight",
+        "action.repair",
+        "action.observe"
       ],
       "boundary": {
         "responsibility": "Account for attempts and decide if the next package may proceed.",
@@ -46,14 +49,14 @@
     },
     "component.docker": {
       "kind": "component",
-      "description": "Specify the Docker Agent launch and result boundary.",
+      "description": "Specify the Docker Agent and Codex CLI launch and result boundary.",
       "maturity": "specified",
       "interfaces": [
         "action.dispatch",
         "action.settle"
       ],
       "boundary": {
-        "responsibility": "Specify the Docker Agent launch and result boundary.",
+        "responsibility": "Specify the Docker Agent and Codex CLI launch and result boundary.",
         "rationale": "A worker's process status cannot establish completion or actual usage.",
         "excludes": [
           "Choosing new work or owning the acceptance journal."
@@ -64,7 +67,7 @@
       "kind": "action",
       "description": "Bind the approved objective and priority to one run and verified plan.",
       "maturity": "specified",
-      "behavior": "The host accepts only the pinned scope, predecessor set and worker policy. Only the lead can propose a new mandate for approval. Worker discoveries confer no authority.",
+      "behavior": "The host accepts only the pinned scope, predecessor set and worker policy. Only the lead can propose a new mandate for approval. Worker discoveries confer no authority. An approved repair can add a stricter scheduling dependency while preserving this frozen mandate.",
       "contract": {
         "input": {
           "mandate": {
@@ -187,7 +190,7 @@
       "kind": "action",
       "description": "Select the next eligible package from the current journal.",
       "maturity": "specified",
-      "behavior": "Select a ready package in approved order only after all required integrations and write isolation checks. A blocked branch leaves independent work eligible. A stopped or completed assignment dispatches nothing.",
+      "behavior": "Select a ready package in approved order only after all required integrations and write isolation checks. A blocked branch leaves independent work eligible. A stopped or completed assignment dispatches nothing. Apply any dependencies published by the approved repair action.",
       "contract": {
         "input": {
           "journal": {
@@ -460,7 +463,9 @@
           "Reservations, actual spend, deadlines and attempts survive a restart and include delegated work.",
           "Unknown spend prevents further allocation. Excess spend is recorded in full."
         ],
-        "external_effects": [],
+        "external_effects": [
+          "Publish a token and attempt reservation before launch."
+        ],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
@@ -470,9 +475,11 @@
             "scenarios": []
           },
           "idempotency": {
-            "relevant": false,
-            "rationale": "The decision itself is a pure projection without a write.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "Reopening an unfinished attempt must preserve the prior reservation and accounting.",
+            "scenarios": [
+              "scenario.boundary.reserve"
+            ]
           },
           "concurrency": {
             "relevant": true,
@@ -554,12 +561,12 @@
     },
     "scenario.boundary.reserve": {
       "kind": "scenario",
-      "description": "Two workers request 60 each from a shared 100.",
+      "description": "A reservation competes for the last available tokens, or the ledger names a different package for a recorded dispatch.",
       "scenario": {
         "category": "boundary",
-        "given": "Two workers request 60 each from a shared 100.",
+        "given": "A reservation competes for the last available tokens, or the ledger names a different package for a recorded dispatch.",
         "when": "Check the shared allowance before granting a worker attempt.",
-        "then": "At most one reservation succeeds."
+        "then": "Reject over-allocation and withhold the same inconsistent accounting in both execution and monitoring."
       }
     },
     "scenario.concurrent.reserve": {
@@ -574,7 +581,7 @@
     },
     "action.dispatch": {
       "kind": "action",
-      "description": "Authorize one Docker Agent invocation for a committed attempt.",
+      "description": "Start the authorized Docker Agent or Codex CLI worker once.",
       "maturity": "specified",
       "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
       "contract": {
@@ -595,7 +602,9 @@
           "Only a fresh authorized dispatch can start the selected worker in its assigned workspace.",
           "A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled."
         ],
-        "external_effects": [],
+        "external_effects": [
+          "Commit a dispatch event, then start the approved worker in its assigned workspace."
+        ],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
@@ -621,9 +630,11 @@
             ]
           },
           "atomicity": {
-            "relevant": false,
-            "rationale": "The function has no partial external commit.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "Publishing an event must not imply a launch, integration or acceptance that did not occur.",
+            "scenarios": [
+              "scenario.boundary.dispatch"
+            ]
           },
           "boundaries": {
             "relevant": true,
@@ -685,18 +696,18 @@
       "scenario": {
         "category": "normal",
         "given": "The host records a fresh attempt and an approved isolated directory.",
-        "when": "Authorize one Docker Agent invocation for a committed attempt.",
+        "when": "Start the authorized Docker Agent or Codex CLI worker once.",
         "then": "Start the selected worker once with the approved brief."
       }
     },
     "scenario.boundary.dispatch": {
       "kind": "scenario",
-      "description": "The host restarts after launch but before receiving a result.",
+      "description": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
       "scenario": {
         "category": "boundary",
-        "given": "The host restarts after launch but before receiving a result.",
-        "when": "Authorize one Docker Agent invocation for a committed attempt.",
-        "then": "Do not launch a duplicate or assume the old writer stopped."
+        "given": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
+        "when": "Start the authorized Docker Agent or Codex CLI worker once.",
+        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt."
       }
     },
     "scenario.concurrent.dispatch": {
@@ -705,13 +716,13 @@
       "scenario": {
         "category": "concurrency",
         "given": "A worker is still writing after a coordinator timeout.",
-        "when": "Authorize one Docker Agent invocation for a committed attempt.",
+        "when": "Start the authorized Docker Agent or Codex CLI worker once.",
         "then": "No replacement receives that workspace until the writer has stopped."
       }
     },
     "action.settle": {
       "kind": "action",
-      "description": "Interpret Docker Agent termination and usage independently of the exit code.",
+      "description": "Interpret runner termination and usage independently of the exit code.",
       "maturity": "specified",
       "behavior": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
       "contract": {
@@ -732,7 +743,9 @@
           "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.",
           "A budget or policy stop blocks the attempt without rerouting or waiving checks."
         ],
-        "external_effects": [],
+        "external_effects": [
+          "Persist reported usage or hold the reservation. Publish a stopped-attempt event when necessary."
+        ],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
@@ -742,9 +755,11 @@
             "scenarios": []
           },
           "idempotency": {
-            "relevant": false,
-            "rationale": "The decision itself is a pure projection without a write.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "Reopening an unfinished attempt must preserve the prior reservation and accounting.",
+            "scenarios": [
+              "scenario.boundary.settle"
+            ]
           },
           "concurrency": {
             "relevant": false,
@@ -818,25 +833,25 @@
       "scenario": {
         "category": "normal",
         "given": "The current worker returns a complete stream with accountable usage and an in-scope patch.",
-        "when": "Interpret Docker Agent termination and usage independently of the exit code.",
+        "when": "Interpret runner termination and usage independently of the exit code.",
         "then": "Allow independent review of the submission."
       }
     },
     "scenario.boundary.settle": {
       "kind": "scenario",
-      "description": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
+      "description": "A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.",
       "scenario": {
         "category": "boundary",
-        "given": "The process exits zero with a budget stop or a final turn exceeds its allowance.",
-        "when": "Interpret Docker Agent termination and usage independently of the exit code.",
-        "then": "Retain the charge and withhold submission."
+        "given": "A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.",
+        "when": "Interpret runner termination and usage independently of the exit code.",
+        "then": "Hold a missing counter. Charge a complete overrun in full and withhold submission."
       }
     },
     "action.advance": {
       "kind": "action",
       "description": "Reassess the integrated result and continue within the approved objective.",
       "maturity": "specified",
-      "behavior": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+      "behavior": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
       "contract": {
         "input": {
           "assessment": {
@@ -852,10 +867,12 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance.",
+          "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level.",
           "Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt."
         ],
-        "external_effects": [],
+        "external_effects": [
+          "Publish trusted integration and final acceptance events when their respective gates pass."
+        ],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
@@ -879,9 +896,11 @@
             "scenarios": []
           },
           "atomicity": {
-            "relevant": false,
-            "rationale": "The function has no partial external commit.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "Publishing an event must not imply a launch, integration or acceptance that did not occur.",
+            "scenarios": [
+              "scenario.boundary.advance"
+            ]
           },
           "boundaries": {
             "relevant": true,
@@ -906,12 +925,12 @@
     },
     "rule.advance": {
       "kind": "rule",
-      "description": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance.",
+      "description": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a reviewed integration releases dependents. Current authorization and PDD evidence are necessary for final acceptance. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+        "statement": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -955,6 +974,406 @@
         "given": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
         "when": "Reassess the integrated result and continue within the approved objective.",
         "then": "Require review without releasing a successor or accepting stale evidence."
+      }
+    },
+    "action.preflight": {
+      "kind": "action",
+      "description": "Check approved local execution inputs before dispatch.",
+      "maturity": "specified",
+      "behavior": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+      "contract": {
+        "input": {
+          "local_host_policy": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.",
+          "A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead."
+        ],
+        "external_effects": [
+          "Create a temporary check workspace and execute operator-selected startup commands.",
+          "Record a local start result for the captured workflow head."
+        ],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "Startup commands execute code using the host policy.",
+            "scenarios": [
+              "scenario.boundary.preflight"
+            ]
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": true,
+            "rationale": "A startup stop must not consume a worker reservation.",
+            "scenarios": [
+              "scenario.boundary.preflight",
+              "scenario.resume.preflight"
+            ]
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The checked source revision must match the journal.",
+            "scenarios": [
+              "scenario.boundary.preflight"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Local preflight"
+          }
+        }
+      ]
+    },
+    "rule.preflight": {
+      "kind": "rule",
+      "description": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.preflight": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The operator chooses the local policy and protects the host and runner."
+            ],
+            "outside": [
+              "Live provider authentication, operating-system isolation and arbitrary build environments."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.preflight": {
+      "kind": "scenario",
+      "description": "All required prerequisites are present for two ordered packages.",
+      "scenario": {
+        "category": "normal",
+        "given": "All required prerequisites are present for two ordered packages.",
+        "when": "Check approved local execution inputs before dispatch.",
+        "then": "Review and integrate the first package before its successor starts."
+      }
+    },
+    "scenario.boundary.preflight": {
+      "kind": "scenario",
+      "description": "A source file or declared checker executable is missing.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A source file or declared checker executable is missing.",
+        "when": "Check approved local execution inputs before dispatch.",
+        "then": "Expose the missing prerequisite with no attempt, journal event or token reservation."
+      }
+    },
+    "action.repair": {
+      "kind": "action",
+      "description": "Add a reviewed prerequisite after a failed package check.",
+      "maturity": "specified",
+      "behavior": "After a settled failed review, an approved lead may add a useful acyclic dependency between existing packages after the host confirms the previous writer stopped. The frozen product graph and its approval remain intact. Debit lead usage against the existing allowance and publish the approved repair before its retry event. On resume apply the retry once and wait for the added predecessor to integrate.",
+      "contract": {
+        "input": {
+          "failed_review": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "After a settled failed review, an approved lead may add a useful acyclic dependency between existing packages after the host confirms the previous writer stopped. The frozen product graph and its approval remain intact.",
+          "Debit lead usage against the existing allowance and publish the approved repair before its retry event. On resume apply the retry once and wait for the added predecessor to integrate."
+        ],
+        "external_effects": [
+          "Run the approved lead and retry reviewer on a bounded request.",
+          "Commit the lead decision and retry to the existing run."
+        ],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "A lead proposal cannot add product scope or waive existing constraints.",
+            "scenarios": [
+              "scenario.boundary.repair"
+            ]
+          },
+          "idempotency": {
+            "relevant": true,
+            "rationale": "Restart must not request the same lead decision or start an extra writer.",
+            "scenarios": [
+              "scenario.restart.repair"
+            ]
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": true,
+            "rationale": "The repair and retry event are published separately.",
+            "scenarios": [
+              "scenario.restart.repair"
+            ]
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Only a new acyclic dependency between approved producers and consumers is in scope.",
+            "scenarios": [
+              "scenario.boundary.repair"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Execution repair"
+          }
+        }
+      ]
+    },
+    "rule.repair": {
+      "kind": "rule",
+      "description": "After a settled failed review, an approved lead may add a useful acyclic dependency between existing packages after the host confirms the previous writer stopped. The frozen product graph and its approval remain intact.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "After a settled failed review, an approved lead may add a useful acyclic dependency between existing packages after the host confirms the previous writer stopped. The frozen product graph and its approval remain intact. Debit lead usage against the existing allowance and publish the approved repair before its retry event. On resume apply the retry once and wait for the added predecessor to integrate.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.repair": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "A trusted lead reports actual usage and the operator's reviewer assesses writer termination independently."
+            ],
+            "outside": [
+              "Unattested writer termination, changes to the ideal graph, relaunch after policy stops and global model billing accuracy."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.repair": {
+      "kind": "scenario",
+      "description": "The quote fails because discount was omitted as a prerequisite.",
+      "scenario": {
+        "category": "normal",
+        "given": "The quote fails because discount was omitted as a prerequisite.",
+        "when": "Add a reviewed prerequisite after a failed package check.",
+        "then": "Run quote, discount, then quote using the one original allowance."
+      }
+    },
+    "scenario.boundary.repair": {
+      "kind": "scenario",
+      "description": "The lead requests unauthorized work, cannot start, reports an overrun, or has unresolved usage or writer termination.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The lead requests unauthorized work, cannot start, reports an overrun, or has unresolved usage or writer termination.",
+        "when": "Add a reviewed prerequisite after a failed package check.",
+        "then": "Keep the affected branch under review. Settle a confirmed launch failure at zero. Retain any unconfirmed usage reservation."
+      }
+    },
+    "scenario.restart.repair": {
+      "kind": "scenario",
+      "description": "The process stops after the repair is durable and before the retry event.",
+      "scenario": {
+        "category": "negative",
+        "given": "The process stops after the repair is durable and before the retry event.",
+        "when": "Add a reviewed prerequisite after a failed package check.",
+        "then": "Resume with one retry receipt, no repeated lead call and the original budget."
+      }
+    },
+    "action.observe": {
+      "kind": "action",
+      "description": "Project trustworthy run status for terminal and native viewer.",
+      "maturity": "specified",
+      "behavior": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
+      "contract": {
+        "input": {
+          "journal_head": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [
+          "Treat all supplied observations as data. Represent missing facts explicitly."
+        ],
+        "postconditions": [
+          "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.",
+          "Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "This contract does not expose this risk under the stated host assumptions.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Evidence and startup observations must identify the captured revisions.",
+            "scenarios": [
+              "scenario.boundary.observe"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.execution",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Focused execution / Observation"
+          }
+        }
+      ]
+    },
+    "rule.observe": {
+      "kind": "rule",
+      "description": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.observe": [
+                0,
+                1
+              ]
+            },
+            "assumptions": [
+              "The readers use the same work report and the host protects the source files of each observation."
+            ],
+            "outside": [
+              "Process liveness, forecasts and external work without published receipts."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.observe": {
+      "kind": "scenario",
+      "description": "A current journal contains two integrated packages with no final attestation.",
+      "scenario": {
+        "category": "normal",
+        "given": "A current journal contains two integrated packages with no final attestation.",
+        "when": "Project trustworthy run status for terminal and native viewer.",
+        "then": "Both readers show completed integrations and pending acceptance."
+      }
+    },
+    "scenario.boundary.observe": {
+      "kind": "scenario",
+      "description": "A startup result is stale, a check lacks evidence, or the lead's final usage is unknown.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A startup result is stale, a check lacks evidence, or the lead's final usage is unknown.",
+        "when": "Project trustworthy run status for terminal and native viewer.",
+        "then": "Exclude stale startup status, distinguish missing or stale evidence and retain the unsettled reservation."
+      }
+    },
+    "scenario.resume.preflight": {
+      "kind": "scenario",
+      "description": "A waiting run has a failed package eligible for repair, and its startup check now fails.",
+      "scenario": {
+        "category": "negative",
+        "given": "A waiting run has a failed package eligible for repair, and its startup check now fails.",
+        "when": "Check approved local execution inputs before dispatch.",
+        "then": "Record the startup stop and keep the prior journal and accounting unchanged. Call neither lead nor worker."
       }
     }
   },
@@ -1047,6 +1466,12 @@
       "id": "edge.next.mandate",
       "from": "action.next",
       "to": "action.mandate",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.next.repair",
+      "from": "action.next",
+      "to": "action.repair",
       "relation": "depends_on"
     },
     {
@@ -1288,6 +1713,192 @@
       "from": "action.advance",
       "to": "action.settle",
       "relation": "depends_on"
+    },
+    {
+      "id": "edge.owner.preflight",
+      "from": "action.preflight",
+      "to": "component.host",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.preflight",
+      "from": "rule.preflight",
+      "to": "action.preflight",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.preflight",
+      "from": "scenario.normal.preflight",
+      "to": "action.preflight",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.preflight",
+      "from": "scenario.normal.preflight",
+      "to": "rule.preflight",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.preflight",
+      "from": "scenario.boundary.preflight",
+      "to": "action.preflight",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.preflight",
+      "from": "scenario.boundary.preflight",
+      "to": "rule.preflight",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.preflight.mandate",
+      "from": "action.preflight",
+      "to": "action.mandate",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.owner.repair",
+      "from": "action.repair",
+      "to": "component.host",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.repair",
+      "from": "rule.repair",
+      "to": "action.repair",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.repair",
+      "from": "scenario.normal.repair",
+      "to": "action.repair",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.repair",
+      "from": "scenario.normal.repair",
+      "to": "rule.repair",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.repair",
+      "from": "scenario.boundary.repair",
+      "to": "action.repair",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.repair",
+      "from": "scenario.boundary.repair",
+      "to": "rule.repair",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.restart.repair",
+      "from": "scenario.restart.repair",
+      "to": "action.repair",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.restart.repair",
+      "from": "scenario.restart.repair",
+      "to": "rule.repair",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.repair.settle",
+      "from": "action.repair",
+      "to": "action.settle",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.repair.reserve",
+      "from": "action.repair",
+      "to": "action.reserve",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.owner.observe",
+      "from": "action.observe",
+      "to": "component.host",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.constrain.observe",
+      "from": "rule.observe",
+      "to": "action.observe",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.exercise.scenario.normal.observe",
+      "from": "scenario.normal.observe",
+      "to": "action.observe",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.normal.observe",
+      "from": "scenario.normal.observe",
+      "to": "rule.observe",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.exercise.scenario.boundary.observe",
+      "from": "scenario.boundary.observe",
+      "to": "action.observe",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.boundary.observe",
+      "from": "scenario.boundary.observe",
+      "to": "rule.observe",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.observe.advance",
+      "from": "action.observe",
+      "to": "action.advance",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.observe.repair",
+      "from": "action.observe",
+      "to": "action.repair",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.observe.preflight",
+      "from": "action.observe",
+      "to": "action.preflight",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.dispatch.preflight",
+      "from": "action.dispatch",
+      "to": "action.preflight",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.advance.repair",
+      "from": "action.advance",
+      "to": "action.repair",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.exercise.scenario.resume.preflight",
+      "from": "scenario.resume.preflight",
+      "to": "action.preflight",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.verify.scenario.resume.preflight",
+      "from": "scenario.resume.preflight",
+      "to": "rule.preflight",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.repair.preflight",
+      "from": "action.repair",
+      "to": "action.preflight",
+      "relation": "depends_on"
     }
   ],
   "sources": {
@@ -1298,7 +1909,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "ca6f17f3a6c6e6287bd7a411f18b2dedc062e459806c963078ae68192b11f234"
+        "sha256": "4b10a2aa72ad2fe86724ed0ee093c81294f49cac4f3244d302d2dc4ccb2a2be0"
       }
     }
   },

@@ -13,7 +13,8 @@ const PUSH: &str = "#!/bin/sh\nexec gdd guard pre-push\n";
 pub fn install(path: &Path, worktrunk: bool, git_hooks: bool, replace: bool) -> io::Result<Value> {
     let dir = git::root()?;
     let config = dir.join("policy.json");
-    let policy: Policy = serde_json::from_value(crate::graphify::decode_json(&fs::read(path)?)?)?;
+    let policy: Policy =
+        serde_json::from_value(crate::input::read_ordered_json(&fs::read(path)?)?)?;
     let head = git::Candidate::capture(Some("HEAD"))?;
     let installed = policy.review(&head.materialize()?)?;
     let bytes = serde_json::to_vec_pretty(&installed)?;

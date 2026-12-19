@@ -62,10 +62,17 @@ pub struct Slice {
 }
 
 impl Slice {
+    /// Encode a generated slice within the detached reader's input limits.
+    pub fn document(&self) -> io::Result<Value> {
+        let value = serde_json::to_value(self)?;
+        crate::input::check_output_depth(&value).map_err(io::Error::other)?;
+        Ok(value)
+    }
+
     /// Validate a detached projection without following any embedded paths.
     /// The caller still needs to authenticate its publisher.
     pub fn read(bytes: &[u8]) -> io::Result<Self> {
-        let slice: Self = serde_json::from_value(crate::graphify::decode_json(bytes)?)?;
+        let slice: Self = serde_json::from_value(crate::input::read_ordered_json(bytes)?)?;
         let walk = match slice.operation.as_str() {
             "impact" => Walk::Impact,
             "dependencies" => Walk::Query(Direction::Dependencies),

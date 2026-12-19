@@ -1,4 +1,4 @@
-//! Graphify accepts producer-defined JSON keys and requires complete syntax
+//! Ordered JSON allows arbitrary keys and requires complete syntax
 //! and duplicate-key checks even after the projection depth is exceeded.
 
 use crate::report::quoted;
@@ -11,7 +11,7 @@ enum Frame {
 }
 
 /// A valid oversized root retains its container kind but no contents.
-pub(super) fn decode(raw: &[u8], limit: usize) -> Result<(Value, bool), String> {
+pub(crate) fn decode(raw: &[u8], limit: usize) -> Result<(Value, bool), String> {
     let mut parser = SliceJsonParser::new(raw);
     let mut frames = Vec::new();
     let mut root = Value::Null;

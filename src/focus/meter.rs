@@ -1,6 +1,6 @@
 //! Observations only. Reading a meter never creates or resets a reservation.
-use super::{Contract, Ledger, Path, fs, invalid, io, now_ms, parse};
-use crate::model::{get, string};
+use super::{Contract, Ledger, Path, continuation, fs, invalid, io, now_ms, parse};
+use crate::model::string;
 use crate::workflow_run::Journal;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -42,6 +42,10 @@ pub struct Meter {
     pub deadline_ms: u64,
     pub status: String,
     pub agents: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub waiting_for: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead_decision: Option<String>,
 }
 
 impl Meter {
@@ -53,35 +57,19 @@ impl Meter {
         };
         let ledger: Ledger = serde_json::from_value(parse(&bytes)?)?;
         let missing = || invalid("Focus accounting cannot be matched to this journal head.");
-        let a = ledger.allocation.ok_or_else(missing)?;
+        let a = ledger.allocation.as_ref().ok_or_else(missing)?;
         if a.plan_revision != string(journal.plan(), "revision")
-            || a.tokens_per_attempt == 0
-            || ledger.attempts.len() > a.max_attempts
-            || ledger.attempts.len() < journal.state().attempts.len()
+            || !ledger.matches_dispatches(journal, a.tokens_per_attempt, a.max_attempts)
+            || ledger
+                .attempts
+                .iter()
+                .any(|attempt| !a.agents.contains_key(&attempt.package))
         {
             return Err(missing());
         }
-        let mut dispatches = journal
-            .receipts()
-            .iter()
-            .filter_map(|r| get(r, "event"))
-            .filter(|e| string(e, "type") == "dispatch");
         let (mut settled, mut held) = (0u64, 0u64);
         let mut unknown = false;
-        for (index, attempt) in ledger.attempts.iter().enumerate() {
-            if attempt.reserved != a.tokens_per_attempt || !a.agents.contains_key(&attempt.package)
-            {
-                return Err(missing());
-            }
-            match dispatches.next() {
-                Some(event)
-                    if string(event, "attempt") == attempt.id
-                        && string(event, "package") == attempt.package => {}
-                None if index + 1 == ledger.attempts.len()
-                    && attempt.tokens.is_none()
-                    && attempt.outcome == "reserved" => {}
-                _ => return Err(missing()),
-            }
+        for attempt in &ledger.attempts {
             if let Some(tokens) = attempt.tokens {
                 settled = settled.checked_add(tokens).ok_or_else(missing)?;
             } else {
@@ -89,6 +77,33 @@ impl Meter {
                 unknown |= attempt.outcome != "reserved";
             }
         }
+        let mut lead_decision = None;
+        if let Some(lead) = &ledger.continuation {
+            for decision in &lead.decisions {
+                if let Some(tokens) = decision.tokens {
+                    settled = settled.checked_add(tokens).ok_or_else(missing)?;
+                } else {
+                    held = held.checked_add(a.tokens_per_attempt).ok_or_else(missing)?;
+                    unknown = true;
+                }
+            }
+            lead_decision = lead.note(&journal.state().packages).map(str::to_owned);
+        }
+        let waiting_for = journal
+            .state()
+            .packages
+            .keys()
+            .filter_map(|package| {
+                let waiting =
+                    continuation::waiting_for(&ledger, &journal.state().packages, package);
+                (!waiting.is_empty()).then(|| {
+                    (
+                        package.clone(),
+                        waiting.into_iter().map(str::to_owned).collect(),
+                    )
+                })
+            })
+            .collect();
         let now = now_ms()?;
         let status = if unknown || now < ledger.started_ms {
             "reconcile"
@@ -112,7 +127,9 @@ impl Meter {
             max_attempts: a.max_attempts,
             deadline_ms: ledger.deadline_ms,
             status: status.to_owned(),
-            agents: a.agents,
+            agents: a.agents.clone(),
+            waiting_for,
+            lead_decision,
         }))
     }
 }

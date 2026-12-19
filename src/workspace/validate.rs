@@ -10,19 +10,10 @@ pub(super) fn revision(value: &str) -> bool {
 // The manifest, a single node and a slice know different subsets of
 // endpoint kinds. Apply the same model constraints to each available end.
 pub(super) fn link(relation: &str, from: Option<&str>, to: Option<&str>) -> bool {
-    matches!(
-        relation,
-        "calls"
-            | "depends_on"
-            | "imports"
-            | "reads"
-            | "creates"
-            | "changes"
-            | "navigates_to"
-            | "state_of"
-    ) && crate::model::endpoints(relation).is_some_and(|(sources, targets)| {
-        from.is_none_or(|k| sources.contains(&k)) && to.is_none_or(|k| targets.contains(&k))
-    })
+    crate::model::impact::is_core_dependency(relation)
+        && crate::model::endpoints(relation).is_some_and(|(sources, targets)| {
+            from.is_none_or(|k| sources.contains(&k)) && to.is_none_or(|k| targets.contains(&k))
+        })
 }
 
 pub(super) fn members(graphs: &BTreeMap<String, Member>, clean: bool) -> io::Result<()> {

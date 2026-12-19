@@ -1,7 +1,10 @@
 //! Optional, host-controlled execution of one approved workplan.
 //! Workflow events still own authority, file ownership and final acceptance.
+mod codex;
+mod continuation;
 mod contract;
 mod docker;
+mod local_host;
 mod meter;
 mod runner;
 pub use meter::Meter;
@@ -16,7 +19,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub use runner::run;
+pub use runner::{preflight, run, run_local, run_local_with_lead};
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.to_string())
@@ -56,6 +59,8 @@ struct Ledger {
     started_ms: u64,
     deadline_ms: u64,
     attempts: Vec<Attempt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    continuation: Option<continuation::Continuation>,
 }
 
 impl Ledger {
@@ -63,11 +68,13 @@ impl Ledger {
         run: &Path,
         contract: &Contract,
         revision: String,
-        state: &workflow_run::RunState,
+        journal: &workflow_run::Journal,
     ) -> io::Result<Self> {
         let ledger: Self = match fs::read(run.join("focus.json")) {
             Ok(bytes) => serde_json::from_value(parse(&bytes)?)?,
-            Err(err) if err.kind() == io::ErrorKind::NotFound && state.attempts.is_empty() => {
+            Err(err)
+                if err.kind() == io::ErrorKind::NotFound && journal.state().attempts.is_empty() =>
+            {
                 let start = now_ms()?;
                 Self {
                     allocation: Some(meter::Allocation::new(contract)),
@@ -84,6 +91,7 @@ impl Ledger {
                         )
                         .ok_or_else(|| invalid("Invalid deadline."))?,
                     attempts: vec![],
+                    continuation: None,
                 }
             }
             Err(err) if err.kind() == io::ErrorKind::NotFound => {
@@ -103,30 +111,57 @@ impl Ledger {
                 "The approved execution contract changed. Review a new run.",
             ));
         }
-        let attempts = ledger.attempts.iter().map(|a| &a.id);
-        // A crash between reservation and dispatch can leave a final pending hold.
         if ledger.deadline_ms.checked_sub(ledger.started_ms)
             != contract.limits.total_seconds.checked_mul(1000)
-            || ledger.attempts.len() > contract.limits.max_attempts
-            || ledger.attempts.iter().enumerate().any(|(i, a)| {
-                a.id != format!("focus.{}", i + 1)
-                    || !state.packages.contains_key(&a.package)
-                    || a.reserved != contract.limits.tokens_per_attempt
-            })
-            || !attempts
-                .take(state.attempts.len())
-                .eq(state.attempts.iter())
-            || ledger
-                .attempts
-                .iter()
-                .skip(state.attempts.len())
-                .any(|a| a.tokens.is_some())
+            || !ledger.matches_dispatches(
+                journal,
+                contract.limits.tokens_per_attempt,
+                contract.limits.max_attempts,
+            )
         {
             return Err(invalid(
                 "Journal and token reservations disagree. Reconcile this run.",
             ));
         }
         Ok(ledger)
+    }
+
+    fn matches_dispatches(
+        &self,
+        journal: &workflow_run::Journal,
+        tokens_per_attempt: u64,
+        max_attempts: usize,
+    ) -> bool {
+        use crate::model::{get, string};
+        let mut dispatches = journal
+            .receipts()
+            .iter()
+            .filter_map(|receipt| get(receipt, "event"))
+            .filter(|event| string(event, "type") == "dispatch");
+        tokens_per_attempt > 0
+            && self.attempts.len() <= max_attempts
+            && self.attempts.iter().enumerate().all(|(index, attempt)| {
+                attempt.id == format!("focus.{}", index + 1)
+                    && attempt.reserved == tokens_per_attempt
+                    && journal.state().packages.contains_key(&attempt.package)
+                    && match dispatches.next() {
+                        Some(event) => {
+                            string(event, "attempt") == attempt.id
+                                && string(event, "package") == attempt.package
+                        }
+                        // A crash between reservation and dispatch leaves at most one final hold.
+                        None => {
+                            index + 1 == self.attempts.len()
+                                && attempt.tokens.is_none()
+                                && attempt.outcome == "reserved"
+                        }
+                    }
+            })
+            && dispatches.next().is_none()
+            && self
+                .continuation
+                .as_ref()
+                .is_none_or(|lead| lead.validate(self))
     }
 
     fn save(&self, run: &Path) -> io::Result<()> {
@@ -147,6 +182,16 @@ impl Ledger {
             total = total
                 .checked_add(n)
                 .ok_or_else(|| invalid("Token total is out of range."))?;
+        }
+        if let Some(continuation) = &self.continuation {
+            for decision in &continuation.decisions {
+                let Some(tokens) = decision.tokens else {
+                    return Ok(None);
+                };
+                total = total
+                    .checked_add(tokens)
+                    .ok_or_else(|| invalid("Token total is out of range."))?;
+            }
         }
         Ok(Some(total))
     }
@@ -173,12 +218,7 @@ impl<'a> Job<'a> {
         let plan = validation::to_json(journal.plan())?;
         let data = parse(&fs::read(path)?)?;
         let contract = Contract::read(&data, &plan)?;
-        let ledger = Ledger::open(
-            run,
-            &contract,
-            crate::canonical_digest(&data),
-            journal.state(),
-        )?;
+        let ledger = Ledger::open(run, &contract, crate::canonical_digest(&data), &journal)?;
         let status = workflow_run::run_status(model, run, None)?;
         if status.revision != journal.revision()
             || status.report.result("readiness") != crate::report::CheckResult::Pass
@@ -204,7 +244,7 @@ impl<'a> Job<'a> {
         let state = &self.status.state;
         let mut batch = vec![];
         let now = now_ms()?;
-        let status = if spent.is_none() || now < self.ledger.started_ms {
+        let mut status = if spent.is_none() || now < self.ledger.started_ms {
             "reconcile"
         } else if state.status == RunPhase::Cancelled {
             "cancelled"
@@ -234,7 +274,10 @@ impl<'a> Job<'a> {
                 if batch.len() >= capacity {
                     break;
                 }
-                if self.status.available_packages.contains(&item.package) {
+                if self.status.available_packages.contains(&item.package)
+                    && continuation::waiting_for(&self.ledger, &state.packages, &item.package)
+                        .is_empty()
+                {
                     let id = format!("focus.{}", self.ledger.attempts.len() + batch.len() + 1);
                     let brief = contract::brief(
                         &self.plan,
@@ -259,13 +302,22 @@ impl<'a> Job<'a> {
             .iter()
             .map(|(id, p)| (id.clone(), json!({"state":p.status,"block":p.block})))
             .collect();
-        Ok(
-            json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,
+        let mut report = json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,
             "contract_revision":self.ledger.contract_revision,"plan_revision":self.plan["revision"],
             "workflow_revision":self.status.revision,"code_revision":state.code_revision,
             "deadline_ms":self.ledger.deadline_ms,"spent_tokens":spent,"remaining_tokens":remaining,
             "overrun_tokens":spent.map(|n|n.saturating_sub(limits.total_tokens)),
-            "attempts":self.ledger.attempts,"batch":batch}),
-        )
+            "attempts":self.ledger.attempts,"batch":batch});
+        if let Some(continuation) = &self.ledger.continuation {
+            if status == "waiting"
+                && let Some(reason) = continuation.note(&state.packages)
+            {
+                status = "needs_decision";
+                report["status"] = json!(status);
+                report["reason"] = json!(reason);
+            }
+            report["decisions"] = json!(continuation.decisions);
+        }
+        Ok(report)
     }
 }

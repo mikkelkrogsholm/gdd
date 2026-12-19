@@ -23,6 +23,19 @@ English, including comments, examples, generated visuals and evidence summaries.
 Proper names, identifiers and intentional Unicode test data keep their technical
 meaning. Prefer Markdown, JSON, YAML, JSONL, CSV or HTML for new deliverables.
 
+## Repository map
+
+| What you need | Where it lives |
+| --- | --- |
+| User journeys and working examples | The [tutorial](docs/tutorial.md), [task guides](README.md#read-contribute-and-extend) and [examples](examples/README.md) |
+| CLI entry points and Rust API | [Command definitions in `src/main.rs`](src/main.rs), [command modules](src/cli), and [library exports](src/lib.rs) |
+| Model, workflow and evidence | [Model validation and decisions](src/model.rs), [input and bundle loading](src/bundle.rs), and [the verified decision kernel](src/decision.rs) |
+| Focus, progress and cross-repository work | [Focus controller and adapters](src/focus), [work reports](src/work_overview.rs), [workspace index](src/workspace), and [native viewer](crates/viewer) |
+| File formats and conformance | [Specification](SPEC.md), [schemas](schemas/README.md), [named fixtures](conformance/README.md), and [integration tests](tests) |
+| GDD's own design and evidence | [Self-models and PDD plans](verification/README.md), the [workspace registry](verification/workspace.json) and [retained evidence](evidence/README.md) |
+| Portable agent skill | [Skill instructions](skills/gdd/SKILL.md) and [generated references](skills/gdd/references/catalog.md). Change the source documents and regenerate these copies. |
+| Earlier designs and releases | [Design history](docs/history/README.md), [experimental branches and archives](archive/experiments/README.md), and the [changelog](CHANGELOG.md). Retained redirects preserve citations. |
+
 ## Make a pull request
 
 Fork the repository on GitHub, then clone your fork. Replace `YOUR-USERNAME`

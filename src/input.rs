@@ -7,7 +7,23 @@ use std::mem;
 use json_event_parser::{JsonEvent, JsonSyntaxError, SliceJsonParser};
 use libyaml_safer::{EventData, Parser, ScalarStyle};
 
+mod ordered_json;
+pub(crate) use ordered_json::decode as decode_ordered;
+
 pub const MAX_CONTAINER_DEPTH: usize = 256;
+
+pub(crate) fn read_ordered_json(raw: &[u8]) -> std::io::Result<serde_json::Value> {
+    use std::io::{Error, ErrorKind};
+    let (value, too_deep) = decode_ordered(raw, MAX_CONTAINER_DEPTH)
+        .map_err(|message| Error::new(ErrorKind::InvalidData, message))?;
+    if too_deep {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            InputError::UnsupportedDepth,
+        ));
+    }
+    Ok(value)
+}
 
 // Python splitlines includes Unicode and ASCII separators in addition to CR/LF.
 pub(crate) fn source_lines(source: &str) -> impl Iterator<Item = &str> {

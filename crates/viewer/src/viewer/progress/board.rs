@@ -47,6 +47,8 @@ impl Viewer {
                         ui.spacing_mut().item_spacing.x = 14.0;
                         ui.label(bold(self.graph.title(), title_size));
                         let (phase, state) = match work.run_phase.as_str() {
+                            "active" if p.startup.as_ref().is_some_and(|s| s.blocked()) => ("Startup blocked", State::Blocked),
+                            "active" if p.acceptance_pending => ("Awaiting acceptance", State::Review),
                             "active" => ("Active", State::Assigned),
                             "accepted" if work.acceptance_current => ("Accepted", State::Verified),
                             "accepted" => ("Acceptance recorded", State::Unplanned),
@@ -56,6 +58,7 @@ impl Viewer {
                         badge(ui, phase, state);
                     });
                     ui.label(RichText::new(&p.objective).color(muted(ui)));
+                    activity::startup(ui, p);
                     ui.add_space(gap);
                     totals(ui, p, work);
                     ui.add_space(gap);
@@ -106,6 +109,8 @@ fn totals(ui: &mut Ui, p: &Progress, work: &WorkOverview) {
             "Acceptance current"
         } else if work.run_phase == "accepted" {
             "Evidence unconfirmed"
+        } else if p.acceptance_pending {
+            "Awaiting acceptance"
         } else if work.evidence_revision.is_none() {
             "No current evidence"
         } else {

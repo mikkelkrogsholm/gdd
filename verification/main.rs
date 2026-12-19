@@ -5,6 +5,7 @@ use gdd::{bundle, canonical_digest, host, input, pdd, report::CheckResult, valid
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -270,7 +271,7 @@ fn proof(args: &Args, policy: &Policy, files: &[&str], receipt: &Path) -> io::Re
     verify(verus, policy, files, SOURCE, receipt, false)
 }
 
-fn tests(files: &[&str], receipt: &Path) -> io::Result<Value> {
+fn tests(files: &[&str], receipt: &Path, compiler: &OsStr) -> io::Result<Value> {
     let argv = [
         "cargo",
         "test",
@@ -300,7 +301,11 @@ fn tests(files: &[&str], receipt: &Path) -> io::Result<Value> {
         receipt,
         host::CheckCommand {
             argv: &argv,
-            env: &[],
+            env: &[
+                (OsStr::new("RUSTC"), compiler),
+                (OsStr::new("RUSTC_WRAPPER"), OsStr::new("")),
+                (OsStr::new("RUSTC_WORKSPACE_WRAPPER"), OsStr::new("")),
+            ],
         },
         Duration::from_secs(900),
     )?;
@@ -380,7 +385,10 @@ fn main() -> io::Result<()> {
             }),
         "Expected the reviewed self-model and both outstanding check plans.",
     )?;
-    let rustc = Command::new("rustc").arg("--version").output()?;
+    let compiler = std::env::var_os("RUSTC")
+        .filter(|compiler| !compiler.is_empty())
+        .unwrap_or_else(|| OsString::from("rustc"));
+    let rustc = Command::new(&compiler).arg("--version").output()?;
     require(rustc.status.success(), "Missing Rust compiler.")?;
     let rustc = String::from_utf8_lossy(&rustc.stdout).trim().to_string();
     let environment = BTreeMap::from([
@@ -404,7 +412,7 @@ fn main() -> io::Result<()> {
                 )
             } else {
                 (
-                    tests(&files, &receipt)?,
+                    tests(&files, &receipt, &compiler)?,
                     json!({"name":"cargo-test","version":rustc}),
                     TESTS[0],
                     ROUTES.iter().map(|x| x.0.to_owned()).collect(),

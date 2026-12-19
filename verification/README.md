@@ -6,7 +6,11 @@ Rust tests call the validator with an actual recorded success, change the
 requested revision, and require `UNKNOWN`. Either check alone leaves room
 for a mistake.
 
-[Decision contracts](wiki/decisions.md) · [Graph](gdd-graph.md) · [Model](gdd.json) · [Check plans](records.json) · [Last recorded run](../evidence/gdd-self/README.md)
+[Decision contracts](wiki/decisions.md) · [Graph](gdd-graph.md) · [Model](gdd.json) · [Check plans](records.json) · [Original recorded run](../evidence/gdd-self/README.md)
+
+The [December 19 repository review](../evidence/gdd-self/review-2026-12-19.md)
+records a fresh execution of the kernel proof, its negative controls and
+the contributor checks.
 
 ## Cross-project self-check
 
@@ -14,10 +18,11 @@ The [CLI model](cli/gdd.json) applies the defensive verification level to
 `action.pdd`. See [the profile and interruption checks](profiles.md) for
 the pre-implementation predictions and the reproduction commands.
 
-The [focused execution graph](execution/gdd-graph.md) adds an optional
-[Docker Agent workflow](execution/README.md). Its [seven decisions](execution/claims.md)
-have [independent check plans](execution/records.json). Their scope is separate
-from the proof of the decision functions below.
+The [focused execution graph](execution/gdd-graph.md) covers Docker Agent and
+Codex CLI dispatch, the local host, reviewed execution repair and the shared
+terminal and viewer status. Its [ten decisions](execution/claims.md) have
+[independent check plans](execution/records.json) and a [reproduction guide](execution/README.md).
+The established Verus proof below concerns the decision kernel.
 
 The optional [workspace](workspace.json) connects the other contracts to
 the decision graph. Read the [pre-implementation challenges](workspaces/claims.md),
@@ -101,7 +106,9 @@ establish that today's files or tools match.
    data in `kernel.receipt.json` includes the raw verifier output.
 4. Cargo runs the [independent decision tests](../tests/rust_decisions.rs)
    and the records, planning and PDD suites. The host checks the named
-   cases in `routes.receipt.json`. The two optional Python and standalone
+   cases in `routes.receipt.json`. The same selected compiler supplies
+   the recorded version and builds the tests. The host clears compiler wrappers
+   for that execution. The two optional Python and standalone
    verifier demos in the PDD suite are outside this run.
 5. The host appends both bindings and results to a fresh copy of the
    ledger. They must refer to the same code snapshot. It also checks
