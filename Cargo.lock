@@ -1966,7 +1966,7 @@ dependencies = [
 
 [[package]]
 name = "gdd"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "clap",
  "encoding_rs",
@@ -2017,7 +2017,7 @@ dependencies = [
 
 [[package]]
 name = "gdd-conformance"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2045,7 +2045,7 @@ dependencies = [
 
 [[package]]
 name = "gdd-viewer"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "eframe",
  "gdd",

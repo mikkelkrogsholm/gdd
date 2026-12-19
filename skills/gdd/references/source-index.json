@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "cd34b65aeacdf1fff16c49766d58bfcf0074780bb9c3c4e2dc6534e63364a613",
+      "sha256": "b1f95afe7d34dea71e58fcd9c4985d1961bdcb5ba5c41c139b057f56e4090e95",
       "bytes": 7729
     },
     {
@@ -111,8 +111,8 @@
     {
       "path": "references/gdd/docs/knowledge.md",
       "source": "docs/knowledge.md",
-      "sha256": "4cde5b66ce014b5e190160472a2103941c4b2d130bbb49bbf0d6125a6bc7f921",
-      "bytes": 6675
+      "sha256": "990727a7e746d2162d6389d7654ab74d7339626a19c2ef0078c4791139461543",
+      "bytes": 7586
     },
     {
       "path": "references/gdd/docs/model-diff.md",

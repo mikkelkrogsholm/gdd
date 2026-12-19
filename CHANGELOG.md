@@ -5,6 +5,15 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.1.1 — December 19, 2026
+
+### Fixed
+
+- Resolve [Markdown heading selectors](docs/knowledge.md#use-a-design-section-in-a-screen-contract)
+  in pinned screen design contracts, including DESIGN.md prose. Readiness
+  reports missing and ambiguous headings. The file hash and existing graph
+  format continue to identify the design source and its revision.
+
 ## 2.1.0 — December 19, 2026
 
 This minor release adds optional focused execution and live progress

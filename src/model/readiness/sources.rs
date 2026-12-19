@@ -66,12 +66,7 @@ impl Readiness<'_, '_> {
                 &[],
             );
         }
-        if let Err(error) = resolve(
-            format,
-            &asset.bytes,
-            get(reference, "selector"),
-            crate::knowledge::is_wiki_source(source),
-        ) {
+        if let Err(error) = resolve(format, &asset.bytes, get(reference, "selector")) {
             let code = if error == InputError::UnsupportedDepth {
                 "FORMAT_UNSUPPORTED"
             } else {
@@ -82,12 +77,7 @@ impl Readiness<'_, '_> {
     }
 }
 
-fn resolve(
-    format: &str,
-    bytes: &[u8],
-    selector: Option<&Value>,
-    wiki: bool,
-) -> Result<(), InputError> {
+fn resolve(format: &str, bytes: &[u8], selector: Option<&Value>) -> Result<(), InputError> {
     let invalid = |message: &str| InputError::Invalid(message.into());
     let source = std::str::from_utf8(bytes).map_err(|e| InputError::Invalid(e.to_string()))?;
     let mut structured = match format {
@@ -101,7 +91,12 @@ fn resolve(
     let value = get(selector, "value").and_then(text).unwrap_or("");
     match string(selector, "kind") {
         "opaque" => return Err(invalid("Opaque selector semantics are unsupported.")),
-        "markdown-heading" if wiki => {
+        "markdown-heading"
+            if matches!(
+                format,
+                "markdown" | "text/markdown" | "design-md/alpha" | "okf/0.2"
+            ) =>
+        {
             let ordinal = match get(selector, "ordinal") {
                 None => None,
                 Some(Value::Number(n)) => Some(
@@ -118,7 +113,7 @@ fn resolve(
         }
         "markdown-heading" => {
             return Err(invalid(
-                "Markdown-heading selectors are preserved but not resolved by this version.",
+                "A heading selector requires a Markdown, OKF or DESIGN.md source.",
             ));
         }
         "line-range" => {

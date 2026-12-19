@@ -34,8 +34,8 @@ in those copies point to the source repository.
 
 ## Use the installed tools
 
-Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.1.0.
-The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.1.0/INSTALL.md)
+Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.1.1.
+The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.1.1/INSTALL.md)
 where permitted. Without the CLI, work from [the format](references/gdd/standard/FORMAT.md)
 and [schemas](references/gdd/schemas/README.md) and report unexecuted commands.
 The desktop viewer, Graphify extractor, Verus and a regulatory profile are optional.

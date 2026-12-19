@@ -227,6 +227,107 @@ fn verified_source_selectors_use_captured_bytes_and_declared_format() {
 }
 
 #[test]
+fn screen_requires_a_resolved_heading_in_its_pinned_design_contract() {
+    let root = tempfile::tempdir().unwrap();
+    let manifest = root.path().join("gdd.json");
+    let records = root.path().join("records.json");
+    let host = root.path().join("host.json");
+    let source = root.path().join("DESIGN.md");
+    let page = b"---\ncolors:\n  primary: blue\n---\n# Screens\n## Checkout\nKeep the total visible.\n\n## Checkout\nArchived design.\n";
+    fs::write(&source, page).unwrap();
+    write(&host, &json!({"trusted_decisions":["decision.review"]}));
+    let mut model = json!({
+        "format":"gdd/0.3",
+        "project":{"id":"project.checkout","title":"Checkout","goal":"Show the order total."},
+        "nodes":{
+            "screen.checkout":{
+                "kind":"screen","description":"Show the order total.",
+                "interaction":{
+                    "states":["review"],"accessibility":["Announce the total."],
+                    "responsive":"Keep the total visible at narrow widths.","behavior":"Display the total."
+                },
+                "design_refs":[{"source":"source.design","purpose":"contract",
+                    "selector":{"kind":"markdown-heading","value":"Screens / Checkout","ordinal":1}}]
+            },
+            "scenario.review":{"kind":"scenario","description":"Review the total.",
+                "scenario":{"category":"normal","given":"An order","when":"Checkout opens","then":"The total is visible"}}
+        },
+        "edges":[{"id":"edge.review","from":"scenario.review","to":"screen.checkout","relation":"exercises"}],
+        "sources":{"source.design":{"title":"Screen contract","role":"design","uri":"DESIGN.md",
+            "format":"design-md/alpha","normative":true,
+            "revision":{"sha256":format!("{:x}", Sha256::digest(page))}}},
+        "record_files":["records.json"]
+    });
+    let assess = |model: &Value, exit| {
+        write(&manifest, model);
+        let revision = bundle::load(&manifest).snapshot().unwrap().revision.clone();
+        write(
+            &records,
+            &json!({"format":"gdd-records/0.2","project_id":"project.checkout","records":{
+                "decision.review":{"kind":"decision","topic":"readiness_review","scope":["screen.checkout"],
+                    "spec_revision":revision,"policy_revision":"policy.1","actor":{"id":"actor.reviewer","kind":"human"},
+                    "outcome":"accepted","rationale":"Reviewed the screen contract."}
+            }}),
+        );
+        let output = cli(
+            &manifest,
+            "screen.checkout",
+            &["--host-context", host.to_str().unwrap()],
+        );
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(exit), "{report}");
+        assert_eq!(report["spec_revision"], revision);
+        report
+    };
+
+    assess(&model, 0);
+    model["sources"]["source.design"]["format"] = json!("text/markdown");
+    assess(&model, 0);
+    model["sources"]["source.design"]["role"] = json!("knowledge");
+    assess(&model, 0);
+    model["sources"]["source.design"]["role"] = json!("design");
+
+    for (selector, message) in [
+        (
+            json!({"kind":"markdown-heading","value":"Screens / Checkout"}),
+            "Supply a 1-based ordinal",
+        ),
+        (
+            json!({"kind":"markdown-heading","value":"Screens / Receipt"}),
+            "does not exist",
+        ),
+    ] {
+        model["nodes"]["screen.checkout"]["design_refs"][0]["selector"] = selector;
+        let report = assess(&model, 2);
+        assert!(
+            report["checks"].as_array().unwrap().iter().any(|check| {
+                check["dimension"] == "readiness"
+                    && check["diagnostics"].as_array().unwrap().iter().any(|d| {
+                        d["code"] == "SOURCE_UNAVAILABLE"
+                            && d["message"].as_str().unwrap().contains(message)
+                    })
+            }),
+            "{report}"
+        );
+    }
+
+    model["nodes"]["screen.checkout"]["design_refs"][0]["selector"] =
+        json!({"kind":"markdown-heading","value":"Screens / Checkout","ordinal":1});
+    model["sources"]["source.design"]["format"] = json!("text/plain");
+    assess(&model, 2);
+    model["sources"]["source.design"]["format"] = json!("design-md/alpha");
+    assess(&model, 0);
+    fs::write(&source, [page.as_slice(), b"Unreviewed change.\n"].concat()).unwrap();
+    let stale = cli(
+        &manifest,
+        "screen.checkout",
+        &["--host-context", host.to_str().unwrap()],
+    );
+    assert_eq!(stale.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&stale.stdout).contains("Normative source hash mismatch."));
+}
+
+#[test]
 fn a_readable_advisory_contract_is_captured_outside_the_snapshot() {
     let directory = tempfile::tempdir().unwrap();
     let bundle = source_model(

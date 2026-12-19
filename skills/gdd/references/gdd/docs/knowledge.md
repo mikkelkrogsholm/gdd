@@ -36,6 +36,30 @@ gdd wiki examples/knowledge/model.gdd.json --check
 
 The full JSON report lists page revisions, links, excerpts and questions. Without a graph scope, search also finds matching sections of registered pages that have no graph link yet. With a scope, search stays inside its linked material. For sources outside the model, search the team's wider wiki and register the relevant page. With `--check`, broken links, changed page pins and unpinned contract links exit 1; ambiguous, unavailable or unsupported material exits 2. An advisory page can be unpinned. An unresolved project question stays visible with its declared blocking activities.
 
+## Use a design section in a screen contract
+
+Put a `markdown-heading` selector on the screen's `design_refs` entry. Reuse a
+registered wiki source or register the design document with `role: design`.
+Use `text/markdown` for a Markdown file or `design-md/alpha` for a DESIGN.md
+document with design tokens and prose. The source URI names the file. The
+selector names the exact heading path inside it.
+
+```json
+{
+  "design_refs": [{
+    "source": "source.design",
+    "purpose": "contract",
+    "selector": {"kind": "markdown-heading", "value": "Screens / Checkout"}
+  }]
+}
+```
+
+Set `normative: true` and pin the SHA-256 of the entire local file. Add an
+`ordinal` if the heading path occurs more than once. Scoped readiness checks
+the section against the pinned bytes alongside the interaction contract and
+the current trusted readiness review. Ordinary Markdown links let readers
+navigate to the same section.
+
 ## How an agent uses the knowledge
 
 ```sh
