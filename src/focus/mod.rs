@@ -3,6 +3,7 @@
 mod codex;
 mod continuation;
 mod contract;
+mod discovery;
 mod docker;
 mod local_host;
 mod meter;
@@ -19,6 +20,9 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub use discovery::{capabilities, doctor, doctor_text};
+#[doc(hidden)]
+pub use docker::codex_entrypoint;
 pub use runner::{preflight, run, run_local, run_local_with_lead};
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
@@ -302,7 +306,7 @@ impl<'a> Job<'a> {
             .iter()
             .map(|(id, p)| (id.clone(), json!({"state":p.status,"block":p.block})))
             .collect();
-        let mut report = json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,
+        let mut report = json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,"execution":self.contract.execution(),
             "contract_revision":self.ledger.contract_revision,"plan_revision":self.plan["revision"],
             "workflow_revision":self.status.revision,"code_revision":state.code_revision,
             "deadline_ms":self.ledger.deadline_ms,"spent_tokens":spent,"remaining_tokens":remaining,

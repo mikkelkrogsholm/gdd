@@ -304,6 +304,17 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
     for command in info["commands"].as_array().unwrap() {
         invoke(&[command.as_str().unwrap(), "--help"]);
     }
+    let routes = info["focus"]["routes"].as_array().unwrap();
+    let harness = routes.iter().find(|r| r["id"] == "docker-codex").unwrap();
+    assert_eq!(harness["harness_field"], "agents.<name>.harness.type");
+    assert_eq!(harness["model_field"], "agents.<name>.harness.model");
+    for subcommand in ["run", "preview", "preflight"] {
+        let help = String::from_utf8(invoke(&["focus", subcommand, "--help"])).unwrap();
+        assert!(help.contains("gdd focus doctor"));
+        if subcommand == "preview" {
+            assert!(help.contains("draft contract"));
+        }
+    }
     assert!(files_in(dir.path()).is_empty());
     invoke(&["init", "project", "--wiki"]);
     let model: Value =

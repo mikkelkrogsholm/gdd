@@ -5,6 +5,17 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.2.0 — December 19, 2026
+
+### Added
+
+- Discover local Focus routes with `gdd focus doctor` and capabilities.
+  Run Docker Agent with a guarded Codex CLI harness using its existing login.
+  Review the selected worker route and configuration in preview and preflight.
+- The portable skill guides agents through runtime discovery, a pinned workplan,
+  preflight and independent verification. Existing models and workflow journals
+  remain usable. [Focus guide](docs/focus.md) · [Pilot results](verification/execution/harness-pilot.md)
+
 ## 2.1.1 — December 19, 2026
 
 ### Fixed

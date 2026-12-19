@@ -581,9 +581,9 @@
     },
     "action.dispatch": {
       "kind": "action",
-      "description": "Start the authorized Docker Agent or Codex CLI worker once.",
+      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
       "maturity": "specified",
-      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
       "contract": {
         "input": {
           "attempt": {
@@ -599,7 +599,7 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace.",
+          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
           "A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled."
         ],
         "external_effects": [
@@ -659,12 +659,12 @@
     },
     "rule.dispatch": {
       "kind": "rule",
-      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace.",
+      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -707,7 +707,7 @@
         "category": "boundary",
         "given": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
         "when": "Start the authorized Docker Agent or Codex CLI worker once.",
-        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt."
+        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt. A supplied launcher flag cannot widen worker authority. A second harness invocation starts no additional CLI process."
       }
     },
     "scenario.concurrent.dispatch": {
@@ -722,9 +722,9 @@
     },
     "action.settle": {
       "kind": "action",
-      "description": "Interpret runner termination and usage independently of the exit code.",
+      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
       "maturity": "specified",
-      "behavior": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+      "behavior": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
       "contract": {
         "input": {
           "stream": {
@@ -740,7 +740,7 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.",
+          "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
           "A budget or policy stop blocks the attempt without rerouting or waiving checks."
         ],
         "external_effects": [
@@ -796,12 +796,12 @@
     },
     "rule.settle": {
       "kind": "rule",
-      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.",
+      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+        "statement": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -844,7 +844,7 @@
         "category": "boundary",
         "given": "A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.",
         "when": "Interpret runner termination and usage independently of the exit code.",
-        "then": "Hold a missing counter. Charge a complete overrun in full and withhold submission."
+        "then": "Hold a missing counter. Charge a complete overrun in full and withhold submission. Hold the reservation and withhold integration when trusted completion or usage is missing, even if Docker exits successfully."
       }
     },
     "action.advance": {
@@ -978,9 +978,9 @@
     },
     "action.preflight": {
       "kind": "action",
-      "description": "Check approved local execution inputs before dispatch.",
+      "description": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
       "maturity": "specified",
-      "behavior": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+      "behavior": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
       "contract": {
         "input": {
           "local_host_policy": {
@@ -996,7 +996,8 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.",
+          "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
+          "Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call.",
           "A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead."
         ],
         "external_effects": [
@@ -1054,12 +1055,12 @@
     },
     "rule.preflight": {
       "kind": "rule",
-      "description": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.",
+      "description": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+        "statement": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1072,7 +1073,8 @@
             "claims": {
               "action.preflight": [
                 0,
-                1
+                1,
+                2
               ]
             },
             "assumptions": [
@@ -1102,7 +1104,7 @@
         "category": "boundary",
         "given": "A source file or declared checker executable is missing.",
         "when": "Check approved local execution inputs before dispatch.",
-        "then": "Expose the missing prerequisite with no attempt, journal event or token reservation."
+        "then": "Expose the missing prerequisite with no attempt, journal event or token reservation. Show authenticated Codex routes without requiring a Docker provider. Expose a missing prerequisite and start no worker, publish no journal event and reserve no tokens."
       }
     },
     "action.repair": {
@@ -1909,7 +1911,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "4b10a2aa72ad2fe86724ed0ee093c81294f49cac4f3244d302d2dc4ccb2a2be0"
+        "sha256": "3bbf08e857035b1d5e57c5628b1341d0d5f4449ff506f5cadfbdea647b89cdae"
       }
     }
   },

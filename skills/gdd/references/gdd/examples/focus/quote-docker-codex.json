@@ -1,0 +1,39 @@
+{
+  "format": "gdd-focus/0.1",
+  "plan_revision": "sha256:bf29646cebc577f8238377a8405d51bea98d7af3906ad6d66a726a4a893206f5",
+  "queue": [
+    {
+      "package": "package.discount",
+      "agent": "coder"
+    },
+    {
+      "package": "package.tax",
+      "agent": "coder"
+    },
+    {
+      "package": "package.quote",
+      "agent": "coder"
+    }
+  ],
+  "limits": {
+    "total_tokens": 90000,
+    "tokens_per_attempt": 20000,
+    "max_attempts": 4,
+    "max_parallel": 2,
+    "max_iterations": 8,
+    "total_seconds": 1800,
+    "attempt_seconds": 360,
+    "brief_bytes": 12000
+  },
+  "agents": {
+    "coder": {
+      "instruction": "Implement only the supplied quote package and describe the result.",
+      "harness": {
+        "type": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "medium"
+      }
+    }
+  },
+  "runner": "docker"
+}

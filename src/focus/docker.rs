@@ -1,5 +1,9 @@
 //! Run one native Docker Agent team in a host-provided workspace.
 //! Never infer success from the process exit code or from the worker's prose.
+mod harness;
+pub(super) use harness::bridge_available;
+pub use harness::codex_entrypoint;
+
 use super::runner::{Outcome, stdin_bytes};
 use super::{Contract, Json, Path, invalid, io, json, now_ms, parse};
 use crate::host::process::{Execution, collect};
@@ -104,6 +108,8 @@ fn config(contract: &Contract, agent: &str, brief: &Json, ms: u64) -> Json {
         let model = if let Some(budget) = worker.thinking_budget {
             let (provider, model) = worker
                 .model
+                .as_deref()
+                .expect("verified native model")
                 .split_once('/')
                 .expect("verified provider/model");
             let key = format!("gdd-{name}");
@@ -113,7 +119,7 @@ fn config(contract: &Contract, agent: &str, brief: &Json, ms: u64) -> Json {
             );
             key
         } else {
-            worker.model.clone()
+            worker.model.clone().expect("verified native model")
         };
         agents.insert(
             name.clone(),
@@ -130,6 +136,20 @@ fn config(contract: &Contract, agent: &str, brief: &Json, ms: u64) -> Json {
     team
 }
 
+fn command(workspace: &Path, config_dir: &Path, agent: &str, brief: &Json) -> io::Result<Command> {
+    let mut cmd = Command::new("docker");
+    cmd.current_dir(workspace)
+        .args(["agent", "run"])
+        .arg(config_dir.join("team.yaml"))
+        .args(["--agent", agent, "--exec", "--json", "--session-db"])
+        .arg(config_dir.join("session.db"))
+        .args(["--safety", "restricted", "--working-dir"])
+        .arg(workspace)
+        .arg("-")
+        .stdin(stdin_bytes(&serde_json::to_vec(brief)?)?);
+    Ok(cmd)
+}
+
 pub(super) fn launch(
     contract: &Contract,
     workspace: &Path,
@@ -137,6 +157,9 @@ pub(super) fn launch(
     deadline: u64,
 ) -> io::Result<Outcome> {
     let agent = item["agent"].as_str().expect("selected agent");
+    if contract.agents[agent].harness.is_some() {
+        return harness::launch(contract, workspace, item, deadline);
+    }
     let ms = deadline
         .saturating_sub(now_ms()?)
         .min(contract.limits.attempt_seconds.saturating_mul(1000));
@@ -152,16 +175,7 @@ pub(super) fn launch(
     let mut file = std::fs::File::create(&path)?;
     serde_json::to_writer(&mut file, &config(contract, agent, &item["brief"], ms))?;
     file.flush()?;
-    let mut cmd = Command::new("docker");
-    cmd.current_dir(workspace)
-        .args(["agent", "run"])
-        .arg(path)
-        .args(["--agent", agent, "--exec", "--json", "--session-db"])
-        .arg(config_dir.path().join("session.db"))
-        .args(["--safety", "restricted", "--working-dir"])
-        .arg(workspace)
-        .arg("-")
-        .stdin(stdin_bytes(&serde_json::to_vec(&item["brief"])?)?);
+    let cmd = command(workspace, config_dir.path(), agent, &item["brief"])?;
     let timeout = Duration::from_millis(ms.min(deadline.saturating_sub(now_ms()?)));
     if timeout.is_zero() {
         return Ok(Outcome {

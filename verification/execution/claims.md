@@ -32,6 +32,22 @@ authority in all three cases.
 
 ## Local preflight
 
+[Discover local execution](gdd-graph.md#gdd-node-action.preflight) before
+choosing a contract. Observe installed commands, local authentication and
+configuration through bounded, non-inference probes. Report the native Docker
+provider, direct Codex and Docker Codex harness independently. A logged-in
+Codex CLI is usable without a separate Docker model credential. A validated
+configuration is evidence of compatibility, not a launch or authorization.
+
+**Independent check.** Stub the runtime commands with an invocation trace and
+put a distinct sentinel in every reported credential field. With Docker
+installed, no provider and Codex logged in, expect the two Codex routes to be
+visible. Reject a harness configuration in a separate run and require the
+direct route to remain available. Compare the trace with the approved probe
+list, require no model invocation and search the complete report for the
+sentinels. Check the same journey with a fresh agent given only the operator's
+ordinary request.
+
 [Check the local host](gdd-graph.md#gdd-node-action.preflight) before the
 first worker dispatch or lead call of each invocation with eligible work.
 Apply the same control when resuming a waiting run. Use the approved
@@ -99,6 +115,20 @@ Change the package on a copy of a ledger while preserving the attempt ID.
 The controller and monitor must reject the same mismatched journal.
 
 ## Dispatch
+
+For a Docker Codex harness, use one coding CLI turn in the package workspace.
+Route it through the same bounded Codex process configuration as the direct
+runner. Pin the model and effort when specified. Treat external launcher
+arguments as data. Reject additional turns and require the guarded process
+to produce its own receipt. A native Docker team may delegate only to other
+native agents in the approved package. The host still supplies the outer
+isolation and independent write-scope review.
+
+**Independent harness check.** Observe a substituted Codex command through
+Docker Agent. Verify that only the trusted command and approved model reach
+the CLI. Attempt a second invocation and require it to start no child.
+Return a successful Docker result with the guarded receipt missing and
+require Focus to hold the reservation and withhold the patch.
 
 [Start the assigned worker](gdd-graph.md#gdd-node-action.dispatch) once,
 after the host durably records its unique attempt and base. Use a short

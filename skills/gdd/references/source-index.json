@@ -2,7 +2,7 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "8fac31c6ea189b192282481376e231b2df764376",
+    "git_base_revision": "15fa6acdd72f40f3ea72ea4011e0410933806e1a",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "b1f95afe7d34dea71e58fcd9c4985d1961bdcb5ba5c41c139b057f56e4090e95",
+      "sha256": "a4e9b48eb8bf958cb9ec7a50dbab60d5bd4c36c2032dcaee616a2aede8181a1d",
       "bytes": 7729
     },
     {
@@ -87,8 +87,8 @@
     {
       "path": "references/gdd/docs/focus.md",
       "source": "docs/focus.md",
-      "sha256": "6ef155829c01d211f54f1685a7aa4a0779fdb3fb7aa8f7e3649068f88a32b535",
-      "bytes": 20019
+      "sha256": "e6827a50d11349ffe87551546e1a487e970a0bb756d5107c7ea6adeab83e9038",
+      "bytes": 23726
     },
     {
       "path": "references/gdd/docs/guard.md",
@@ -173,6 +173,12 @@
       "source": "examples/focus/local-host.json",
       "sha256": "7b4713f7c0a1429ff7ffbf72638baad610b7a2e2020b0be098f92c20abee65ff",
       "bytes": 1125
+    },
+    {
+      "path": "references/gdd/examples/focus/quote-docker-codex.json",
+      "source": "examples/focus/quote-docker-codex.json",
+      "sha256": "0684e467355985e867e465f58aacbb1a65a274310a66802c0eaa5652bb8595c2",
+      "bytes": 848
     },
     {
       "path": "references/gdd/examples/focus/quote.json",
@@ -273,8 +279,8 @@
     {
       "path": "references/gdd/schemas/capabilities.schema.json",
       "source": "schemas/capabilities.schema.json",
-      "sha256": "6bef4a5856a91e7b14c1816eabc4dbd03e8d6a2e2a303af4be45c0764b497bc7",
-      "bytes": 1588
+      "sha256": "0f51502e37d2c20fce7cab660cb11afd17e734e45764c693bb77d50a0d60987b",
+      "bytes": 2862
     },
     {
       "path": "references/gdd/schemas/code-observation.schema.json",
@@ -537,14 +543,14 @@
     {
       "path": "references/gdd/verification/execution/README.md",
       "source": "verification/execution/README.md",
-      "sha256": "bdb48c2932949d7fc4ea786d42c35b24301400140f718003ae18a2408d94a84f",
-      "bytes": 7879
+      "sha256": "ffab2c82b07f30d4423fcb171e638dba9c289318432c39928c6ac2db4c54289d",
+      "bytes": 8226
     },
     {
       "path": "references/gdd/verification/execution/claims.md",
       "source": "verification/execution/claims.md",
-      "sha256": "4b10a2aa72ad2fe86724ed0ee093c81294f49cac4f3244d302d2dc4ccb2a2be0",
-      "bytes": 10533
+      "sha256": "3bbf08e857035b1d5e57c5628b1341d0d5f4449ff506f5cadfbdea647b89cdae",
+      "bytes": 12389
     },
     {
       "path": "references/gdd/verification/execution/codex-pilot.md",
@@ -555,14 +561,20 @@
     {
       "path": "references/gdd/verification/execution/gdd-graph.md",
       "source": "verification/execution/gdd-graph.md",
-      "sha256": "6947a5085f0a67c1c34bca88cddc3b92dab3e5c661f18f9161d3d22963b5c45b",
-      "bytes": 27798
+      "sha256": "d0e6d88c8d2744b22f62f1771934ea1a0701b32a3b66c24d9106d8868f17e753",
+      "bytes": 28339
     },
     {
       "path": "references/gdd/verification/execution/gdd.json",
       "source": "verification/execution/gdd.json",
-      "sha256": "d3292399b2ebcc26a9828e8ddc9ebbd45b82ddb0ea083b82d02198031fe6d868",
-      "bytes": 67946
+      "sha256": "2bf1a7b3787425c06e0089a53ac4c73ae434bbc92d6f268524aeab88d2d9a6aa",
+      "bytes": 69948
+    },
+    {
+      "path": "references/gdd/verification/execution/harness-pilot.md",
+      "source": "verification/execution/harness-pilot.md",
+      "sha256": "85443b5c795e05b7936a92ed7c294a465fdb19fe8cfd11d1868345b79c04923f",
+      "bytes": 5811
     },
     {
       "path": "references/gdd/verification/execution/progress.md",
@@ -573,8 +585,8 @@
     {
       "path": "references/gdd/verification/execution/records.json",
       "source": "verification/execution/records.json",
-      "sha256": "7fa87c9f4d81ffb81abe15c5662a2b4fe6e286d45a613a1dfc4258fe66d3b560",
-      "bytes": 6606
+      "sha256": "40b0b9291a55cc1e0f1191555997bbfb7ec51513d08ff5d472741c61bf0a6498",
+      "bytes": 6890
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",
@@ -1174,6 +1186,12 @@
     },
     {
       "from": "verification/execution/codex-pilot.md",
+      "href": "../../examples/agent-native/rust/README.md#replaying-the-repair",
+      "source_target": "examples/agent-native/rust/README.md",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/execution/harness-pilot.md",
       "href": "../../examples/agent-native/rust/README.md#replaying-the-repair",
       "source_target": "examples/agent-native/rust/README.md",
       "role": "optional-repository-reference"

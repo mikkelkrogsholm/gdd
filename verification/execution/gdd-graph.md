@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=9d538af58d9eb9b6aa5c7b230e8e78910941f2573291f96c0b369c2d57698be4 -->
+<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=acfca1cf95d7a9b4b2c9e151a97a68db6c528a9842c61e4de281e578119087d8 -->
 # Focused execution with reviewed continuation
 
 Graph navigation for `project.gdd.execution`.
@@ -25,7 +25,7 @@ action · Project the minimum mandatory context within a byte limit.
 
 ### `action.dispatch`
 
-action · Start the authorized Docker Agent or Codex CLI worker once.
+action · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.
 
 - [Focused execution · Focused execution / Dispatch](<./claims.md#dispatch>) · contract (pinned), provenance (pinned)
 
@@ -57,7 +57,7 @@ action · Project trustworthy run status for terminal and native viewer.
 
 ### `action.preflight`
 
-action · Check approved local execution inputs before dispatch.
+action · Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.
 
 - [Focused execution · Focused execution / Local preflight](<./claims.md#local-preflight>) · contract (pinned), provenance (pinned)
 
@@ -81,7 +81,7 @@ action · Check the shared allowance before granting a worker attempt.
 
 ### `action.settle`
 
-action · Interpret runner termination and usage independently of the exit code.
+action · Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.
 
 - [Focused execution · Focused execution / Settlement](<./claims.md#settlement>) · contract (pinned), provenance (pinned)
 
@@ -119,7 +119,7 @@ rule · The brief preserves target contracts, scope, revision, verification requ
 
 ### `rule.dispatch`
 
-rule · Only a fresh authorized dispatch can start the selected worker in its assigned workspace.
+rule · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.
 
 <a name="gdd-node-rule.mandate"></a>
 
@@ -143,7 +143,7 @@ rule · Capture startup, package, effective dependency and shared budget status 
 
 ### `rule.preflight`
 
-rule · Check the pinned source inventory and revision, workspace, runner and approved commands before the first worker dispatch or lead call of each invocation.
+rule · Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.
 
 <a name="gdd-node-rule.repair"></a>
 
@@ -161,7 +161,7 @@ rule · Reservations, actual spend, deadlines and attempts survive a restart and
 
 ### `rule.settle`
 
-rule · Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review.
+rule · Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.
 
 <a name="gdd-node-scenario.boundary.advance"></a>
 

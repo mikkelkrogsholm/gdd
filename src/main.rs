@@ -188,13 +188,19 @@ struct FocusArgs {
     /// Existing GDD workflow directory.
     #[arg(long)]
     run: PathBuf,
-    /// Host-approved gdd-focus/0.1 JSON file.
+    /// gdd-focus/0.1 JSON for the frozen plan. Choose runner=docker or runner=codex.
+    /// For Docker with Codex login, set agents.<name>.harness.type=codex.
     #[arg(long)]
     contract: PathBuf,
 }
 
 #[derive(Subcommand)]
 enum FocusCommand {
+    /// Find local runtimes, existing Codex login and Docker harness support without starting a model.
+    Doctor {
+        #[arg(long, default_value = "text", value_parser = ["text", "json"])]
+        format: String,
+    },
     /// Hash the exact source inventory used by a local Focus host.
     Snapshot {
         #[arg(long)]
@@ -202,16 +208,25 @@ enum FocusCommand {
         #[arg(required = true)]
         files: Vec<String>,
     },
-    /// Inspect the next batch without starting a worker or writing state.
+    /// Inspect the worker route, model, budgets and next batch without starting agents.
+    #[command(
+        long_about = "Inspect the worker route, model, budgets and next batch without starting agents.\n\nUse gdd focus doctor to find runtimes and existing login. Preview accepts a draft contract pinned to the frozen plan. It does not check the host, approve a launch or spend tokens."
+    )]
     Preview(FocusArgs),
-    /// Check a local host policy, runner and source before starting agents.
+    /// Check the approved local host, source and selected runner before spending tokens.
+    #[command(
+        long_about = "Check the approved local host, source and selected runner before spending tokens.\n\nUse gdd focus doctor to discover alternatives. Preflight checks the actual configuration for each selected Docker Codex harness. It does not dispatch workers or reserve tokens."
+    )]
     Preflight {
         #[command(flatten)]
         args: FocusArgs,
         #[arg(long)]
         host_policy: PathBuf,
     },
-    /// Execute until acceptance, review, exhaustion or no eligible work.
+    /// Execute approved packages until acceptance, review or a limit.
+    #[command(
+        long_about = "Execute approved packages until acceptance, review or a limit.\n\nUse gdd focus doctor to detect Docker Agent, Codex CLI and its existing login. Set runner=docker for a Docker provider/model or for agents.<name>.harness.type=codex. Set runner=codex to use Codex CLI directly. Preview and preflight the reviewed contract before starting an isolated worker."
+    )]
     Run {
         #[command(flatten)]
         args: FocusArgs,
@@ -234,6 +249,15 @@ enum FocusCommand {
 impl FocusCommand {
     fn execute(self) -> io::Result<ExitCode> {
         let report = match self {
+            Self::Doctor { format } => {
+                let report = gdd::focus::doctor()?;
+                if format == "text" {
+                    print!("{}", gdd::focus::doctor_text(&report));
+                } else {
+                    write_output(None, &report)?;
+                }
+                return Ok(ExitCode::SUCCESS);
+            }
             Self::Snapshot { root, files } => {
                 let files = files.iter().map(String::as_str).collect::<Vec<_>>();
                 write_output(None, &gdd::host::snapshot_code(&root, &files)?)?;
@@ -277,7 +301,7 @@ impl FocusCommand {
 enum Command {
     /// List this CLI's version, commands, model formats and built-in profiles as JSON.
     Capabilities,
-    /// Preview or execute bounded work packages with Docker Agent or Codex CLI.
+    /// Discover, preview and execute bounded work packages with Docker Agent or Codex CLI.
     Focus {
         #[command(subcommand)]
         command: FocusCommand,
@@ -785,12 +809,16 @@ fn capabilities() -> io::Result<()> {
                 gdd::graphify::AST_PROFILE
             ],
             "coverage_profiles": profiles,
-            "verification_profiles": <verification::Level as clap::ValueEnum>::value_variants()
+            "verification_profiles": <verification::Level as clap::ValueEnum>::value_variants(),
+            "focus": gdd::focus::capabilities()
         }),
     )
 }
 
 fn run() -> io::Result<ExitCode> {
+    if let Some(code) = gdd::focus::codex_entrypoint()? {
+        return Ok(ExitCode::from(code));
+    }
     match Cli::parse().command {
         Command::Capabilities => capabilities()?,
         Command::Workspace { command } => return workspace_cli::run(command),

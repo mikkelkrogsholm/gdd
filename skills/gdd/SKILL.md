@@ -29,13 +29,13 @@ in those copies point to the source repository.
 | Enforce architecture during integration | When the host has installed Guard, read the branch packet and check staged and rebased code. Require a fresh host check at acceptance. | [Guard and Worktrunk](references/gdd/docs/guard.md) |
 | Check a requirement catalog | Select the product, release, role and profile. Look for missing decisions before inspecting evidence. | [Coverage](references/gdd/docs/coverage.md) |
 | Coordinate parallel work | Separate shared contracts from write ownership. Use isolated workspaces for concurrent writers. | [Lead](references/gdd/agents/gdd-lead.md) · [Worker](references/gdd/agents/gdd-worker.md) |
-| Limit agent work and spending | Check for `focus` in capabilities. Preview the next approved packages. Run only with explicit execution authority and a trusted isolated host. Stop on unknown spend. | [Focused execution](references/gdd/docs/focus.md) |
+| Implement with Docker Agent or Codex | Run `gdd focus doctor` to find available routes and reuse existing login. Prepare, preview and check the approved workplan before starting. | [Execute a reviewed graph](#execute-a-reviewed-graph) |
 | Follow implementation progress | Read `gdd work MODEL --run RUN` for a snapshot. Use `--watch` or `gdd-viewer MODEL --run RUN` for live monitoring on builds with those options. Separate integrated targets from current verification. | [Work overview](references/gdd/docs/work-overview.md) |
 
 ## Use the installed tools
 
-Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.1.1.
-The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.1.1/INSTALL.md)
+Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.2.0.
+The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.2.0/INSTALL.md)
 where permitted. Without the CLI, work from [the format](references/gdd/standard/FORMAT.md)
 and [schemas](references/gdd/schemas/README.md) and report unexecuted commands.
 The desktop viewer, Graphify extractor, Verus and a regulatory profile are optional.
@@ -70,6 +70,38 @@ output directory.
 cargo run --locked --target-dir "$HOME/.cache/gdd/skill-assets" \
   --manifest-path scripts/Cargo.toml -- verify .
 ```
+
+## Execute a reviewed graph
+
+1. Run `gdd capabilities` and `gdd focus doctor`. Use `--format json` for
+   routing decisions. If Docker Agent and an authenticated Codex CLI are
+   available, check the Docker Codex harness route before proposing any new
+   login or API key. [Choose a runner](references/gdd/docs/focus.md#choose-a-local-runner)
+2. With the operator, choose the route and model, tie the proposed work to
+   an implementation and source revision, and use `gdd workflow plan` to
+   generate packages with disjoint writes and explicit prerequisites. Use
+   `runner: docker` with `harness.type: codex` to combine both tools.
+   The alternative `runner: codex` runs Codex directly. [Plan the work](references/gdd/WORKFLOW.md)
+   Adapt the [Docker Codex contract](references/gdd/examples/focus/quote-docker-codex.json)
+   to your plan's `revision` and package IDs. The work request needs your
+   project's actual source inventory, dependencies and independent checks.
+3. Check scoped readiness and `gdd pdd MODEL --scope TARGET`. Preserve the
+   selected verification levels, all postcondition mappings and required
+   controls in each brief. A plan alone leaves evidence UNKNOWN. [Review the claims](references/gdd/docs/pdd.md)
+4. Verify the plan and create a fresh workflow journal. Run `gdd focus
+   preview` to check route, brief, limits and package order. Run `gdd focus
+   preflight` with the approved host policy to check the actual runner
+   configuration, source inventory and startup commands. A ready preview
+   still needs operator approval before dispatch. [Prepare a run](references/gdd/docs/focus.md#reuse-the-local-host)
+5. Run `gdd focus run` with an operator-approved, isolated host and explicit
+   spending limits. Use `gdd work` to inspect progress, blocked work and
+   accounting. Reconcile unknown usage or uncertain termination before a
+   retry. Independent ready packages can advance under the same approved
+   run. [Follow and resume execution](references/gdd/docs/focus.md#stop-resume-and-review)
+6. Review actual changes and independently run the planned checks on the
+   integrated revision. Reassess the required evidence before recording
+   acceptance. Keep the project's wiki and graph current when reviewed
+   decisions change.
 
 ## Keep the result trustworthy
 

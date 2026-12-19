@@ -60,6 +60,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
 | `examples/coverage/release.json` | [examples/coverage/release.json](gdd/examples/coverage/release.json) |
 | `examples/focus/local-host.json` | [examples/focus/local-host.json](gdd/examples/focus/local-host.json) |
+| `examples/focus/quote-docker-codex.json` | [examples/focus/quote-docker-codex.json](gdd/examples/focus/quote-docker-codex.json) |
 | `examples/focus/quote.json` | [examples/focus/quote.json](gdd/examples/focus/quote.json) |
 | `examples/guard/alignment.json` | [examples/guard/alignment.json](gdd/examples/guard/alignment.json) |
 | `examples/guard/policy.json` | [examples/guard/policy.json](gdd/examples/guard/policy.json) |
@@ -125,6 +126,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/execution/codex-pilot.md` | [verification/execution/codex-pilot.md](gdd/verification/execution/codex-pilot.md) |
 | `verification/execution/gdd-graph.md` | [verification/execution/gdd-graph.md](gdd/verification/execution/gdd-graph.md) |
 | `verification/execution/gdd.json` | [verification/execution/gdd.json](gdd/verification/execution/gdd.json) |
+| `verification/execution/harness-pilot.md` | [verification/execution/harness-pilot.md](gdd/verification/execution/harness-pilot.md) |
 | `verification/execution/progress.md` | [verification/execution/progress.md](gdd/verification/execution/progress.md) |
 | `verification/execution/records.json` | [verification/execution/records.json](gdd/verification/execution/records.json) |
 | `verification/gdd-graph.md` | [verification/gdd-graph.md](gdd/verification/gdd-graph.md) |

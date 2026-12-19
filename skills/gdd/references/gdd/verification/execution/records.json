@@ -5,7 +5,7 @@
     "check.mandate": {
       "kind": "check",
       "description": "Bind the approved objective and priority to one run and verified plan. Contrast the independent cases in Mandate.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.mandate",
         "scenario.normal.mandate",
@@ -23,7 +23,7 @@
     "check.next": {
       "kind": "check",
       "description": "Select the next eligible package from the current journal. Contrast the independent cases in Selection.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.next",
         "scenario.normal.next",
@@ -42,7 +42,7 @@
     "check.brief": {
       "kind": "check",
       "description": "Project the minimum mandatory context within a byte limit. Contrast the independent cases in Brief.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.brief",
         "scenario.normal.brief",
@@ -60,7 +60,7 @@
     "check.reserve": {
       "kind": "check",
       "description": "Check the shared allowance before granting a worker attempt. Contrast the independent cases in Reservation.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.reserve",
         "scenario.normal.reserve",
@@ -80,7 +80,7 @@
     "check.dispatch": {
       "kind": "check",
       "description": "Authorize one worker invocation for a committed attempt. Compare recorded Docker and Codex launches with their journal receipts.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.dispatch",
         "scenario.normal.dispatch",
@@ -95,13 +95,15 @@
       "negative_controls": [
         "replay-launch",
         "interrupted-unreserved-preparation",
-        "manual-retry-without-stopped-writer"
+        "manual-retry-without-stopped-writer",
+        "forward-unapproved-harness-arguments",
+        "repeat-guarded-codex-invocation"
       ]
     },
     "check.settle": {
       "kind": "check",
       "description": "Interpret Docker Agent and Codex CLI termination and usage independently of the exit code. Contrast the independent cases in Settlement.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.settle",
         "scenario.normal.settle",
@@ -115,13 +117,14 @@
       "negative_controls": [
         "zero-exit-budget-stop",
         "codex-incomplete-turn",
-        "budget-stop-with-pending-usage"
+        "budget-stop-with-pending-usage",
+        "docker-exits-without-codex-receipt"
       ]
     },
     "check.advance": {
       "kind": "check",
       "description": "Reassess the integrated result and continue within the approved objective. Contrast the independent cases in Progress.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.advance",
         "scenario.normal.advance",
@@ -140,7 +143,7 @@
     "check.preflight": {
       "kind": "check",
       "description": "Check approved local execution inputs before dispatch. Compare the independent cases in Local preflight.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.preflight",
         "scenario.normal.preflight",
@@ -155,13 +158,16 @@
       "negative_controls": [
         "missing-source",
         "missing-checker",
-        "resume-with-failing-startup"
+        "resume-with-failing-startup",
+        "probe-starts-model-or-discloses-credentials",
+        "codex-login-without-native-provider",
+        "unsupported-harness-configuration"
       ]
     },
     "check.repair": {
       "kind": "check",
       "description": "Add a reviewed prerequisite after a failed package check. Compare the independent cases in Execution repair.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.repair",
         "scenario.normal.repair",
@@ -186,7 +192,7 @@
     "check.observe": {
       "kind": "check",
       "description": "Project trustworthy run status for terminal and native viewer. Compare the independent cases in Observation.",
-      "spec_revision": "sha256:6c8c6bc9227bae6e5bec04b90da5d649f421b234e85b38e72918b7786b8e1b5c",
+      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
       "scope": [
         "rule.observe",
         "scenario.normal.observe",

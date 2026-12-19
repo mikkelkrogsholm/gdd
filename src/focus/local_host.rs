@@ -357,6 +357,20 @@ impl LocalHost {
                 Execution::TimedOut { .. } => Err(invalid(format!("{program} probe timed out."))),
             };
             checks.push(observation("runner", &status.as_ref().map(|_| ())));
+            if status.is_ok() {
+                let mut seen = BTreeSet::new();
+                for entry in &job.contract.queue {
+                    if seen.insert(&entry.agent)
+                        && let Some(harness) = &job.contract.agents[&entry.agent].harness
+                    {
+                        let result = super::discovery::check_harness(workspace.path(), harness);
+                        checks.push(observation(
+                            &format!("runner.{}", entry.agent),
+                            &result.as_ref().map(|_| ()),
+                        ));
+                    }
+                }
+            }
             if checks.iter().all(|check| check["status"] == "pass") {
                 let base = base.expect("source passed");
                 copy(&base, workspace.path(), &self.policy.files)?;
@@ -372,6 +386,7 @@ impl LocalHost {
         }
         Ok(json!({"format":"gdd-focus-preflight/0.1",
             "status":if checks.iter().all(|check| check["status"] == "pass") { "ready" } else { "preflight_blocked" },
+            "execution":job.contract.execution(),
             "workflow_revision":job.status.revision,"code_revision":revision,"checks":checks}))
     }
 

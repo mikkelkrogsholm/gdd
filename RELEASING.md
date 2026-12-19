@@ -1,6 +1,6 @@
 # Versions and releases
 
-**GDD 2.1.1 resolves headings in [pinned screen design contracts](docs/knowledge.md#use-a-design-section-in-a-screen-contract).**
+**GDD 2.2.0 can use [Docker Agent with an existing Codex CLI login](docs/focus.md#choose-a-local-runner).**
 GDD 2.1 includes [focused execution](docs/focus.md) and [live run monitoring](docs/work-overview.md).
 The graph standard remains draft 0.3. The CLI continues to validate and replay
 explicit 0.2 input. Projects can upgrade the tools without migrating their models.
@@ -11,11 +11,11 @@ GDD tracks these version lines independently.
 
 | Surface | Current version | Meaning |
 | --- | --- | --- |
-| Rust crate and CLI | `gdd` 2.1.1 in Cargo.toml | Current source package and command-line tools |
+| Rust crate and CLI | `gdd` 2.2.0 in Cargo.toml | Current source package and command-line tools |
 | Tagged Python package and CLI | 0.8.0 | Released Python APIs and HTML generation in the [v0.8.0 checkout](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825) |
 | GDD standard | Draft 0.3; explicit 0.2 support | Document schemas and interpretation contracts |
 | Tagged HTML viewer renderer | 0.4.0 | Generated HTML renderer; profile remains `gdd-viewer-html/0.1` |
-| Desktop app, conformance runner and skill verifier | 2.1.1 | Tools shipped from this release |
+| Desktop app, conformance runner and skill verifier | 2.2.0 | Tools shipped from this release |
 | Native view generator | 0.1.0 | Portable desktop artifact with profile `gdd-viewer-native/0.1` |
 
 Git tags identify **package releases** and use `vMAJOR.MINOR.PATCH`, starting
@@ -86,9 +86,9 @@ HTML implementations. Update the relevant row when its contract changes.
 
 | Surface | Current identifier or version | Version changes when |
 | --- | --- | --- |
-| Rust crate / CLI | `gdd` 2.1.1 in Cargo.toml | Native tool behavior or Rust API changes |
+| Rust crate / CLI | `gdd` 2.2.0 in Cargo.toml | Native tool behavior or Rust API changes |
 | Tagged package / CLI / public Python API | 0.8.0 | Distributed behavior or public API changes; package rules above apply |
-| Desktop viewer, conformance runner, portable skill and verifier | 2.1.1 | Versioned with the package, independently of generated views |
+| Desktop viewer, conformance runner, portable skill and verifier | 2.2.0 | Versioned with the package, independently of generated views |
 | CLI discovery | `gdd-capabilities/1` | Required discovery fields or their meaning change |
 | PDD | `gdd-pdd/0.1` | Meaning of claim plans, checks or evidence gates changes |
 | [Verification profiles](docs/verification-profiles.md) | `gdd-verification/0.1` in a 0.3 manifest | Level requirements, override precedence or evidence semantics change |
@@ -102,7 +102,7 @@ HTML implementations. Update the relevant row when its contract changes.
 | Context, parallel planning and import audit | `gdd-context/0.2`, `gdd-parallel-plan/0.2`, `gdd-import-audit/0.2` | The affected projection or planning contract changes |
 | Workplan and workflow result | `gdd-workplan/0.1`, `gdd-workplan/0.2`, `gdd-workflow-result/0.1` | The affected workflow contract changes |
 | Runs, events, status and dispatch | `gdd-run/0.1`, `gdd-run-event/0.1`, `gdd-run-status/0.1`, `gdd-dispatch/0.1` | The affected execution or dispatch contract changes |
-| [Focused execution](docs/focus.md) | `gdd-focus/0.1`, `gdd-focus-brief/0.1`, `gdd-focus-host/0.1`, `gdd-focus-report/0.1` | Mandate, worker input, callback or report semantics change |
+| [Focused execution](docs/focus.md) | `gdd-focus/0.1`, `gdd-focus-brief/0.1`, `gdd-focus-host/0.1`, `gdd-focus-report/0.1`, `gdd-focus-doctor/0.1` | Mandate, worker input, callback, report or runtime probe semantics change |
 | [Work overview](docs/work-overview.md) | `gdd-work-overview/0.1` with optional `progress` | Package phases, graph target counting or evidence attribution change |
 | Host checks and code snapshots | `gdd-host-check/0.1`, `gdd-code-snapshot/0.1` | Host evidence or code identity contract changes |
 | Project initialization | `gdd-init/0.1` | Initialization result contract changes |

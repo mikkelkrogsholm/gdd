@@ -14,7 +14,7 @@ pub(super) struct Contract {
     pub agents: BTreeMap<String, Agent>,
 }
 
-#[derive(Clone, Copy, Default, Deserialize)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Runner {
     #[default]
@@ -45,14 +45,30 @@ pub(super) struct Limits {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Agent {
-    pub model: String,
+    pub model: Option<String>,
     pub instruction: String,
+    pub harness: Option<CodexHarness>,
     #[serde(default)]
     pub thinking_budget: Option<ThinkingBudget>,
     #[serde(default)]
     pub tools: Vec<String>,
     #[serde(default)]
     pub sub_agents: Vec<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CodexHarness {
+    #[serde(rename = "type")]
+    kind: HarnessKind,
+    pub model: Option<String>,
+    pub effort: Option<ThinkingBudget>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum HarnessKind {
+    Codex,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -66,7 +82,40 @@ pub(super) enum ThinkingBudget {
     Max,
 }
 
+fn codex_model(model: &str) -> bool {
+    model.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && model
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_'))
+}
+
+impl Agent {
+    pub(super) fn mode(&self, runner: Runner) -> &'static str {
+        match runner {
+            Runner::Codex => "codex",
+            Runner::Docker if self.harness.is_some() => "docker-codex",
+            Runner::Docker => "docker-native",
+        }
+    }
+
+    pub(super) fn execution(&self, runner: Runner) -> Json {
+        json!({
+            "runner":runner, "mode":self.mode(runner),
+            "harness":self.harness,
+            "model":self.harness.as_ref().map_or(self.model.as_deref(), |h| h.model.as_deref()),
+            "effort":self.harness.as_ref().map_or(self.thinking_budget, |h| h.effort)
+        })
+    }
+}
+
 impl Contract {
+    pub(super) fn execution(&self) -> serde_json::Map<String, Json> {
+        self.agents
+            .iter()
+            .map(|(name, agent)| (name.clone(), agent.execution(self.runner)))
+            .collect()
+    }
+
     pub fn read(data: &Json, plan: &Json) -> io::Result<Self> {
         let spec: Self = serde_json::from_value(data.clone())?;
         if spec.format != "gdd-focus/0.1" || plan["revision"] != spec.plan_revision {
@@ -122,31 +171,36 @@ impl Contract {
             ));
         }
         for (name, worker) in &spec.agents {
-            let valid_worker = match spec.runner {
-                Runner::Docker => {
+            let no_team = worker.tools.is_empty() && worker.sub_agents.is_empty();
+            let valid_worker = match (spec.runner, &worker.harness) {
+                (Runner::Docker, Some(harness)) => {
+                    worker.model.is_none()
+                        && worker.thinking_budget.is_none()
+                        && no_team
+                        && harness.model.as_deref().is_none_or(codex_model)
+                        && !matches!(
+                            harness.effort,
+                            Some(ThinkingBudget::Minimal | ThinkingBudget::Max)
+                        )
+                }
+                (Runner::Docker, None) => {
                     worker
                         .model
-                        .split_once('/')
+                        .as_deref()
+                        .and_then(|model| model.split_once('/'))
                         .is_some_and(|(p, m)| !p.is_empty() && !m.is_empty())
                         && worker.sub_agents.iter().all(|id| {
-                            spec.agents
-                                .get(id)
-                                .is_some_and(|child| child.sub_agents.is_empty())
+                            spec.agents.get(id).is_some_and(|child| {
+                                child.harness.is_none() && child.sub_agents.is_empty()
+                            })
                         })
                         && worker.tools.len() <= 1
                         && worker.tools.iter().all(|t| t == "file")
                 }
-                Runner::Codex => {
-                    worker
-                        .model
-                        .starts_with(|c: char| c.is_ascii_alphanumeric())
-                        && worker
-                            .model
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_'))
-                        && worker.tools.is_empty()
-                        && worker.sub_agents.is_empty()
+                (Runner::Codex, None) => {
+                    no_team && worker.model.as_deref().is_some_and(codex_model)
                 }
+                (Runner::Codex, Some(_)) => false,
             };
             if name.is_empty()
                 || !name
@@ -155,9 +209,9 @@ impl Contract {
                 || worker.instruction.trim().is_empty()
                 || !valid_worker
             {
-                return Err(invalid(
-                    "Supply an agent name and instructions. Docker needs provider/model and supported tools or delegates. Codex needs a CLI model ID and no Docker tools or delegates.",
-                ));
+                return Err(invalid(format!(
+                    "Invalid worker {name}. Use runner=docker with provider/model or harness.type=codex, or runner=codex with a CLI model ID. A harness has its own optional model and effort and uses one worker with no Docker tools or delegates."
+                )));
             }
         }
         Ok(spec)

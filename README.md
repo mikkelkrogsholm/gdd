@@ -21,7 +21,7 @@ must do and how a check would catch a mistake. You can use GDD in any language.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.1.1](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.1.1)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.2.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.2.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
 **New in 2.0.** Set [verification levels](docs/verification-profiles.md)
 per project or action. If an agent stops, record the interruption with
@@ -37,7 +37,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.1.1 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.2.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -46,7 +46,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.1.1/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.2.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -161,7 +161,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.1.1 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.2.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -255,12 +255,14 @@ The combined quote waits for both. The host records the interruption with
 ### Run and monitor focused work
 
 From a frozen workplan and an approved contract, Focus dispatches eligible
-packages through Docker Agent or Codex CLI. Its trusted local host checks
+packages through a native Docker Agent model, Codex CLI directly or Docker
+Agent with the existing Codex CLI login. Its trusted local host checks
 startup inputs and reviews each change before releasing dependent work.
 An approved lead can add a missing prerequisite between existing packages
 and retry within the same allowance.
 
 ```sh
+gdd focus doctor
 gdd focus preview MODEL --run RUN --contract CONTRACT
 gdd work MODEL --run RUN --watch --format text
 gdd-viewer MODEL --run RUN

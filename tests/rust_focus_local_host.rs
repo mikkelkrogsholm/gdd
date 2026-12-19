@@ -164,7 +164,22 @@ esac
         let worker = t.path("bin/codex");
         fs::write(&worker, r#"#!/bin/sh
 set -eu
-if [ "$1" = --version ]; then exit 0; fi
+case "$1" in
+    --version) printf '%s\n' 'codex-cli 0.177.1'; exit 0 ;;
+    login) test "$2" = status; printf '%s\n' 'Logged in using ChatGPT'; exit 0 ;;
+esac
+case "$GDD_TEST_MODE" in
+    harness*)
+        test "$1" = exec
+        case " $* " in
+            *" --sandbox workspace-write "*" --model approved-codex "*" model_reasoning_effort=\"medium\" "*) ;;
+            *) exit 30 ;;
+        esac
+        case " $* " in
+            *" unexpected-upstream-flag "*|*" rejected-model "*) exit 31 ;;
+        esac
+        test -z "${GDD_FOCUS_CODEX_REQUEST:-}" ;;
+esac
 n=$(find "$GDD_TEST_RUN/events" -type f | wc -l)
 if grep -q '"package":"package.discount"' < /dev/stdin; then
     case "$GDD_TEST_MODE" in normal|wrong|extra) test "$n" -eq 1 ;; esac
@@ -203,6 +218,64 @@ printf '{"attempt":"focus.1","tokens_used":%s,"decision":%s}\n' "$tokens" "$deci
 
     fn path(&self, relative: &str) -> PathBuf {
         self.dir.path().join(relative)
+    }
+
+    fn use_docker_harness(&self) {
+        let mut contract = read(self.path("contract.json"));
+        contract["runner"] = json!("docker");
+        contract["agents"]["worker"] = json!({
+            "instruction":"Edit this package only.",
+            "harness":{"type":"codex","model":"approved-codex","effort":"medium"}
+        });
+        write(self.path("contract.json"), &contract);
+        let mut host = read(self.path("host.json"));
+        host["contract_revision"] = json!(gdd::canonical_digest(&contract));
+        write(self.path("host.json"), &host);
+        let docker = self.path("bin/docker");
+        fs::write(&docker, r#"#!/bin/sh
+set -eu
+case "$1" in
+  --version) printf '%s\n' 'Docker version 29.2.1, build fake'; exit 0 ;;
+  info) printf '%s\n' '29.2.1'; exit 0 ;;
+esac
+test "$1" = agent
+case "$2" in
+  version) printf '%s\n' 'docker agent version v1.159.0' ;;
+  doctor)
+    test "$3" = --json
+    if [ "$#" = 3 ]; then
+      printf '%s\n' '{"auto_model":{"usable":false},"providers":[],"diagnostic":"private-probe-sentinel"}'
+    else
+      if [ "$GDD_TEST_MODE" = harness-rejected ]; then exit 1; fi
+      grep -q '"type":"codex"' "$4"
+      printf '{"agent_file":{"ref":"%s"},"providers":[]}\n' "$4"
+    fi ;;
+  run)
+    grep -q '"harness":{"type":"codex","model":"approved-codex"}' "$3" ||
+      grep -q '"harness":{"model":"approved-codex","type":"codex"}' "$3"
+    if [ "$GDD_TEST_MODE" = harness-no-receipt ]; then exit 0; fi
+    codex exec --json unexpected-upstream-flag -m rejected-model fake-prompt
+    if [ "$GDD_TEST_MODE" = harness-repeat ]; then
+        if codex exec --json fake-prompt; then exit 32; fi
+    fi ;;
+  *) exit 33 ;;
+esac
+"#).unwrap();
+        fs::set_permissions(&docker, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    fn doctor(&self, mode: &str) -> Json {
+        let paths = std::iter::once(self.path("bin"))
+            .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()).collect::<Vec<_>>());
+        checked(
+            Command::new(env!("CARGO_BIN_EXE_gdd"))
+                .env("PATH", std::env::join_paths(paths).unwrap())
+                .env("GDD_TEST_MODE", mode)
+                .args(["focus", "doctor", "--format", "json"])
+                .output()
+                .unwrap(),
+            0,
+        )
     }
 
     fn workflow(&self, stage: &str) -> Command {
@@ -253,6 +326,65 @@ printf '{"attempt":"focus.1","tokens_used":%s,"decision":%s}\n' "$tokens" "$deci
             command.arg("--lead").arg(self.path("bin/lead"));
         }
         command
+    }
+}
+
+#[test]
+fn discover_codex_login_and_harness_without_native_credentials_or_execution() {
+    let t = Test::new();
+    t.use_docker_harness();
+    let report = t.doctor("harness");
+    assert_eq!(report["preferred_docker_route"], "docker-codex");
+    assert_eq!(report["tools"]["codex"]["login"], "authenticated");
+    assert_eq!(
+        report["tools"]["docker_agent"]["native_provider_detected"],
+        false
+    );
+    assert!(!report.to_string().contains("private-probe-sentinel"));
+    let rejected = t.doctor("harness-rejected");
+    assert_eq!(
+        rejected["tools"]["docker_agent"]["codex_harness_configuration"],
+        "unconfirmed"
+    );
+    assert_eq!(rejected["routes"][1]["status"], "prerequisites_observed");
+    let blocked = t.focus("run", "harness-rejected", 2);
+    assert_eq!(blocked["status"], "preflight_blocked");
+    assert_eq!(blocked["attempts"], json!([]));
+    assert!(!t.path("calls").exists());
+    assert!(!t.path("run/focus.json").exists());
+}
+
+#[test]
+fn docker_harness_uses_pinned_cli_and_requires_guarded_usage_before_integration() {
+    for (mode, expected_state) in [
+        ("harness", "integrated"),
+        ("harness-no-receipt", "blocked"),
+        ("harness-repeat", "blocked"),
+    ] {
+        let t = Test::new();
+        t.use_docker_harness();
+        let preflight = t.focus("preflight", mode, 0);
+        assert_eq!(preflight["execution"]["worker"]["mode"], "docker-codex");
+        let result = t.focus("run", mode, 2);
+        assert_eq!(
+            result["packages"]["package.discount"]["state"], expected_state,
+            "{result}"
+        );
+        let (expected, tokens) = match mode {
+            "harness" => ("discount\nquote\n", json!(90)),
+            "harness-repeat" => ("discount\n", json!(45)),
+            _ => ("", Json::Null),
+        };
+        assert_eq!(
+            fs::read_to_string(t.path("calls")).unwrap_or_default(),
+            expected
+        );
+        assert_eq!(result["spent_tokens"], tokens);
+        assert_eq!(t.focus("run", mode, 2)["spent_tokens"], tokens);
+        assert_eq!(
+            fs::read_to_string(t.path("calls")).unwrap_or_default(),
+            expected
+        );
     }
 }
 

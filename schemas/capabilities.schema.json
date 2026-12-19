@@ -19,6 +19,37 @@
     "default_model_format": { "$ref": "#/$defs/text" },
     "graphify_profiles": { "$ref": "#/$defs/names" },
     "verification_profiles": { "$ref": "#/$defs/names" },
+    "focus": {
+      "type": "object",
+      "required": ["contract_format", "doctor_command", "routes"],
+      "properties": {
+        "contract_format": { "const": "gdd-focus/0.1" },
+        "doctor_command": { "$ref": "#/$defs/text" },
+        "routes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "runner", "authentication", "model_field", "token_accounting"],
+            "properties": {
+              "id": { "$ref": "#/$defs/text" },
+              "runner": { "enum": ["docker", "codex"] },
+              "harness": { "const": "codex" },
+              "harness_field": { "$ref": "#/$defs/text" },
+              "authentication": { "$ref": "#/$defs/text" },
+              "model_field": { "$ref": "#/$defs/text" },
+              "model_syntax": { "$ref": "#/$defs/text" },
+              "effort_field": { "$ref": "#/$defs/text" },
+              "efforts": { "$ref": "#/$defs/names" },
+              "native_tool_permissions": { "type": "boolean" },
+              "native_docker_budget": { "type": "boolean" },
+              "requires": { "$ref": "#/$defs/text" },
+              "token_accounting": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
     "coverage_profiles": {
       "type": "array",
       "items": {

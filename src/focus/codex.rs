@@ -1,7 +1,9 @@
 //! Launch a fresh, bounded Codex CLI turn and settle only its reported usage.
+use super::contract::{Agent, ThinkingBudget};
 use super::runner::{Outcome, stdin_bytes};
 use super::{Contract, Json, Path, invalid, io, now_ms, parse};
 use crate::host::process::{Execution, collect_group};
+use std::ffi::OsStr;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -24,7 +26,7 @@ fn usage(event: &Json) -> io::Result<u64> {
         .ok_or_else(|| invalid("Invalid Codex token total."))
 }
 
-fn events(bytes: &[u8], limit: u64) -> io::Result<Outcome> {
+pub(super) fn events(bytes: &[u8], limit: u64) -> io::Result<Outcome> {
     let mut started = false;
     let mut tokens = None;
     let mut failed = false;
@@ -61,28 +63,30 @@ fn events(bytes: &[u8], limit: u64) -> io::Result<Outcome> {
     })
 }
 
-pub(super) fn launch(
-    contract: &Contract,
-    workspace: &Path,
-    item: &Json,
-    deadline: u64,
-) -> io::Result<Outcome> {
-    let agent = item["agent"].as_str().expect("selected agent");
-    let worker = &contract.agents[agent];
-    let prompt = format!(
+pub(super) fn prompt(worker: &Agent, item: &Json) -> String {
+    format!(
         "{}\n\nUse the supplied workspace and approved files. Complete this package only. Do not start other agents. The host checks and integrates the result separately.\n\nGDD brief:\n{}",
         worker.instruction, item["brief"]
-    );
-    let state = tempfile::tempdir()?;
+    )
+}
+
+pub(super) fn command(
+    program: &OsStr,
+    workspace: &Path,
+    model: Option<&str>,
+    effort: Option<ThinkingBudget>,
+    prompt: &str,
+    state: &Path,
+) -> io::Result<Command> {
     let path_setting = |key, subdir| -> io::Result<String> {
-        let path = state.path().join(subdir);
+        let path = state.join(subdir);
         std::fs::create_dir(&path)?;
         let path = path
             .to_str()
             .ok_or_else(|| invalid("Codex requires UTF-8 state paths."))?;
         Ok(format!("{key}={}", serde_json::to_string(path)?))
     };
-    let mut command = Command::new("codex");
+    let mut command = Command::new(program);
     command
         .current_dir(workspace)
         .args([
@@ -95,20 +99,42 @@ pub(super) fn launch(
             "--skip-git-repo-check",
             "-c",
             "approval_policy=\"never\"",
-            "--model",
         ])
-        .arg(&worker.model)
         .arg("-c")
         .arg(path_setting("sqlite_home", "db")?)
         .arg("-c")
         .arg(path_setting("log_dir", "logs")?);
-    if let Some(effort) = worker.thinking_budget {
+    if let Some(model) = model {
+        command.args(["--model", model]);
+    }
+    if let Some(effort) = effort {
         command.arg("-c").arg(format!(
             "model_reasoning_effort={}",
             serde_json::to_string(&effort)?
         ));
     }
-    command.arg("-").stdin(stdin_bytes(prompt.as_bytes())?);
+    command.stdin(stdin_bytes(prompt.as_bytes())?);
+    Ok(command)
+}
+
+pub(super) fn launch(
+    contract: &Contract,
+    workspace: &Path,
+    item: &Json,
+    deadline: u64,
+) -> io::Result<Outcome> {
+    let agent = item["agent"].as_str().expect("selected agent");
+    let worker = &contract.agents[agent];
+    let state = tempfile::tempdir()?;
+    let mut command = command(
+        OsStr::new("codex"),
+        workspace,
+        worker.model.as_deref(),
+        worker.thinking_budget,
+        &prompt(worker, item),
+        state.path(),
+    )?;
+    command.arg("-");
     let ms = deadline
         .saturating_sub(now_ms()?)
         .min(contract.limits.attempt_seconds.saturating_mul(1000));

@@ -16,21 +16,88 @@ Use `serialized` in the workflow request to declare required ordering. Read
 the [ideal graph and independent checks](../verification/execution/README.md)
 for the reasoning behind these choices.
 
+## Choose a local runner
+
+```sh
+gdd capabilities
+gdd focus doctor
+gdd focus doctor --format json
+```
+
+Doctor reports installed tools, Docker Engine reachability, native Docker
+Agent provider setup, a generated Codex harness configuration and Codex CLI
+login status. It starts no model, opens no login and prints no raw credential
+or diagnostic output. A reported prerequisite describes the current
+environment. Only a run can establish provider and model access.
+The JSON report uses `gdd-focus-doctor/0.1`. Read `tools` for the
+observations, `routes[].status` for the available prerequisites and
+`preferred_docker_route` when the request calls for Docker Agent.
+
+| Route | Selection in the Focus contract | Model and authentication |
+|---|---|---|
+| Docker Agent with a native model | `runner: docker` and an agent's `model: provider/model` | Docker Agent's provider configuration and credentials |
+| Direct Codex CLI | `runner: codex` and an agent's `model: CLI-model-ID` | Codex CLI's existing login |
+| Docker Agent with Codex | `runner: docker` and an agent's `harness.type: codex` | Codex CLI's existing login. Set `harness.model` to a CLI model ID or use the CLI default. |
+
+When the operator wants Docker Agent and Codex is already authenticated,
+check the Docker Codex route before setting up another provider. Its process
+uses the local Docker Agent plugin and Codex CLI. Docker Engine reachability
+matters when the chosen provider or supervisor uses it. GDD keeps the route
+selected in the reviewed contract.
+
+### Use Docker Agent with an existing Codex login
+
+Put this agent definition in the contract's `agents` map and select its name
+in the queue. [Try the complete quote contract](../examples/focus/quote-docker-codex.json).
+
+```json
+{
+  "instruction": "Implement the selected work package and report the changes.",
+  "harness": {"type": "codex", "model": "gpt-6.2-sol", "effort": "medium"}
+}
+```
+
+Omit `harness.model` to use the Codex CLI default. Optional `harness.effort`
+is `low`, `medium`, `high` or `xhigh`. GDD sets it in the guarded Codex
+process, including on Docker Agent 1.159.0. Use the fields shown above for a
+harness worker. Focus runs one harness per package. The GDD plan determines
+parallel work and dependencies.
+
+Docker starts the harness through a private GDD launcher on PATH. The launcher
+uses a fresh Codex turn with workspace-write, a deadline, the approved prompt
+and the approved model selection. Codex actions use its own sandbox and
+tools. Docker's native tool approvals, iteration limit and in-turn token
+budget apply to its native model route. GDD reserves tokens before launch and
+charges the terminal Codex usage. An interrupted or unconfirmed turn can retain
+its reservation. The host checks changed paths and runs independent checks
+before integration. Use the GDD CLI on a Unix host with a trusted supervisor
+that protects the journal, source and other workspaces. [Docker's harness documentation](https://docker.github.io/docker-agent/features/harnesses/).
+
+Provide writable CLI runtime state under the execution user. A read-only
+home can report an existing login and still fail to start Codex. Keep
+credential material outside package workspaces and use the CLI's approved
+authentication in the supervised runtime.
+
 ## Preview without launching workers
 
 Use a build whose `gdd capabilities` contains `focus`. From the repository
-root, create a disposable journal for the recorded quote example.
+root, create a disposable journal for the recorded quote example. Use the Docker
+Codex contract to preview that route. Use `../focus/quote.json` for the native
+Docker route.
 
 ```sh
 cd examples/agent-native
 scratch=$(mktemp -d)
 gdd workflow create model.gdd.json --plan workflow.plan.json --run "$scratch/run"
-gdd focus preview model.gdd.json --run "$scratch/run" --contract ../focus/quote.json
+gdd focus preview model.gdd.json --run "$scratch/run" --contract ../focus/quote-docker-codex.json
 ```
 
 Creating the journal writes to the fresh directory. Preview reads the frozen
-plan, current inputs and journal, without invoking the host, a worker or a
-provider. The first deadline is illustrative until execution starts.
+plan, draft or approved contract and journal, without invoking the host,
+a worker or a provider. The `execution` field identifies each selected
+worker route. The first deadline is illustrative until execution starts.
+A ready preview means the batch fits the plan and declared limits. Check the
+actual runtime with preflight and review the contract before dispatch.
 
 | Observed state | Next decision |
 | --- | --- |
@@ -96,14 +163,14 @@ with the rest of the contract.
   toolsets cannot be specified in this contract.
 - Declare exact relative file names in the workplan. Avoid directory grants,
   glob characters, empty path components and traversal. Prepare only approved
-  inputs. When using Docker, the official [file tool](https://docs.docker.com/ai/docker-agent/tools/file/)
+  inputs. With a native Docker model, the official [file tool](https://docs.docker.com/ai/docker-agent/tools/file/)
   is limited to the workspace. GDD generates exact path rules for file reads,
   writes and edits and uses [restricted mode](https://docs.docker.com/ai/docker-agent/configuration/permissions/).
   The operator must independently isolate writes and check actual changes.
 
 | Limit | Meaning |
 | --- | --- |
-| `total_tokens`, `tokens_per_attempt` | Reserve the entire per-attempt amount before a launch. Settle the cumulative native run count once, including delegated usage. |
+| `total_tokens`, `tokens_per_attempt` | Reserve the entire per-attempt amount before a launch. Settle the cumulative native Docker run count or the guarded Codex turn once. |
 | `max_attempts`, `max_parallel` | Count dispatches across the run, including reviewed retries. Start at most 1 to 16 concurrent workers per batch. |
 | `total_seconds`, `attempt_seconds` | Persist an absolute wall-clock deadline, including pauses. Bound each worker by the shorter remaining interval. |
 | `max_iterations` | Set the Docker iteration limit for each agent. Codex runs one CLI turn, which can include several model requests and tool calls. |
@@ -318,6 +385,7 @@ cannot reset the shared allowance. The controller reads the cumulative
 `run` counter in native `budget_usage` events and the selected agent's
 terminal stream status from [JSON CLI output](https://docs.docker.com/ai/docker-agent/features/cli/),
 or the single completed turn from [Codex JSONL](https://developers.openai.com/codex/noninteractive).
+The Docker Codex route uses the guarded CLI receipt and Docker process result.
 The worker's prose and exit code cannot replace the corresponding usage
 and completion evidence. Raw event streams are excluded from the journal.
 

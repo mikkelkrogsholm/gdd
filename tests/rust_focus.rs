@@ -654,7 +654,11 @@ fn the_ideal_model_maps_every_promise_and_does_not_attest_itself() {
     assert_eq!(actions.len(), expected.len());
     for a in actions {
         assert_eq!(a["verification_level"], "defensive");
-        assert_eq!(a["contract"]["postconditions"].as_array().unwrap().len(), 2);
+        let expected = if a["id"] == "action.preflight" { 3 } else { 2 };
+        assert_eq!(
+            a["contract"]["postconditions"].as_array().unwrap().len(),
+            expected
+        );
         assert_eq!(a["unmapped"], json!([]));
     }
     for id in expected {
