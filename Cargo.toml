@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "2.3.0"
+version = "2.4.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"

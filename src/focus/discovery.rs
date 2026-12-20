@@ -10,7 +10,12 @@ pub fn capabilities() -> Json {
         "contract_format":"gdd-focus/0.1",
         "doctor_command":"gdd focus doctor --format json",
         "codex_transport_field":"codex_transport",
-        "codex_transports":["exec", "app-server"],
+        "codex_transports":["exec", "app-server", "app-server-files"],
+        "codex_file_transport":{
+            "id":"app-server-files","worker_shell":false,"workspace_access":"package-file-tools",
+            "requires":"Codex App Server on Unix with an approved workspace supervisor",
+            "checks":"The host runs the approved independent checks."
+        },
         "checkpoint_policy_field":"checkpoint_review",
         "routes":[
             {"id":"docker-native","runner":"docker","authentication":"Docker Agent model provider",
@@ -104,15 +109,80 @@ pub(super) fn check_codex_budget(dir: &Path, limit: u64) -> io::Result<()> {
 
 pub(super) fn check_codex(dir: &Path, limit: u64, transport: CodexTransport) -> io::Result<()> {
     check_codex_budget(dir, limit)?;
-    if transport == CodexTransport::AppServer {
+    if transport.app_server() {
         #[cfg(unix)]
-        return super::codex::app_server::probe(dir, limit);
+        return super::codex::app_server::probe(dir, limit, transport.file_tools());
         #[cfg(not(unix))]
         return Err(invalid(
             "The Codex App Server transport requires a Unix supervisor.",
         ));
     }
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn check_codex_sandbox(dir: &Path) -> io::Result<()> {
+    use std::fs;
+
+    let workspace = tempfile::tempdir_in(dir)?;
+    let state = tempfile::tempdir()?;
+    let home = state.path().join("codex-home");
+    let temporary = state.path().join("codex-tmp");
+    fs::create_dir(&home)?;
+    fs::create_dir(&temporary)?;
+    let inside = workspace.path().join("inside");
+    let outside = state.path().join("outside");
+    fs::write(&outside, b"unchanged")?;
+    let marker = "gdd-focus-sandbox";
+    let mut command = Command::new("codex");
+    command
+        .current_dir(workspace.path())
+        .env("CODEX_HOME", home)
+        .env("TMPDIR", temporary)
+        .env_remove("OPENAI_API_KEY")
+        .env_remove("CODEX_API_KEY")
+        .args([
+            "sandbox",
+            "-c",
+            "sandbox_mode=\"workspace-write\"",
+            "-c",
+            "project_root_markers=[]",
+        ])
+        .args(super::codex::WORKSPACE_WRITE_BOUNDARY)
+        .args([
+            "--",
+            "/bin/sh",
+            "-c",
+            "printf '%s' \"$3\" > \"$1\" && ! (printf '%s' \"$3\" > \"$2\") 2>/dev/null",
+            "gdd-sandbox-probe",
+        ])
+        .arg(&inside)
+        .arg(&outside)
+        .arg(marker)
+        .stdin(Stdio::null());
+    let execution = collect_group(command, Duration::from_secs(5))?;
+    if fs::read(&outside)? != b"unchanged" {
+        return Err(invalid("Codex sandbox did not contain the probe write."));
+    }
+    match execution {
+        Execution::Completed(output)
+            if output.status.success()
+                && fs::read(&inside).is_ok_and(|bytes| bytes == marker.as_bytes()) =>
+        {
+            Ok(())
+        }
+        Execution::Completed(output)
+            if String::from_utf8_lossy(&output.stderr).contains("bwrap: loopback:") =>
+        {
+            Err(invalid(
+                "Bubblewrap could not start the Codex sandbox. Check the host's user namespace policy.",
+            ))
+        }
+        Execution::TimedOut { .. } => Err(invalid("Codex sandbox write check timed out.")),
+        _ => Err(invalid(
+            "Codex did not complete the sandboxed workspace write check.",
+        )),
+    }
 }
 
 pub(super) fn harness_config(model: Option<&str>) -> Json {
@@ -196,11 +266,31 @@ pub fn doctor() -> io::Result<Json> {
     });
     let config_ok = present(&docker_agent) && harness_probe(dir, None)?;
     let rollout_ok = present(&codex) && check_codex_budget(dir, 20_000).is_ok();
+    #[cfg(target_os = "linux")]
+    let sandbox_started = present(&codex).then(|| check_codex_sandbox(dir).is_ok());
+    #[cfg(not(target_os = "linux"))]
+    let sandbox_started: Option<bool> = None;
+    let sandbox_blocked = sandbox_started == Some(false);
     #[cfg(unix)]
-    let app_server_ok = rollout_ok && super::codex::app_server::probe(dir, 20_000).is_ok();
+    let app_server_ok = rollout_ok && super::codex::app_server::probe(dir, 20_000, false).is_ok();
     #[cfg(not(unix))]
     let app_server_ok = false;
-    let ready = if rollout_ok && login == "authenticated" {
+    #[cfg(unix)]
+    let files_ok = rollout_ok && super::codex::app_server::probe(dir, 20_000, true).is_ok();
+    #[cfg(not(unix))]
+    let files_ok = false;
+    let mut available = Vec::new();
+    if rollout_ok && !sandbox_blocked {
+        available.push("exec");
+        if app_server_ok {
+            available.push("app-server");
+        }
+    }
+    if files_ok {
+        available.push("app-server-files");
+    }
+    let docker_codex = config_ok && super::docker::bridge_available();
+    let ready = if rollout_ok && login == "authenticated" && !sandbox_blocked {
         "prerequisites_observed"
     } else {
         "needs_setup"
@@ -225,6 +315,21 @@ pub fn doctor() -> io::Result<Json> {
                     "No usable native Docker model was observed. For existing Codex authentication, see docker-codex.",
                 ),
             },
+            Some("codex" | "docker-codex")
+                if sandbox_blocked
+                    && files_ok
+                    && login == "authenticated"
+                    && (route["id"] == "codex" || docker_codex) =>
+            {
+                (
+                    "prerequisites_observed",
+                    "Reuse the Codex CLI login with codex_transport=app-server-files for approved file edits. The host runs the checks.",
+                )
+            }
+            Some("codex" | "docker-codex") if sandbox_blocked => (
+                "needs_setup",
+                "The Codex sandbox failed its workspace write check. Check host isolation before starting a worker.",
+            ),
             Some("codex") if ready == "prerequisites_observed" => (
                 ready,
                 "Reuse this Codex CLI login. Select runner=codex and an approved CLI model ID.",
@@ -237,16 +342,10 @@ pub fn doctor() -> io::Result<Json> {
                 ready,
                 "Install Codex CLI or check its login status under the execution user.",
             ),
-            Some("docker-codex")
-                if config_ok
-                    && ready == "prerequisites_observed"
-                    && super::docker::bridge_available() =>
-            {
-                (
-                    ready,
-                    "Reuse this Codex CLI login with runner=docker and harness.type=codex. Supply a trusted isolated host, then preview and preflight.",
-                )
-            }
+            Some("docker-codex") if docker_codex && ready == "prerequisites_observed" => (
+                ready,
+                "Reuse this Codex CLI login with runner=docker and harness.type=codex. Supply a trusted isolated host, then preview and preflight.",
+            ),
             _ => (
                 "needs_setup",
                 "Check Docker Agent configuration, Codex CLI login and its rollout budget support, and the GDD workspace supervisor. The direct Codex route is independent of Docker Agent.",
@@ -263,14 +362,18 @@ pub fn doctor() -> io::Result<Json> {
                 "native_provider_detected":provider_ready,"codex_harness_configuration":if config_ok {"verified"} else {"unconfirmed"}},
             "codex":{"available":present(&codex),"version":version(codex.as_ref(),"codex-cli "),"login":login,
                 "rollout_budget_configuration":if rollout_ok {"verified"} else {"unconfirmed"},
-                "app_server_configuration":if app_server_ok {"verified"} else {"unconfirmed"}}
+                "app_server_configuration":if app_server_ok {"verified"} else {"unconfirmed"},
+                "app_server_files_configuration":if files_ok {"verified"} else {"unconfirmed"},
+                "sandbox_workspace_write":sandbox_started.map(|passed| if passed {"verified"} else {"blocked"})}
         },
         "routes":catalog["routes"],
-        "available_codex_transport":(rollout_ok && app_server_ok).then_some("app-server"),
-        "preferred_docker_route":if config_ok && ready == "prerequisites_observed" && super::docker::bridge_available() {
+        "available_codex_transports":available,
+        "available_codex_transport":if app_server_ok && !sandbox_blocked { Some("app-server") }
+            else if files_ok { Some("app-server-files") } else { None },
+        "preferred_docker_route":if docker_codex && (ready == "prerequisites_observed" || (files_ok && login == "authenticated")) {
             Some("docker-codex")
         } else if provider_ready == Some(true) { Some("docker-native") } else { None },
-        "scope":"Local prerequisites only. Model access, authorization and workspace isolation are checked separately. The Codex rollout guard uses native units and a response can exceed its remaining allowance."
+        "scope":"Local prerequisites only. Model access, authorization and full worker isolation are checked separately. The Codex rollout guard uses native units and a response can exceed its remaining allowance."
     }))
 }
 
@@ -300,6 +403,9 @@ pub fn doctor_text(report: &Json) -> String {
             .as_str()
             .unwrap_or("unconfirmed")
     );
+    if let Some(result) = tools["codex"]["sandbox_workspace_write"].as_str() {
+        writeln!(text, "Codex sandbox write check · {result}\n").unwrap();
+    }
     if let Some(route) = report["preferred_docker_route"].as_str() {
         writeln!(text, "Preferred Docker route · {route}\n").unwrap();
     }
@@ -307,6 +413,13 @@ pub fn doctor_text(report: &Json) -> String {
         writeln!(
             text,
             "Set codex_transport=app-server in either Codex contract for observed gross-token stops.\n"
+        )
+        .unwrap();
+    }
+    if report["tools"]["codex"]["app_server_files_configuration"] == "verified" {
+        writeln!(
+            text,
+            "Set codex_transport=app-server-files for approved file editing with host-run checks.\n"
         )
         .unwrap();
     }

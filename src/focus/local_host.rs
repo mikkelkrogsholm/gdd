@@ -58,7 +58,7 @@ pub(super) struct LocalHost {
     pub(super) identity: String,
 }
 
-fn safe_resource(path: &str) -> bool {
+pub(super) fn safe_resource(path: &str) -> bool {
     !path.is_empty()
         && !path.contains(['\\', ':'])
         && path.split('/').all(|part| {
@@ -374,10 +374,20 @@ impl LocalHost {
                         job.contract.limits.tokens_per_attempt,
                         job.contract.codex_transport,
                     );
-                    checks.push(observation(
-                        "runner.codex_budget",
-                        &result.as_ref().map(|_| ()),
-                    ));
+                    let check = if job.contract.codex_transport.file_tools() {
+                        "runner.codex_files"
+                    } else {
+                        "runner.codex_budget"
+                    };
+                    checks.push(observation(check, &result.as_ref().map(|_| ())));
+                    #[cfg(target_os = "linux")]
+                    if result.is_ok() && !job.contract.codex_transport.file_tools() {
+                        let sandbox = super::discovery::check_codex_sandbox(workspace.path());
+                        checks.push(observation(
+                            "runner.codex_sandbox",
+                            &sandbox.as_ref().map(|_| ()),
+                        ));
+                    }
                 }
                 let mut seen = BTreeSet::new();
                 for entry in &job.contract.queue {

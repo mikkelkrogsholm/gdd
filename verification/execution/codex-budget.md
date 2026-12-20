@@ -89,3 +89,27 @@ from each of the two succeeding attempts. All four runs reached
 added no dispatch. These tests establish runtime message handling and
 journal order on the installed versions. Provider latency, billing and
 the behavior of autonomously generated code require separate evidence.
+
+## Live file transport
+
+The file transport was first replayed through Docker Agent 1.159.0 and
+Codex CLI 0.177.1 against a local Responses fixture. The real App Server
+published the two package file tools to the model. The fixture read and
+edited a single approved source file. The host independently verified the
+result and integrated the example package after three scripted responses.
+
+Two live runs on a private project's original source snapshot then used the
+same reviewed three-file package. The server's shell sandbox probe was
+blocked. The file session passed preflight and used the existing Codex
+login. Both runs used Sol 6.2 with medium effort.
+
+| Run | Gross reservation | Gross usage | Cached input | Uncached input and output | Observed result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| First | 85,000 | 97,940 | 70,320 | 27,620 | Focus recorded the stop and retained the edits for review. The independently checked candidate passed. |
+| Confirmation | 135,000 | 61,369 | 36,364 | 25,005 | Focus integrated the worker's patch after three host checks passed. Restarting added no dispatch or charge. |
+
+The confirmation used a shorter instruction to batch reads and edits and
+an explicit new allowance. The observed difference combines these changes
+with ordinary variation. A budget stop preserves work for review. An
+exhausted run needs a reviewed new allowance. It remains separate from a
+retry that fits the original allocation.

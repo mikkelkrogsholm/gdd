@@ -427,6 +427,10 @@ fn run_with(
                         job.contract.limits.tokens_per_attempt,
                         job.contract.codex_transport,
                     )?;
+                    #[cfg(target_os = "linux")]
+                    if !job.contract.codex_transport.file_tools() {
+                        super::discovery::check_codex_sandbox(probe.path())?;
+                    }
                 }
                 Host::Program(_) => {}
             }

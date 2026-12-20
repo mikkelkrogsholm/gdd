@@ -109,8 +109,8 @@ fn the_portable_skill_preview_matches_the_current_cli() {
         )
     };
     let steps: Vec<_> = example.lines().collect();
-    let [verify, create, preview] = steps.as_slice() else {
-        panic!("Expected verify, create and preview commands in the Focus guide.");
+    let [verify, create, preview, work] = steps.as_slice() else {
+        panic!("Expected verify, create, preview and work commands in the Focus guide.");
     };
     invoke(verify, ["gdd", "workflow", "verify"]);
     invoke(create, ["gdd", "workflow", "create"]);
@@ -125,6 +125,8 @@ fn the_portable_skill_preview_matches_the_current_cli() {
     assert_eq!(result["batch"][1]["brief"]["package"], "package.tax");
     assert_eq!(result["packages"]["package.quote"]["state"], "pending");
     assert_eq!(result["attempts"], json!([]));
+    let overview = invoke(work, ["gdd", "work", "model.gdd.json"]);
+    assert_eq!(overview["format"], "gdd-work-overview/0.1");
     assert_eq!(fs::read_dir(run.join("events")).unwrap().count(), 0);
     assert!(!run.join("focus.json").exists());
 }
@@ -326,6 +328,12 @@ if [ "$1" = -c ]; then
     case "$2" in features.rollout_budget=*limit_tokens=20000,*) ;; *) exit 70 ;; esac
     test "$3 $4" = 'features list'
     printf '%s\n' 'rollout_budget under development true'
+    exit 0
+fi
+if [ "$1" = sandbox ]; then
+    while [ "$1" != -- ]; do shift; done
+    shift 5
+    printf '%s' "$3" > "$1"
     exit 0
 fi
 [ "$1" = exec ]

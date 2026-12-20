@@ -583,7 +583,7 @@
       "kind": "action",
       "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.",
       "maturity": "specified",
-      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. The file transport confines host-provided reads and exact replacements to the package and hands testing to the operator. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
       "contract": {
         "input": {
           "attempt": {
@@ -599,7 +599,7 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.",
+          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. The file transport confines host-provided reads and exact replacements to the package and hands testing to the operator.",
           "A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled."
         ],
         "external_effects": [
@@ -664,7 +664,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. The file transport confines host-provided reads and exact replacements to the package and hands testing to the operator. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -705,9 +705,9 @@
       "description": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
       "scenario": {
         "category": "boundary",
-        "given": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
+        "given": "Preparation is interrupted before reservation, or a dispatched worker stops before review. Alternatively, the file worker requests an unapproved path, ambiguous edit or different turn.",
         "when": "Start the authorized Docker Agent or Codex CLI worker once.",
-        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt. A supplied launcher flag cannot widen worker authority. A second harness invocation starts no additional CLI process. Both Codex routes pass their attempt allowance to the native guard before inference."
+        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt. A supplied launcher flag cannot widen worker authority. A second harness invocation starts no additional CLI process. Both Codex routes pass their attempt allowance to the native guard before inference. A rejected file request does not change any approved or external content."
       }
     },
     "scenario.concurrent.dispatch": {
@@ -980,7 +980,7 @@
       "kind": "action",
       "description": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
       "maturity": "specified",
-      "behavior": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
+      "behavior": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, selected runner and other approved inputs before dispatch, a lead call or a checkpoint review. On Linux require a contained sandbox write for shell-capable Codex transports. For the file transport confirm a read-only App Server file session without launching the shell sandbox. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
       "contract": {
         "input": {
           "local_host_policy": {
@@ -997,7 +997,7 @@
         ],
         "postconditions": [
           "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
-          "Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review.",
+          "Check the pinned source inventory and revision, selected runner and other approved inputs before dispatch, a lead call or a checkpoint review. On Linux require a sandboxed Codex write inside a disposable workspace and preservation of a file outside it.",
           "A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer."
         ],
         "external_effects": [
@@ -1060,7 +1060,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
+        "statement": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, selected runner and other approved inputs before dispatch, a lead call or a checkpoint review. On Linux require a contained sandbox write for shell-capable Codex transports. For the file transport confirm a read-only App Server file session without launching the shell sandbox. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1099,12 +1099,12 @@
     },
     "scenario.boundary.preflight": {
       "kind": "scenario",
-      "description": "A source file or declared checker executable is missing.",
+      "description": "A source file or declared checker executable is missing, or the Linux Codex sandbox cannot start or contain writes.",
       "scenario": {
         "category": "boundary",
-        "given": "A source file or declared checker executable is missing.",
+        "given": "A source file or declared checker executable is missing, or the Linux Codex sandbox cannot start or contain writes. Alternatively, the file session declares a writable sandbox.",
         "when": "Check approved local execution inputs before dispatch.",
-        "then": "Report the missing prerequisite or unsupported Codex transport. Start no worker, publish no journal event and reserve no tokens."
+        "then": "Report the missing prerequisite, unsupported transport or failed sandbox check. Start no worker, publish no journal event and reserve no tokens."
       }
     },
     "action.repair": {
@@ -1251,7 +1251,7 @@
       "kind": "action",
       "description": "Project trustworthy run status for terminal and native viewer.",
       "maturity": "specified",
-      "behavior": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
+      "behavior": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Show settled accounting after all packages integrate when usage and time are current, even at the attempt ceiling. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
       "contract": {
         "input": {
           "journal_head": {
@@ -1267,7 +1267,7 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.",
+          "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Show settled accounting after all packages integrate when usage and time are current, even at the attempt ceiling.",
           "Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current."
         ],
         "external_effects": [],
@@ -1317,12 +1317,12 @@
     },
     "rule.observe": {
       "kind": "rule",
-      "description": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.",
+      "description": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Show settled accounting after all packages integrate when usage and time are current, even at the attempt ceiling.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
+        "statement": "Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Show settled accounting after all packages integrate when usage and time are current, even at the attempt ceiling. Separate integration, test evidence, host attestation and final acceptance. The projection neither dispatches work nor treats stale inputs as current.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1350,12 +1350,12 @@
     },
     "scenario.normal.observe": {
       "kind": "scenario",
-      "description": "A current journal contains two integrated packages with no final attestation.",
+      "description": "A current journal contains two integrated packages with no final attestation after using all allowed attempts.",
       "scenario": {
         "category": "normal",
-        "given": "A current journal contains two integrated packages with no final attestation.",
+        "given": "A current journal contains two integrated packages with no final attestation after using all allowed attempts.",
         "when": "Project trustworthy run status for terminal and native viewer.",
-        "then": "Both readers show completed integrations and pending acceptance."
+        "then": "Both readers show completed integrations, settled accounting and pending acceptance."
       }
     },
     "scenario.boundary.observe": {
@@ -1911,7 +1911,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "1d65fc318ad9e23f119149f61866f296bea6db96d834e45652366625ad4531cc"
+        "sha256": "6f57d2ed8b26e31d56dbd520496795f7abee86125caccd90b4234c4f996b2e6e"
       }
     }
   },

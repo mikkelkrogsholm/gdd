@@ -91,6 +91,11 @@ independently reviewed integrations to release successors. The lead agrees
 on the goal and priorities with the operator and coordinates the workers.
 Each worker receives one package and its scoped context.
 
+For an overview of existing work, use `gdd work MODEL --run RUN` from the
+normal project session. Use `gdd focus preview` to inspect the next batch
+when a reviewed contract exists. Runtime discovery and preflight apply
+when the task calls for starting a worker. [Read the work state](references/gdd/docs/focus.md#read-the-work-state)
+
 1. **Agree on the mandate.** Pin the relevant graph and wiki decisions,
    implementation base, ordered packages, exact read and write files and
    limits. Run scoped readiness and `gdd pdd MODEL --scope TARGET` to
@@ -98,7 +103,7 @@ Each worker receives one package and its scoped context.
    before coding. Use `gdd workflow plan` and `gdd workflow verify`.
    Set explicit prerequisites and allow parallel writes only in isolated
    workspaces with disjoint ownership. [Plan the work](references/gdd/WORKFLOW.md)
-2. **Choose the runner from the installed capabilities.** Start with
+2. **Choose the runner for an approved dispatch.** Start with
    `gdd focus doctor --format json` when `gdd capabilities` advertises
    Focus. For Docker Agent with an existing Codex login, use `runner: docker`
    and `agents.<name>.harness.type: codex`. Direct Codex uses
@@ -107,14 +112,21 @@ Each worker receives one package and its scoped context.
    before asking for another login. Choose `codex_transport: app-server`
    for either Codex route when `focus.codex_transports` advertises it
    and Doctor reports it available. It can stop after a response reports
-   usage. Use the reviewed route and transport
+   usage. If `available_codex_transports` includes `app-server-files`,
+   use that explicit choice for approved text edits with host-run checks,
+   including when the server's Codex sandbox write probe is blocked.
+   The file transport can use the existing Codex login through Docker
+   Agent or directly. Use the reviewed route and transport
    whenever you resume. [Choose a runner](references/gdd/docs/focus.md#choose-a-local-runner)
 3. **Preview, check and start.** Use `gdd workflow create` once for a new
    run. Use the same journal when resuming. `gdd focus preview` shows
    the next eligible batch and what each worker receives. `gdd focus
    preflight` checks the approved local host and runtime. Run `gdd focus
    run` once the mandate, host and limits are approved and preflight
-   passes. The [bundled preview](references/gdd/docs/focus.md#preview-without-launching-workers)
+   passes. With `app-server-files`, tell the worker which existing files
+   to inspect and edit and configure the independent checks on the host.
+   Use a compatible worker sandbox for work that requires its own shell.
+   The [bundled preview](references/gdd/docs/focus.md#preview-without-launching-workers)
    exercises these planning commands without dispatching a worker.
 4. **Keep the run moving.** Follow `gdd work MODEL --run RUN`. Continue
    eligible work within the mandate without another prompt for each package.
@@ -122,8 +134,10 @@ Each worker receives one package and its scoped context.
    and reconcile usage. If `focus.checkpoint_policy_field` is advertised,
    approved `retry_review` and `checkpoint_review` checks can give a
    fresh worker one retry from reviewed files for the same package within
-   the remaining allowance. An unsettled charge holds dispatches. The lead keeps
-   coordinating. It records new discoveries in the wiki and proposes graph
+   the remaining allowance. An unsettled charge holds dispatches. The lead
+   reports a blocked package and keeps implementation assigned to a worker.
+   Direct implementation requires the operator to change that assignment.
+   The lead records new discoveries in the wiki and proposes graph
    or plan changes when they need a new decision. Builds without Focus can
    use the ordinary GDD workflow with a trusted host.
    [Recover stopped work](references/gdd/docs/focus.md#continue-a-stopped-package)

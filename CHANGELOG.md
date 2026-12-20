@@ -5,6 +5,30 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.4.0 — December 20, 2026
+
+The CLI, library, viewer, conformance runner and skill ship together.
+Existing GDD models and workflow journals can be used without migration.
+The file transport is an explicit choice in a reviewed Focus contract.
+
+### Added
+
+- Both Codex Focus routes can use `app-server-files` for approved text
+  edits and independent host-run checks. Doctor, preview and preflight
+  identify the file transport for servers with an unavailable Codex shell
+  sandbox. [File transport](docs/focus.md#use-approved-file-edits-with-host-run-checks)
+- The standalone skill guides agents through read-only monitoring and
+  reviewed execution with the file transport. [Focus workflow](skills/gdd/SKILL.md#drive-development-with-focus)
+
+### Fixed
+
+- Show settled Focus accounting when the last package integrates and
+  acceptance is pending, including when all allowed attempts have been used.
+- Check that the Linux Codex sandbox can write in a disposable workspace
+  and preserve an outside file before a shell-capable Codex transport
+  reserves tokens. Doctor and preflight surface the host failure without model
+  calls. [Preflight](docs/focus.md#reuse-the-local-host)
+
 ## 2.3.0 — December 20, 2026
 
 The CLI, library, viewer, conformance runner and skill ship together.

@@ -178,6 +178,27 @@ set -eu
 case "$1" in
     --version) printf '%s\n' 'codex-cli 0.177.1'; exit 0 ;;
     login) test "$2" = status; printf '%s\n' 'Logged in using ChatGPT'; exit 0 ;;
+    sandbox)
+        case " $* " in
+            *' sandbox_mode="workspace-write" '*' sandbox_workspace_write.network_access=false '*' sandbox_workspace_write.exclude_tmpdir_env_var=true '*' sandbox_workspace_write.exclude_slash_tmp=true '*) ;;
+            *) exit 37 ;;
+        esac
+        test "$CODEX_HOME" != "$GDD_TEST_CODEX_HOME"
+        while [ "$1" != -- ]; do shift; done
+        shift
+        test "$1 $2" = "/bin/sh -c"
+        test "$4" = gdd-sandbox-probe
+        shift 4
+        test "$1" = "$PWD/inside"
+        case "$GDD_TEST_MODE" in
+            sandbox-fails|files-no-sandbox)
+                printf '%s\n' 'bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted' 'private-sandbox-sentinel' >&2
+                exit 1 ;;
+            sandbox-no-write) exit 0 ;;
+            sandbox-leak) printf '%s' "$3" > "$2" ;;
+        esac
+        printf '%s' "$3" > "$1"
+        exit 0 ;;
     app-server)
         case " $* " in
             *" --print-startup-config "*)
@@ -188,6 +209,19 @@ case "$1" in
         case " $* " in
             *' features.rollout_budget={enabled=true,enforce_limit=true,limit_tokens=20000,'*' --stdio '*) ;;
             *) exit 36 ;;
+        esac
+        case " $* " in
+            *' sandbox_mode="read-only" '*)
+                case "$GDD_TEST_MODE" in files-*) ;; *) exit 39 ;; esac
+                case " $* " in
+                    *' --disable shell_tool --disable unified_exec --disable shell_snapshot '*) ;;
+                    *) exit 38 ;;
+                esac
+                case " $* " in
+                    *' features.code_mode={enabled=false,direct_only_tool_namespaces=["gdd_focus"]} '*) ;;
+                    *) exit 39 ;;
+                esac
+                case " $* " in *' agents.enabled=false '*) ;; *) exit 40 ;; esac ;;
         esac
         exec /bin/sh "$GDD_TEST_APP_SERVER" ;;
     -c)
@@ -325,6 +359,19 @@ esac
         write(self.path("host.json"), &host);
     }
 
+    fn use_file_transport(&self, docker: bool) {
+        if docker {
+            self.use_docker_harness();
+        }
+        let mut contract = read(self.path("contract.json"));
+        contract["codex_transport"] = json!("app-server-files");
+        contract["limits"]["max_attempts"] = json!(2);
+        write(self.path("contract.json"), &contract);
+        let mut host = read(self.path("host.json"));
+        host["contract_revision"] = json!(gdd::canonical_digest(&contract));
+        write(self.path("host.json"), &host);
+    }
+
     fn doctor(&self, mode: &str) -> Json {
         let paths = std::iter::once(self.path("bin"))
             .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()).collect::<Vec<_>>());
@@ -332,6 +379,8 @@ esac
             Command::new(env!("CARGO_BIN_EXE_gdd"))
                 .env("PATH", std::env::join_paths(paths).unwrap())
                 .env("CODEX_HOME", self.path("codex-home"))
+                .env("GDD_TEST_CODEX_HOME", self.path("codex-home"))
+                .env("GDD_TEST_APP_SERVER", self.path("app-server.sh"))
                 .env("GDD_TEST_MODE", mode)
                 .args(["focus", "doctor", "--format", "json"])
                 .output()
@@ -375,6 +424,7 @@ esac
         command
             .env("PATH", std::env::join_paths(paths).unwrap())
             .env("CODEX_HOME", self.path("codex-home"))
+            .env("GDD_TEST_CODEX_HOME", self.path("codex-home"))
             .env("GDD_TEST_APP_SERVER", self.path("app-server.sh"))
             .env("GDD_TEST_MODE", mode)
             .env("GDD_TEST_RUN", self.path("run"))
@@ -461,6 +511,49 @@ fn codex_budget_support_is_required_before_either_route_reserves_tokens() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn codex_sandbox_startup_and_the_workspace_boundary_are_required_before_dispatch() {
+    for docker in [false, true] {
+        let t = Test::new();
+        t.use_checkpoint(docker, 6);
+        let discovery = t.doctor("sandbox-fails");
+        let codex = &discovery["tools"]["codex"];
+        assert_eq!(codex["login"], "authenticated");
+        assert_eq!(codex["app_server_configuration"], "verified");
+        assert_eq!(codex["sandbox_workspace_write"], "blocked");
+        assert!(discovery["preferred_docker_route"].is_null());
+        assert!(discovery["available_codex_transport"].is_null());
+        assert!(!discovery.to_string().contains("private-sandbox-sentinel"));
+
+        for mode in ["sandbox-fails", "sandbox-no-write", "sandbox-leak"] {
+            let result = t.focus_with("run", mode, 2, true);
+            assert_eq!(result["status"], "preflight_blocked");
+            let checks = result["preflight"]["checks"].as_array().unwrap();
+            let sandbox = checks
+                .iter()
+                .find(|check| check["id"] == "runner.codex_sandbox")
+                .unwrap();
+            assert_eq!(sandbox["status"], "fail");
+            assert!(!result.to_string().contains("private-sandbox-sentinel"));
+            assert_eq!(result["attempts"], json!([]));
+            assert!(!t.path("run/focus.json").exists());
+            assert!(!t.path("calls").exists());
+            assert!(!t.path("lead-calls").exists());
+            assert_eq!(fs::read_dir(t.path("run/events")).unwrap().count(), 0);
+        }
+        let preflight = t.focus("preflight", "app-budget", 0);
+        assert_eq!(preflight["status"], "ready");
+        assert!(
+            preflight["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|check| check["id"] == "runner.codex_sandbox" && check["status"] == "pass")
+        );
+    }
+}
+
 #[test]
 fn exhausted_codex_attempt_keeps_partial_files_for_review_without_a_lead_takeover() {
     for (mode, outcome, tokens) in [
@@ -488,6 +581,7 @@ fn exhausted_codex_attempt_keeps_partial_files_for_review_without_a_lead_takeove
         } else {
             assert_eq!(result["status"], "budget");
             assert_eq!(result["spent_tokens"], 1_696_253);
+            assert!(t.work_text().contains("attempts · budget"));
             assert_eq!(
                 attempt["codex_usage"],
                 json!({
@@ -577,6 +671,72 @@ fn app_server_stops_and_resumes_the_same_package_on_both_routes() {
                 "discount\ndiscount\nquote\n"
             );
         }
+    }
+}
+
+#[test]
+fn file_transport_edits_and_integrates_both_packages_without_a_worker_shell() {
+    for docker in [false, true] {
+        let t = Test::new();
+        t.use_file_transport(docker);
+        let discovery = t.doctor("files-no-sandbox");
+        #[cfg(target_os = "linux")]
+        {
+            assert_eq!(
+                discovery["tools"]["codex"]["sandbox_workspace_write"],
+                "blocked"
+            );
+            assert_eq!(discovery["available_codex_transport"], "app-server-files");
+        }
+        assert_eq!(
+            discovery["tools"]["codex"]["app_server_files_configuration"],
+            "verified"
+        );
+        assert_eq!(discovery["preferred_docker_route"], "docker-codex");
+        let blocked = t.focus("run", "files-writable", 2);
+        assert_eq!(blocked["status"], "preflight_blocked");
+        assert!(!t.path("run/focus.json").exists());
+        let ready = t.focus("preflight", "files-no-sandbox", 0);
+        assert_eq!(ready["status"], "ready");
+        assert_eq!(
+            ready["execution"]["worker"]["workspace_access"],
+            "package-file-tools"
+        );
+        assert!(!t.path("calls").exists());
+        let result = t.focus("run", "files-no-sandbox", 2);
+        assert_eq!(result["status"], "needs_acceptance", "{result}");
+        assert_eq!(
+            result["packages"]["package.discount"]["state"],
+            "integrated"
+        );
+        assert_eq!(result["packages"]["package.quote"]["state"], "integrated");
+        assert_eq!(result["spent_tokens"], 80);
+        let progress = t.work_text();
+        assert!(progress.contains("Awaiting acceptance"));
+        assert!(progress.contains("2/2 attempts · settled"), "{progress}");
+        assert_eq!(
+            fs::read_to_string(t.path("calls")).unwrap(),
+            "discount\nquote\n"
+        );
+    }
+}
+
+#[test]
+fn file_transport_denies_foreign_turns_and_edits_after_the_budget_stop() {
+    for (mode, outcome) in [("files-foreign", "unconfirmed"), ("files-budget", "budget")] {
+        let t = Test::new();
+        t.use_file_transport(false);
+        let result = t.focus("run", mode, 2);
+        assert_eq!(result["status"], "reconcile");
+        assert_eq!(result["attempts"][0]["outcome"], outcome);
+        assert!(result["attempts"][0]["tokens"].is_null());
+        assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+        let prepared = read(t.path("run/local-host/focus.1/prepared.json"));
+        let worker = Path::new(prepared["workspace"].as_str().unwrap());
+        assert_eq!(
+            fs::read(worker.join("discount.rs")).unwrap(),
+            fs::read(t.path("source/discount.rs")).unwrap()
+        );
     }
 }
 

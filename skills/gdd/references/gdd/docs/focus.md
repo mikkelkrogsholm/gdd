@@ -16,6 +16,15 @@ Use `serialized` in the workflow request to declare required ordering. Read
 the [ideal graph and independent checks](../verification/execution/README.md)
 for the reasoning behind these choices.
 
+## Read the work state
+
+The lead can follow a run from its ordinary project session on the host.
+Use `gdd work MODEL --run RUN --format text` or the [live dashboard](work-overview.md).
+Use `gdd focus preview MODEL --run RUN --contract CONTRACT` to see the next
+eligible packages and their briefs. These commands read the model and
+journal locally and remain available while a worker runner is blocked.
+Use runtime discovery and preflight when preparing to dispatch a worker.
+
 ## Choose a local runner
 
 ```sh
@@ -29,11 +38,15 @@ Agent provider setup, a generated Codex harness configuration and Codex CLI
 login, rollout budget and App Server configuration. It starts no model,
 opens no login and prints no raw credential or diagnostic output. A run
 establishes provider and model access in the actual worker environment.
+On Linux, `tools.codex.sandbox_workspace_write` also reports whether Codex
+could write inside a disposable workspace while preserving an outside file.
+Both Codex routes need that check when a worker uses shell access.
 The JSON report uses `gdd-focus-doctor/0.1`. Read `tools` for the
 observations, `routes[].status` for the available prerequisites and
 `preferred_docker_route` when the request calls for Docker Agent.
-`available_codex_transport` reports a verified App Server configuration
-when the installed CLI also supports the rollout guard.
+`available_codex_transports` lists the configurations observed locally.
+`available_codex_transport` reports the preferred available App Server
+configuration when the installed CLI also supports the rollout guard.
 
 | Route | Selection in the Focus contract | Model and authentication |
 |---|---|---|
@@ -67,9 +80,10 @@ parallel work and dependencies.
 
 Docker starts the harness through a private GDD launcher on PATH. The launcher
 uses a fresh Codex turn with workspace-write, a deadline, the approved prompt
-and the approved model selection. Codex actions use its own sandbox and
-tools. Docker's native tool approvals, iteration limit and in-turn token
-budget apply to its native model route. GDD reserves tokens before launch and
+and the approved model selection. GDD selects Codex's workspace-write policy
+when it launches the worker. Docker Agent coordinates the harness in the
+local process environment. Docker's native tool approvals, iteration limit
+and in-turn token budget apply to its native model route. GDD reserves tokens before launch and
 charges the terminal Codex usage. An interrupted or unconfirmed turn can retain
 its reservation. The host checks changed paths and runs independent checks
 before integration. Use the GDD CLI on a Unix host with a trusted supervisor
@@ -100,6 +114,29 @@ apply. Keyring-only or custom-provider setup in the user's configuration
 may need provisioned credentials or the existing `exec` route.
 [Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration).
 
+### Use approved file edits with host-run checks
+
+When Doctor reports `app-server-files`, choose
+`"codex_transport": "app-server-files"` for packages that can be implemented
+with text edits. This works with direct Codex and Docker Agent's Codex
+harness using the existing Codex login. It is an explicit choice in the
+reviewed contract. Choose it on servers where Codex's workspace-write
+check is blocked or for work that needs no worker shell.
+
+Focus gives a read-only App Server session two file tools. They read and
+replace text in existing regular UTF-8 files declared by the frozen
+package. The host checks exact paths, edits and workspace ownership. It
+rejects links and ambiguous replacements. Keep packages small and let the
+worker batch related reads. The host's approved checks run independently
+after the turn. Use a shell-capable transport with a compatible worker
+environment for tasks that need interactive commands or other file types.
+
+The same token accounting, turn interruption, deadline and reviewed
+checkpoint rules apply. Preflight starts the file session without sending
+a model request. The operator still owns the review environment and the
+trust decisions for any configured commands.
+[Codex client tools](https://learn.chatgpt.com/docs/app-server#dynamic-tool-calls-experimental).
+
 ## Preview without launching workers
 
 Start from the repository root or the portable skill's `references/gdd`
@@ -118,6 +155,7 @@ scratch=$(mktemp -d)
 gdd workflow verify model.gdd.json --plan workflow.plan.json
 gdd workflow create model.gdd.json --plan workflow.plan.json --run "$scratch/run"
 gdd focus preview model.gdd.json --run "$scratch/run" --contract ../focus/quote-docker-codex.json
+gdd work model.gdd.json --run "$scratch/run" --format json
 ```
 
 Creating the journal writes to the fresh directory. Preview reads the frozen
@@ -273,6 +311,12 @@ gdd work MODEL --run RUN --watch --format text
 
 The standalone preflight checks the source revision, workspace creation,
 runner availability and configured commands. It does not write the journal.
+On Linux, shell-capable Codex transports require `runner.codex_sandbox`
+to pass a fixed local workspace write check. The file transport uses
+`runner.codex_files` to validate a read-only session with the file tools.
+For a blocked shell sandbox, use a compatible worker host or review the
+file transport if the work fits its limits. Run preflight after the change.
+[Codex sandbox prerequisites](https://learn.chatgpt.com/docs/sandboxing#prerequisites).
 Before the first dispatch or lead call of a resumed or new invocation, the
 run repeats preflight and saves the result under `RUN/local-host/preflight.json`.
 A failed startup makes no new reservation, starts no worker or lead and shows its reason

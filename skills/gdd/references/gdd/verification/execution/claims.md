@@ -65,6 +65,13 @@ configuration compatibility. The provider controls the native usage units.
 When the contract selects App Server, check whether Codex accepts the
 isolated startup configuration.
 
+On Linux, shell-capable Codex transports must also show that Codex can
+start its workspace-write sandbox. Run a fixed local command on disposable
+files. Confirm a write inside the workspace and preserve a separate file
+outside it. For the opt-in file transport, check that App Server accepts
+the read-only, no-approval session and client-provided file tools. Neither
+probe sends a model request. The operator still owns the worker workspace.
+
 **Independent check.** Remove a required source file and then a checker
 executable in separate runs. Require zero reservations, dispatch events and
 worker starts in both cases. Restore the input and observe that the
@@ -76,6 +83,14 @@ Run the same two Codex routes with an authenticated CLI that cannot enable the
 guard. Expect zero dispatches and no new ledger. Re-enable the feature and
 inspect the exact limit in both actual CLI argument lists.
 Request App Server on both routes with an unavailable startup configuration.
+Substitute a Codex that accepts its configuration but fails to start the
+sandbox. Then simulate a zero exit with no write and an out-of-scope write.
+On both routes require the sandbox diagnostic and zero dispatches or
+reservations. Require a harmless inside write with the outside file intact
+before the ready case can proceed.
+On the same host, select the file transport explicitly. Require a ready
+result with the file session probe and no invocation of the shell sandbox.
+Return a writable thread policy and require a blocked result before dispatch.
 Resume an eligible checkpoint with a failed startup check. Require no
 new journal event, reviewer invocation or worker reservation until it passes.
 
@@ -155,11 +170,26 @@ establish that a process has stopped. Recover unreserved preparation
 against the same base and owned files. A published retry requires a
 fresh workspace and an independent confirmation about the earlier writer.
 
+The file transport disables Codex shell execution and uses one read-only
+App Server turn. Focus serves file reads and exact text replacements from
+the frozen package's read and write lists. Use existing regular UTF-8 files,
+reject links and ambiguous replacements, and keep edits in the attempt's
+workspace. The operator's independent checks own test execution and
+integration. Use the same observed gross usage, deadline and recovery
+rules as the shell transport.
+
 **Independent check.** Use a recording worker, a controlled clock and
 explicit launch counts. Replay a dispatch after a simulated crash. Require
 one launch at most, stop any still-running writer before reuse, and reject
 a late result from an earlier attempt. Resume a local preparation before
 its reservation. Review and retry a blocked local attempt with the same host.
+On the file transport, send the same approved operation over direct Codex
+and over Docker. Require the workspace edit and independent integration.
+Send an undeclared path, a linked path, a read-only edit, stale text, and a
+tool call for a different turn. Compare the workspace and outside sentinels.
+Repeat a file request after a token stop. Require no further writes.
+Replay one approved project package with a real worker and independent
+checks. Record the attempt, usage and checker results.
 
 ## Settlement
 
@@ -293,9 +323,15 @@ dispatches, reviewed integrations, added dependencies and outstanding
 decisions. Use current host evidence to distinguish verification and final
 acceptance from integration. Aggregate worker and lead reservations from
 the same ledger.
+After every package is integrated, reaching the attempt ceiling or having
+too little for another reservation is compatible with settled accounting
+and pending acceptance. Preserve unknown charges and elapsed deadlines.
 
 **Independent check.** Expose a missing input, then advance the journal and
 require the old startup message to clear in wide and compact viewer frames.
 After integration, show pending acceptance and missing attestation. Test
 absent evidence, stale revisions and unconfirmed usage. The monitor must
 leave the run files intact.
+Finish with exactly the allowed number of attempts. Require settled
+accounting alongside pending acceptance. Repeat with a blocked package
+and insufficient remaining allowance. Require the budget status there.

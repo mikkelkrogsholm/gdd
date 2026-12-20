@@ -1,5 +1,5 @@
 //! Launch a fresh, bounded Codex CLI turn and settle only its reported usage.
-use super::contract::{Agent, CodexTransport, ThinkingBudget};
+use super::contract::{Agent, ThinkingBudget};
 use super::runner::{Outcome, stdin_bytes};
 use super::{Contract, Json, Path, invalid, io, now_ms, parse};
 use crate::host::process::{Execution, collect_group};
@@ -10,6 +10,15 @@ use std::time::{Duration, Instant};
 
 #[cfg(unix)]
 pub(in crate::focus) mod app_server;
+
+pub(super) const WORKSPACE_WRITE_BOUNDARY: &[&str] = &[
+    "-c",
+    "sandbox_workspace_write.network_access=false",
+    "-c",
+    "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+    "-c",
+    "sandbox_workspace_write.exclude_slash_tmp=true",
+];
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -181,24 +190,33 @@ pub(super) fn launch(
     let worker = &contract.agents[agent];
     let state = tempfile::tempdir()?;
     let prompt = prompt(worker, item);
-    if contract.codex_transport == CodexTransport::AppServer {
+    if contract.codex_transport.app_server() {
         #[cfg(unix)]
-        return app_server::run(
-            Command::new("codex"),
-            app_server::Request {
-                workspace,
-                state: state.path(),
-                model: worker.model.as_deref(),
-                effort: worker.thinking_budget,
-                prompt: &prompt,
-                deadline_ms: deadline.min(
-                    now_ms()?.saturating_add(contract.limits.attempt_seconds.saturating_mul(1000)),
-                ),
-                limit: contract.limits.tokens_per_attempt,
-            },
-            true,
-        )
-        .map(|(outcome, _)| outcome);
+        {
+            let files = contract
+                .codex_transport
+                .file_tools()
+                .then(|| super::contract::FileScope::from_item(item))
+                .transpose()?;
+            return app_server::run(
+                Command::new("codex"),
+                app_server::Request {
+                    workspace,
+                    state: state.path(),
+                    model: worker.model.as_deref(),
+                    effort: worker.thinking_budget,
+                    prompt: &prompt,
+                    deadline_ms: deadline.min(
+                        now_ms()?
+                            .saturating_add(contract.limits.attempt_seconds.saturating_mul(1000)),
+                    ),
+                    limit: contract.limits.tokens_per_attempt,
+                    files: files.as_ref(),
+                },
+                true,
+            )
+            .map(|(outcome, _)| outcome);
+        }
         #[cfg(not(unix))]
         return Err(invalid(
             "The Codex App Server transport requires a Unix supervisor.",

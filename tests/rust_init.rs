@@ -317,12 +317,18 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
     );
     assert_eq!(
         info["focus"]["codex_transports"],
-        serde_json::json!(["exec", "app-server"])
+        serde_json::json!(["exec", "app-server", "app-server-files"])
+    );
+    assert_eq!(info["focus"]["codex_file_transport"]["worker_shell"], false);
+    assert_eq!(
+        info["focus"]["codex_file_transport"]["workspace_access"],
+        "package-file-tools"
     );
     for subcommand in ["run", "preview", "preflight"] {
         let help = String::from_utf8(invoke(&["focus", subcommand, "--help"])).unwrap();
         assert!(help.contains("gdd focus doctor"));
         assert!(help.contains("codex_transport=app-server"));
+        assert!(help.contains("app-server-files"));
         if subcommand == "preview" {
             assert!(help.contains("draft contract"));
         }

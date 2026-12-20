@@ -1,5 +1,5 @@
-//! Route Docker's Codex subprocess through GDD's own workspace-write launch.
-use super::super::contract::{CodexTransport, ThinkingBudget};
+//! Route Docker's Codex subprocess through GDD's guarded launch.
+use super::super::contract::{CodexTransport, FileScope, ThinkingBudget};
 use super::super::{codex, discovery, fs, parse};
 use super::{Contract, Json, Outcome, Path, invalid, io, json, now_ms};
 use crate::host::process::{Execution, collect, collect_group};
@@ -25,6 +25,7 @@ struct Turn {
     deadline_ms: u64,
     tokens: u64,
     transport: CodexTransport,
+    files: Option<FileScope>,
 }
 
 pub(in crate::focus) fn bridge_available() -> bool {
@@ -82,6 +83,11 @@ pub(super) fn launch(
         deadline_ms,
         tokens: contract.limits.tokens_per_attempt,
         transport: contract.codex_transport,
+        files: contract
+            .codex_transport
+            .file_tools()
+            .then(|| FileScope::from_item(item))
+            .transpose()?,
     };
     let dir = tempfile::tempdir()?;
     if dir.path().canonicalize()?.starts_with(&turn.workspace)
@@ -225,7 +231,7 @@ pub fn codex_entrypoint() -> io::Result<Option<u8>> {
     if remaining == 0 {
         return Err(invalid("The guarded Codex deadline expired before launch."));
     }
-    let (observed, stdout, success) = if turn.transport == CodexTransport::AppServer {
+    let (observed, stdout, success) = if turn.transport.app_server() {
         app_server(&turn, dir, &original)?
     } else {
         exec(&turn, dir, &original, remaining)?
@@ -263,15 +269,8 @@ fn exec(
         .env("PATH", original)
         .env_remove(ORIGINAL_PATH)
         .env_remove(REQUEST)
-        .args([
-            "-c",
-            "sandbox_workspace_write.exclude_tmpdir_env_var=true",
-            "-c",
-            "sandbox_workspace_write.exclude_slash_tmp=true",
-            "-c",
-            "sandbox_workspace_write.network_access=false",
-            "-",
-        ]);
+        .args(codex::WORKSPACE_WRITE_BOUNDARY)
+        .arg("-");
     Ok(match collect(command, Duration::from_millis(remaining))? {
         Execution::NotStarted(_) => (Outcome::new(Some(0), "unavailable"), Vec::new(), false),
         Execution::TimedOut { .. } => (Outcome::deadline(None), Vec::new(), false),
@@ -303,6 +302,7 @@ fn app_server(turn: &Turn, dir: &Path, original: &OsStr) -> io::Result<(Outcome,
             prompt: &turn.prompt,
             limit: turn.tokens,
             deadline_ms: turn.deadline_ms,
+            files: turn.files.as_ref(),
         },
         false,
     )?;

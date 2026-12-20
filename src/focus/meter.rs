@@ -1,7 +1,7 @@
 //! Observations only. Reading a meter never creates or resets a reservation.
 use super::{Contract, Ledger, Path, continuation, fs, invalid, io, now_ms, parse};
 use crate::model::string;
-use crate::workflow_run::Journal;
+use crate::workflow_run::{Journal, PackagePhase};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -111,6 +111,13 @@ impl Meter {
             "unsettled"
         } else if now >= ledger.deadline_ms {
             "deadline"
+        } else if journal
+            .state()
+            .packages
+            .values()
+            .all(|package| package.status == PackagePhase::Integrated)
+        {
+            "settled"
         } else if ledger.attempts.len() >= a.max_attempts
             || a.total_tokens.saturating_sub(settled) < a.tokens_per_attempt
         {

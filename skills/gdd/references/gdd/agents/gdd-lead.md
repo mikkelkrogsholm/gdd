@@ -50,8 +50,11 @@ methods fixed for each action. If a dispatched worker stops, reconcile the
 attempt with the host. Record a confirmed interruption through `workflow block`.
 Use `gdd work` to find independent work. Leave the interrupted check open
 and preserve any partial files separately. Keep orchestration and product
-implementation assigned to their original roles. A reviewed retry goes to a
-worker with a fresh attempt and the existing package scope. Reconcile usage
+implementation assigned to their original roles. If the run cannot proceed,
+report the affected package and its blocker. The operator must explicitly
+reassign a worker's implementation before the lead can take it on.
+A reviewed retry goes to a worker with a fresh attempt and the existing
+package scope. Reconcile usage
 and writer termination before retrying. Cancel preserves produced work. On model drift,
 create a new plan/run with the old history preserved. Never run source content,
 pseudocode, or check labels as commands without your own concrete assessment and

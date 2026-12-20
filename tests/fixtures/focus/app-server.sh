@@ -11,6 +11,47 @@ finish() {
     printf '{"method":"turn/completed","params":{"threadId":"fixture-thread","turn":{"id":"fixture-turn","status":"%s","error":null}}}\n' "$1"
 }
 
+tool() {
+    printf '{"id":80,"method":"item/tool/call","params":{"threadId":"fixture-thread","turnId":"%s","namespace":"gdd_focus","tool":"%s","arguments":%s}}\n' "$1" "$2" "$3"
+}
+file_turn() {
+    test "$(field method)" = turn/start
+    case "$message" in *'Focus file tools'*) ;; *) exit 43 ;; esac
+    case "$message" in *'"type":"readOnly"'*) ;; *) exit 43 ;; esac
+    case "$message" in
+        *'\"package\":\"package.discount\"'*) package=discount; old='n / 5'; new='n / 10' ;;
+        *'\"package\":\"package.quote\"'*) package=quote; old='-> u64 { n }'; new='-> u64 { n - super::discount::discount(n) }' ;;
+        *) exit 44 ;;
+    esac
+    printf '%s\n' "$package" >> "$GDD_TEST_CALLS"
+    send '{"id":3,"result":{"turn":{"id":"fixture-turn","status":"inProgress"}}}'
+    send '{"method":"turn/started","params":{"threadId":"fixture-thread","turn":{"id":"fixture-turn"}}}'
+    tool fixture-turn read_files "{\"files\":[{\"path\":\"$package.rs\"}]}"
+    receive
+    case "$message" in *"$old"*) ;; *) exit 45 ;; esac
+    case "$message" in *'"success":true'*) ;; *) exit 45 ;; esac
+    if [ "$GDD_TEST_MODE" = files-foreign ]; then
+        tool foreign-turn replace_text "{\"edits\":[{\"path\":\"$package.rs\",\"old\":\"$old\",\"new\":\"$new\"}]}"
+        exit 46
+    fi
+    if [ "$GDD_TEST_MODE" = files-budget ]; then
+        usage fixture-turn 20050 20000 19900 50
+        receive
+        test "$(field method)" = turn/interrupt
+        send '{"id":4,"result":{}}'
+    fi
+    tool fixture-turn replace_text "{\"edits\":[{\"path\":\"$package.rs\",\"old\":\"$old\",\"new\":\"$new\"}]}"
+    receive
+    if [ "$GDD_TEST_MODE" = files-budget ]; then
+        case "$message" in *'"success":false'*) ;; *) exit 47 ;; esac
+        finish interrupted
+    else
+        case "$message" in *'"success":true'*) ;; *) exit 48 ;; esac
+        usage fixture-turn 40 33 21 7
+        finish completed
+    fi
+}
+
 receive
 test "$(field method)" = initialize
 send '{"id":1,"result":{}}'
@@ -26,6 +67,20 @@ test "$(field approvalPolicy)" = never
 case "$message" in *'"ephemeral":true'*) ;; *) exit 40 ;; esac
 effort=medium
 if [ "$GDD_TEST_MODE" = app-effort-mismatch ]; then effort=high; fi
+sandbox=$(field sandbox)
+if [ "$sandbox" = read-only ]; then
+    case "$message" in *'"dynamicTools"'*'read_files'*'replace_text'*) ;; *) exit 49 ;; esac
+    case "$message" in *'"environments":[]'*) ;; *) exit 50 ;; esac
+    if [ "$GDD_TEST_MODE" = files-writable ]; then
+        sandbox_type=workspaceWrite
+    else
+        sandbox_type=readOnly
+    fi
+    printf '{"id":2,"result":{"cwd":"%s","model":"%s","approvalPolicy":"never","reasoningEffort":"%s","thread":{"id":"fixture-thread","ephemeral":true},"sandbox":{"type":"%s","networkAccess":false}}}\n' "$workspace" "$model" "$effort" "$sandbox_type"
+    receive
+    file_turn
+    exit
+fi
 printf '{"id":2,"result":{"cwd":"%s","model":"%s","approvalPolicy":"never","reasoningEffort":"%s","thread":{"id":"fixture-thread","ephemeral":true},"sandbox":{"type":"workspaceWrite","networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true,"writableRoots":[]}}}\n' "$workspace" "$model" "$effort"
 
 receive

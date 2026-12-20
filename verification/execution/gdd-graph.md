@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=ee0a506e487c4b2681381a16af68c3267d78dfc9265e71c9ac27f55612587f82 -->
+<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=fbfa3f7579bc797fb6e43c4709fdcf31b583272d3c5668c6569ef7e32500b682 -->
 # Focused execution with reviewed continuation
 
 Graph navigation for `project.gdd.execution`.
@@ -137,7 +137,7 @@ rule · Select a ready package in approved order only after all required integra
 
 ### `rule.observe`
 
-rule · Capture startup, package, effective dependency and shared budget status from the current journal and matching host data.
+rule · Capture startup, package, effective dependency and shared budget status from the current journal and matching host data. Show settled accounting after all packages integrate when usage and time are current, even at the attempt ceiling.
 
 <a name="gdd-node-rule.preflight"></a>
 
@@ -203,7 +203,7 @@ scenario · A startup result is stale, a check lacks evidence, or the lead's fin
 
 ### `scenario.boundary.preflight`
 
-scenario · A source file or declared checker executable is missing.
+scenario · A source file or declared checker executable is missing, or the Linux Codex sandbox cannot start or contain writes.
 
 <a name="gdd-node-scenario.boundary.repair"></a>
 
@@ -275,7 +275,7 @@ scenario · Discount stops while tax is ready.
 
 ### `scenario.normal.observe`
 
-scenario · A current journal contains two integrated packages with no final attestation.
+scenario · A current journal contains two integrated packages with no final attestation after using all allowed attempts.
 
 <a name="gdd-node-scenario.normal.preflight"></a>
 

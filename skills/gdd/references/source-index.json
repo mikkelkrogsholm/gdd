@@ -2,7 +2,7 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "c4ca8e6916ff2178072723abb6110cfff7113c35",
+    "git_base_revision": "ee3b8fde4165fb66510303a3df9aea08bb9c9585",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "7197a93c538635d1868a9b3e85ddc285dd4f3c327f9dc431b125acbb853a23e9",
+      "sha256": "df39b0f0ccdfc8782983b52c79c7545ad84f06eec4ccad9af6e4900b490e809f",
       "bytes": 7729
     },
     {
@@ -57,8 +57,8 @@
     {
       "path": "references/gdd/agents/gdd-lead.md",
       "source": "agents/gdd-lead.md",
-      "sha256": "9373349ba2151794e64ae4d20791be0e5e2f16eab0fe5e7e919fc5db807bdc4f",
-      "bytes": 4629
+      "sha256": "0192771f2b0094c87897ba84dab9f4fc4d1184564ebf3a8cce1d0b6a7d07b0ce",
+      "bytes": 4797
     },
     {
       "path": "references/gdd/agents/gdd-worker.md",
@@ -87,8 +87,8 @@
     {
       "path": "references/gdd/docs/focus.md",
       "source": "docs/focus.md",
-      "sha256": "4549840ec328540239e787ddbed0073e55a1aae760c98b56d75be6b70f9e9274",
-      "bytes": 28573
+      "sha256": "c608308498efa18264e31a2901d6dc5b633956052031e7cd8bf3825030833252",
+      "bytes": 31268
     },
     {
       "path": "references/gdd/docs/guard.md",
@@ -135,8 +135,8 @@
     {
       "path": "references/gdd/docs/work-overview.md",
       "source": "docs/work-overview.md",
-      "sha256": "5ed9c8f3b50d3e328118ac7e702e9e4b747afbad4041bd5e912335908bd35117",
-      "bytes": 7362
+      "sha256": "44ff4445978f9c6179b512e8a1fea617e4eeccd3c2b9ac95f91e5a4a5bca2922",
+      "bytes": 7500
     },
     {
       "path": "references/gdd/docs/workspaces.md",
@@ -573,14 +573,14 @@
     {
       "path": "references/gdd/verification/execution/claims.md",
       "source": "verification/execution/claims.md",
-      "sha256": "1d65fc318ad9e23f119149f61866f296bea6db96d834e45652366625ad4531cc",
-      "bytes": 17449
+      "sha256": "6f57d2ed8b26e31d56dbd520496795f7abee86125caccd90b4234c4f996b2e6e",
+      "bytes": 19835
     },
     {
       "path": "references/gdd/verification/execution/codex-budget.md",
       "source": "verification/execution/codex-budget.md",
-      "sha256": "60c717f5a44598aa15efc4517924fb516eaf7fc2a9680d7fc6ac6701c308dcf4",
-      "bytes": 5454
+      "sha256": "ab69225abcb4cf5b9fb5015de87e12996f4348dd2ada73fc10d4b94098fb9532",
+      "bytes": 6904
     },
     {
       "path": "references/gdd/verification/execution/codex-pilot.md",
@@ -591,14 +591,14 @@
     {
       "path": "references/gdd/verification/execution/gdd-graph.md",
       "source": "verification/execution/gdd-graph.md",
-      "sha256": "54c23025546c71407a0247efe1b2011c65c8a1807167f071a271bff2caeb6b31",
-      "bytes": 28417
+      "sha256": "8546e3686f402770a7b4e64a159d3968927e8ea48d2dc3ca751af55b6dfff83b",
+      "bytes": 28624
     },
     {
       "path": "references/gdd/verification/execution/gdd.json",
       "source": "verification/execution/gdd.json",
-      "sha256": "c2b4d12596211d7e85982e0acb4d47d48c35ac9d8d7d2fb0fd87695748b45c08",
-      "bytes": 71312
+      "sha256": "8926c7d52208034a6b478952553bb1407ad44c5f9c9c42efe4a1cdbc299b1335",
+      "bytes": 72901
     },
     {
       "path": "references/gdd/verification/execution/harness-pilot.md",
@@ -615,8 +615,8 @@
     {
       "path": "references/gdd/verification/execution/records.json",
       "source": "verification/execution/records.json",
-      "sha256": "a584515a15104e129fddd5a1d06db427af9c8d39de11d9c67e7b0b66f0157893",
-      "bytes": 7550
+      "sha256": "e48fef91d362f05f0ec553325c9b5b3f6de3e35daa3820db6af3e3159cdf2617",
+      "bytes": 8021
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",

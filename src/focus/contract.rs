@@ -30,6 +30,40 @@ pub(super) enum CodexTransport {
     #[default]
     Exec,
     AppServer,
+    AppServerFiles,
+}
+
+impl CodexTransport {
+    pub(super) fn app_server(self) -> bool {
+        self != Self::Exec
+    }
+
+    pub(super) fn file_tools(self) -> bool {
+        self == Self::AppServerFiles
+    }
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct FileScope {
+    pub read: BTreeSet<String>,
+    pub write: BTreeSet<String>,
+}
+
+impl FileScope {
+    pub(super) fn from_item(item: &Json) -> io::Result<Self> {
+        let paths = |field: &str| {
+            serde_json::from_value(item["brief"][field].clone()).map_err(io::Error::from)
+        };
+        Ok(Self {
+            read: paths("read_resources")?,
+            write: paths("write_resources")?,
+        })
+    }
+
+    pub(super) fn readable(&self, path: &str) -> bool {
+        self.read.contains(path) || self.write.contains(path)
+    }
 }
 
 #[derive(Deserialize)]
@@ -120,8 +154,12 @@ impl Agent {
         });
         if mode != "docker-native" {
             execution["codex_transport"] = json!(transport);
-            if transport == CodexTransport::AppServer {
+            if transport.app_server() {
                 execution["token_enforcement"] = json!("codex-observed-gross-interrupt");
+            }
+            if transport.file_tools() {
+                execution["workspace_access"] = json!("package-file-tools");
+                execution["worker_shell"] = json!(false);
             }
         }
         execution
@@ -252,7 +290,7 @@ impl Contract {
                 "Codex requires a per-attempt limit in the positive signed 64-bit range.",
             ));
         }
-        if spec.codex_transport == CodexTransport::AppServer && !spec.uses_codex() {
+        if spec.codex_transport.app_server() && !spec.uses_codex() {
             return Err(invalid("The App Server transport requires a Codex worker."));
         }
         Ok(spec)

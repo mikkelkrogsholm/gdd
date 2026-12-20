@@ -191,6 +191,7 @@ struct FocusArgs {
     /// gdd-focus/0.1 JSON for the frozen plan. Choose runner=docker or runner=codex.
     /// For Docker with Codex login, set agents.<name>.harness.type=codex.
     /// Either Codex route accepts codex_transport=app-server for observed gross-token stops.
+    /// Use app-server-files for approved file edits with host-run checks and no worker shell.
     #[arg(long)]
     contract: PathBuf,
 }
@@ -211,7 +212,7 @@ enum FocusCommand {
     },
     /// Inspect the worker route, model, budgets and next batch without starting agents.
     #[command(
-        long_about = "Inspect the worker route, model, budgets and next batch without starting agents.\n\nUse gdd focus doctor to find runtimes and existing login. Preview accepts a draft contract pinned to the frozen plan. It does not check the host, approve a launch or spend tokens."
+        long_about = "Inspect the worker route, model, budgets and next batch without starting agents.\n\nPreview accepts a draft contract pinned to the frozen plan. Use gdd work to read an existing run without a Focus contract. When preparing to dispatch a worker, use gdd focus doctor and preflight to check the runtime and host."
     )]
     Preview(FocusArgs),
     /// Check the approved local host, source and selected runner before spending tokens.

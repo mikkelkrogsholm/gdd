@@ -1,6 +1,8 @@
 //! Supervise one Codex App Server turn over a private stdio connection.
-use super::{Usage, rollout_budget};
-use crate::focus::contract::ThinkingBudget;
+use super::{Usage, WORKSPACE_WRITE_BOUNDARY, rollout_budget};
+#[path = "file_tools.rs"]
+mod file_tools;
+use crate::focus::contract::{FileScope, ThinkingBudget};
 use crate::focus::runner::Outcome;
 use crate::focus::{Json, fs, invalid, io, json, now_ms, parse};
 use crate::host::process::{Execution, collect_group, terminate};
@@ -22,6 +24,15 @@ pub(in crate::focus) struct Request<'a> {
     pub prompt: &'a str,
     pub deadline_ms: u64,
     pub limit: u64,
+    pub files: Option<&'a FileScope>,
+}
+
+fn sandbox_mode(request: &Request<'_>) -> &'static str {
+    if request.files.is_some() {
+        "read-only"
+    } else {
+        "workspace-write"
+    }
 }
 
 fn configure(cmd: &mut Command, request: &Request<'_>) -> io::Result<()> {
@@ -71,16 +82,17 @@ fn configure(cmd: &mut Command, request: &Request<'_>) -> io::Result<()> {
             "hooks",
         ])
         .args(["--disable", "multi_agent", "--disable", "multi_agent_v2"])
-        .args(["-c", "project_root_markers=[]", "-c", "mcp_servers={}"])
         .args([
             "-c",
-            "approval_policy=\"never\"",
+            "project_root_markers=[]",
             "-c",
-            "sandbox_mode=\"workspace-write\"",
+            "mcp_servers={}",
+            "-c",
+            "agents.enabled=false",
         ])
-        .args(["-c", "sandbox_workspace_write.network_access=false"])
-        .args(["-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true"])
-        .args(["-c", "sandbox_workspace_write.exclude_slash_tmp=true"])
+        .args(["-c", "approval_policy=\"never\""])
+        .arg("-c")
+        .arg(format!("sandbox_mode=\"{}\"", sandbox_mode(request)))
         .args([
             "-c",
             "analytics.enabled=false",
@@ -91,6 +103,26 @@ fn configure(cmd: &mut Command, request: &Request<'_>) -> io::Result<()> {
         .arg(format!("projects={{{root}={{trust_level=\"untrusted\"}}}}"))
         .arg("-c")
         .arg(rollout_budget(request.limit));
+    if request.files.is_some() {
+        cmd.args([
+            "--disable",
+            "shell_tool",
+            "--disable",
+            "unified_exec",
+            "--disable",
+            "shell_snapshot",
+            "--disable",
+            "goals",
+            "-c",
+            "web_search=\"disabled\"",
+        ]);
+        cmd.arg("-c").arg(format!(
+            "features.code_mode={{enabled=false,direct_only_tool_namespaces=[\"{}\"]}}",
+            file_tools::NAMESPACE
+        ));
+    } else {
+        cmd.args(WORKSPACE_WRITE_BOUNDARY);
+    }
     if let Some(effort) = request.effort {
         cmd.arg("-c").arg(format!(
             "model_reasoning_effort={}",
@@ -100,21 +132,28 @@ fn configure(cmd: &mut Command, request: &Request<'_>) -> io::Result<()> {
     Ok(())
 }
 
-pub(in crate::focus) fn probe(workspace: &Path, limit: u64) -> io::Result<()> {
+pub(in crate::focus) fn probe(workspace: &Path, limit: u64, file_tools: bool) -> io::Result<()> {
     let state = tempfile::tempdir()?;
+    let files = FileScope::default();
     let mut command = Command::new("codex");
-    configure(
-        &mut command,
-        &Request {
-            workspace,
-            state: state.path(),
-            model: None,
-            effort: None,
-            prompt: "",
-            deadline_ms: 0,
-            limit,
-        },
-    )?;
+    let workspace = workspace.canonicalize()?;
+    let request = Request {
+        workspace: &workspace,
+        state: state.path(),
+        model: None,
+        effort: None,
+        prompt: "",
+        deadline_ms: 0,
+        limit,
+        files: file_tools.then_some(&files),
+    };
+    configure(&mut command, &request)?;
+    if file_tools {
+        command.arg("--stdio");
+        let mut session = Session::start(command, true)?;
+        session.thread(&request, Instant::now() + Duration::from_secs(5))?;
+        return session.stop();
+    }
     command.arg("--print-startup-config").stdin(Stdio::null());
     if matches!(collect_group(command, Duration::from_secs(5))?, Execution::Completed(output)
         if output.status.success() && parse(&output.stdout).is_ok_and(|config| config["appServerVersion"].is_string()))
@@ -216,13 +255,7 @@ impl Session {
             frame.extend_from_slice(&bytes[..size]);
             self.pipe.consume(size);
             if end.is_some() {
-                let message = parse(&frame)?;
-                if message.get("id").is_some() && message.get("method").is_some() {
-                    return Err(invalid(
-                        "The worker requested host input outside its approved turn.",
-                    ));
-                }
-                return Ok(message);
+                return parse(&frame);
             }
         }
     }
@@ -230,6 +263,7 @@ impl Session {
     fn reply(&mut self, id: u64, until: Instant) -> io::Result<Json> {
         loop {
             let message = self.receive(until)?;
+            reject_server_request(&message)?;
             if message["id"] == id {
                 return message
                     .get("result")
@@ -240,10 +274,19 @@ impl Session {
     }
 
     fn thread(&mut self, request: &Request<'_>, until: Instant) -> io::Result<String> {
-        self.send(json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"gdd-focus","version":env!("CARGO_PKG_VERSION")}}}), until)?;
+        let mut init =
+            json!({"clientInfo":{"name":"gdd-focus","version":env!("CARGO_PKG_VERSION")}});
+        if request.files.is_some() {
+            init["capabilities"] = json!({"experimentalApi":true});
+        }
+        self.send(json!({"id":1,"method":"initialize","params":init}), until)?;
         self.reply(1, until)?;
         self.send(json!({"method":"initialized"}), until)?;
-        let mut params = json!({"cwd":request.workspace,"ephemeral":true,"approvalPolicy":"never","sandbox":"workspace-write"});
+        let mut params = json!({"cwd":request.workspace,"ephemeral":true,"approvalPolicy":"never","sandbox":sandbox_mode(request)});
+        if request.files.is_some() {
+            params["dynamicTools"] = file_tools::definitions();
+            params["environments"] = json!([]);
+        }
         if let Some(model) = request.model {
             params["model"] = json!(model);
         }
@@ -260,13 +303,7 @@ impl Session {
             || request
                 .effort
                 .is_some_and(|effort| reply["reasoningEffort"] != json!(effort))
-            || sandbox["type"] != "workspaceWrite"
-            || sandbox["networkAccess"] != false
-            || sandbox["excludeTmpdirEnvVar"] != true
-            || sandbox["excludeSlashTmp"] != true
-            || sandbox["writableRoots"]
-                .as_array()
-                .is_none_or(|roots| roots.iter().any(|root| root != &json!(request.workspace)))
+            || !approved_sandbox(sandbox, request)
         {
             return Err(invalid(
                 "App Server did not confirm the approved ephemeral worker, model, effort and sandbox.",
@@ -274,6 +311,28 @@ impl Session {
         }
         id(&reply["thread"]["id"]).map(str::to_owned)
     }
+}
+
+fn approved_sandbox(sandbox: &Json, request: &Request<'_>) -> bool {
+    if request.files.is_some() {
+        return sandbox["type"] == "readOnly" && sandbox["networkAccess"] == false;
+    }
+    sandbox["type"] == "workspaceWrite"
+        && sandbox["networkAccess"] == false
+        && sandbox["excludeTmpdirEnvVar"] == true
+        && sandbox["excludeSlashTmp"] == true
+        && sandbox["writableRoots"]
+            .as_array()
+            .is_some_and(|roots| roots.iter().all(|root| root == &json!(request.workspace)))
+}
+
+fn reject_server_request(message: &Json) -> io::Result<()> {
+    if message.get("id").is_some() && message.get("method").is_some() {
+        return Err(invalid(
+            "The worker requested host input outside its approved turn.",
+        ));
+    }
+    Ok(())
 }
 
 fn id(value: &Json) -> io::Result<&str> {
@@ -330,21 +389,59 @@ impl Turn {
         request: &Request<'_>,
         until: Instant,
     ) -> io::Result<Outcome> {
-        session.send(json!({"id":3,"method":"turn/start","params":{
-            "threadId":thread,"input":[{"type":"text","text":request.prompt}],
-            "cwd":request.workspace,"approvalPolicy":"never","sandboxPolicy":{
-                "type":"workspaceWrite","writableRoots":[request.workspace],"networkAccess":false,
-                "excludeTmpdirEnvVar":true,"excludeSlashTmp":true
-            }
-        }}), until)?;
+        let file_mode = request.files.is_some();
+        let guidance = if file_mode {
+            file_tools::INSTRUCTIONS
+        } else {
+            ""
+        };
+        let policy = if file_mode {
+            json!({"type":"readOnly","networkAccess":false})
+        } else {
+            json!({"type":"workspaceWrite","writableRoots":[request.workspace],"networkAccess":false,
+                "excludeTmpdirEnvVar":true,"excludeSlashTmp":true})
+        };
+        let mut params = json!({
+            "threadId":thread,"input":[{"type":"text","text":format!("{}{guidance}", request.prompt)}],
+            "cwd":request.workspace,"approvalPolicy":"never","sandboxPolicy":policy
+        });
+        if file_mode {
+            params["environments"] = json!([]);
+        }
+        session.send(json!({"id":3,"method":"turn/start","params":params}), until)?;
+        let mut file_calls = 0;
         loop {
-            let message = session.receive(self.interrupt.unwrap_or(until))?;
+            let until = self.interrupt.unwrap_or(until);
+            let message = session.receive(until)?;
+            let params = &message["params"];
+            if let Some(files) = request.files
+                && message["method"] == "item/tool/call"
+                && message
+                    .get("id")
+                    .is_some_and(|id| id.is_u64() || id.is_string())
+                && params["threadId"] == thread
+                && self.acknowledged
+                && self.id.as_deref() == params["turnId"].as_str()
+            {
+                file_calls += 1;
+                let result = if self.interrupt.is_some() {
+                    file_tools::denied("The turn has reached its token limit.")
+                } else {
+                    time_left(until)?;
+                    if file_calls > file_tools::MAX_CALLS {
+                        return Err(invalid("The turn exceeded its file call limit."));
+                    }
+                    file_tools::call(request.workspace, files, params)?
+                };
+                session.send(json!({"id":message["id"],"result":result}), until)?;
+                continue;
+            }
+            reject_server_request(&message)?;
             if message["id"] == 3 {
                 self.identify(&message["result"]["turn"]["id"])?;
                 self.acknowledged = true;
                 continue;
             }
-            let params = &message["params"];
             if params["threadId"] != thread {
                 continue;
             }

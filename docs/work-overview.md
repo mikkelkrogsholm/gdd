@@ -67,6 +67,8 @@ the captured information, so review them before sharing.
 CLI and viewer also show a local Focus startup result when it applies to the
 captured journal head. If the run is active and all packages have integrated,
 both show **Awaiting acceptance**. The status survives package filtering.
+When usage is known and the deadline is open, the Focus meter shows settled
+accounting even if the run has used its last allowed attempt.
 
 ## Replay the example
 
