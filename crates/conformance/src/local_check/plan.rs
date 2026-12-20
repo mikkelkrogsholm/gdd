@@ -92,7 +92,21 @@ pub(super) fn commands(quick: bool, root: &Path, output: &Path) -> Vec<(&'static
             skill("run", &["--", "verify", "skills/gdd"]),
         ),
     ]);
-    if !quick {
+    if quick {
+        commands.push((
+            "skill-focus-preview",
+            workspace(
+                "test",
+                &[
+                    "-p",
+                    "gdd",
+                    "--test",
+                    "rust_focus",
+                    "the_portable_skill_preview_matches_the_current_cli",
+                ],
+            ),
+        ));
+    } else {
         for suite in SUITES {
             let mut command = workspace("run", &["-p", "gdd-conformance", "--", "--checkout"]);
             command

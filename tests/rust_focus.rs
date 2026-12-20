@@ -1,8 +1,8 @@
 //! Run the real CLI against a verified workflow. No provider or Docker daemon required.
 use serde_json::{Value as Json, json};
-use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
+use std::{ffi::OsStr, fs};
 
 const FIXTURE: &str = "examples/agent-native";
 
@@ -52,6 +52,81 @@ fn report(result: Output) -> Json {
         String::from_utf8_lossy(&result.stderr)
     );
     serde_json::from_slice(&result.stdout).unwrap()
+}
+
+#[test]
+fn the_portable_skill_preview_matches_the_current_cli() {
+    let scratch = tempfile::tempdir().unwrap();
+    let standalone = Path::new("skills/gdd/references/gdd");
+    // The Rust source archive contains the canonical example and guide.
+    let assets = if Path::new("skills/gdd").is_dir() {
+        standalone
+    } else {
+        Path::new(".")
+    };
+    let guide = fs::read_to_string(assets.join("docs/focus.md")).unwrap();
+    assert_eq!(
+        guide,
+        fs::read_to_string("docs/focus.md").unwrap(),
+        "Regenerate the bundled Focus guide after changing its source."
+    );
+    for path in [
+        "examples/agent-native/REQUIREMENTS.md",
+        "examples/agent-native/model.gdd.json",
+        "examples/agent-native/model.records.json",
+        "examples/agent-native/workflow.plan.json",
+        "examples/focus/quote-docker-codex.json",
+    ] {
+        let destination = scratch.path().join(path);
+        fs::create_dir_all(destination.parent().unwrap()).unwrap();
+        fs::copy(assets.join(path), destination).unwrap();
+    }
+
+    let guide = guide.replace("\r\n", "\n");
+    let example = guide
+        .split_once("<!-- focus-preview-example -->")
+        .and_then(|(_, text)| text.split_once("```sh\n"))
+        .and_then(|(_, text)| text.split_once("\n```"))
+        .expect("The Focus guide needs a runnable preview example.")
+        .0;
+    let run = scratch.path().join("run");
+    let invoke = |line: &str, allowed: [&str; 3]| {
+        let args: Vec<_> = line.split_ascii_whitespace().collect();
+        assert!(
+            args.starts_with(&allowed),
+            "Unexpected example command: {line}"
+        );
+        report(
+            Command::new(env!("CARGO_BIN_EXE_gdd"))
+                .current_dir(scratch.path().join(FIXTURE))
+                .env("PATH", scratch.path())
+                .args(args[1..].iter().map(|arg| match *arg {
+                    "\"$scratch/run\"" => run.as_os_str(),
+                    literal => OsStr::new(literal),
+                }))
+                .output()
+                .unwrap(),
+        )
+    };
+    let steps: Vec<_> = example.lines().collect();
+    let [verify, create, preview] = steps.as_slice() else {
+        panic!("Expected verify, create and preview commands in the Focus guide.");
+    };
+    invoke(verify, ["gdd", "workflow", "verify"]);
+    invoke(create, ["gdd", "workflow", "create"]);
+    let result = invoke(preview, ["gdd", "focus", "preview"]);
+    assert_eq!(result["status"], "ready");
+    assert_eq!(result["execution"]["coder"]["mode"], "docker-codex");
+    assert_eq!(
+        result["execution"]["coder"]["codex_transport"],
+        "app-server"
+    );
+    assert_eq!(result["batch"][0]["brief"]["package"], "package.discount");
+    assert_eq!(result["batch"][1]["brief"]["package"], "package.tax");
+    assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+    assert_eq!(result["attempts"], json!([]));
+    assert_eq!(fs::read_dir(run.join("events")).unwrap().count(), 0);
+    assert!(!run.join("focus.json").exists());
 }
 
 #[test]
@@ -247,6 +322,12 @@ printf '{"type":"stream_stopped","agent_name":"%s","reason":"normal","finish_rea
                 &d.join("codex"),
                 r#"#!/bin/sh
 set -eu
+if [ "$1" = -c ]; then
+    case "$2" in features.rollout_budget=*limit_tokens=20000,*) ;; *) exit 70 ;; esac
+    test "$3 $4" = 'features list'
+    printf '%s\n' 'rollout_budget under development true'
+    exit 0
+fi
 [ "$1" = exec ]
 printf '%s\n' "$@" >args
 cat >brief.json
@@ -276,6 +357,11 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
             ] {
                 assert!(args.lines().any(|arg| arg == line), "missing {line}");
             }
+            assert!(args.lines().any(|arg| {
+                arg.starts_with(
+                    "features.rollout_budget={enabled=true,enforce_limit=true,limit_tokens=20000,",
+                )
+            }));
             let meter = monitor(d).focus.unwrap();
             if interrupted {
                 assert_eq!(result["status"], "reconcile");
@@ -288,6 +374,12 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
             } else {
                 assert_eq!(result["status"], "accepted");
                 assert_eq!(meter.settled_tokens, 135);
+                assert_eq!(
+                    result["attempts"][0]["codex_usage"],
+                    json!({
+                        "uncached_input_tokens":14,"cached_input_tokens":24,"output_tokens":7
+                    })
+                );
                 assert_eq!(calls(d), 3);
                 assert_eq!(
                     stopped(execute(d, &contract))["status"],

@@ -1,5 +1,5 @@
 //! Observe local execution prerequisites without starting a model or exposing CLI output.
-use super::contract::CodexHarness;
+use super::contract::{CodexHarness, CodexTransport};
 use super::{Json, Path, invalid, io, json, parse};
 use crate::host::process::{Execution, collect_group};
 use std::process::{Command, Output, Stdio};
@@ -9,20 +9,26 @@ pub fn capabilities() -> Json {
     json!({
         "contract_format":"gdd-focus/0.1",
         "doctor_command":"gdd focus doctor --format json",
+        "codex_transport_field":"codex_transport",
+        "codex_transports":["exec", "app-server"],
+        "checkpoint_policy_field":"checkpoint_review",
         "routes":[
             {"id":"docker-native","runner":"docker","authentication":"Docker Agent model provider",
                 "model_field":"agents.<name>.model","model_syntax":"provider/model",
                 "effort_field":"agents.<name>.thinking_budget",
-                "token_accounting":"docker-run-counter","native_tool_permissions":true},
+                "token_accounting":"docker-run-counter","token_enforcement":"docker-run-budget",
+                "native_tool_permissions":true,"hard_token_limit":false},
             {"id":"codex","runner":"codex","authentication":"existing Codex CLI login",
                 "model_field":"agents.<name>.model","model_syntax":"Codex model ID",
                 "effort_field":"agents.<name>.thinking_budget",
-                "token_accounting":"codex-terminal-usage","native_tool_permissions":false},
+                "token_accounting":"codex-terminal-usage","token_enforcement":"codex-rollout-budget",
+                "native_tool_permissions":false,"hard_token_limit":false},
             {"id":"docker-codex","runner":"docker","harness":"codex","authentication":"existing Codex CLI login",
                 "harness_field":"agents.<name>.harness.type",
                 "model_field":"agents.<name>.harness.model","model_syntax":"Codex model ID or CLI default",
                 "effort_field":"agents.<name>.harness.effort","efforts":["low","medium","high","xhigh"],
-                "token_accounting":"guarded-codex-terminal-usage","native_tool_permissions":false,
+                "token_accounting":"guarded-codex-terminal-usage","token_enforcement":"codex-rollout-budget",
+                "native_tool_permissions":false,"hard_token_limit":false,
                 "native_docker_budget":false,"requires":"GDD CLI on a Unix host with a trusted workspace supervisor"}
         ]
     })
@@ -74,6 +80,39 @@ fn codex_login(dir: &Path) -> &'static str {
     } else {
         "unknown"
     }
+}
+
+pub(super) fn check_codex_budget(dir: &Path, limit: u64) -> io::Result<()> {
+    let setting = super::codex::rollout_budget(limit);
+    let confirmed = probe(dir, "codex", &["-c", &setting, "features", "list"])
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .is_some_and(|output| {
+            output.lines().any(|line| {
+                let mut fields = line.split_whitespace();
+                fields.next() == Some("rollout_budget") && fields.last() == Some("true")
+            })
+        });
+    if confirmed {
+        Ok(())
+    } else {
+        Err(invalid(
+            "Codex CLI did not confirm the requested rollout budget. Check or update Codex CLI before running this plan.",
+        ))
+    }
+}
+
+pub(super) fn check_codex(dir: &Path, limit: u64, transport: CodexTransport) -> io::Result<()> {
+    check_codex_budget(dir, limit)?;
+    if transport == CodexTransport::AppServer {
+        #[cfg(unix)]
+        return super::codex::app_server::probe(dir, limit);
+        #[cfg(not(unix))]
+        return Err(invalid(
+            "The Codex App Server transport requires a Unix supervisor.",
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn harness_config(model: Option<&str>) -> Json {
@@ -156,7 +195,12 @@ pub fn doctor() -> io::Result<Json> {
                 .any(|p| p["found"] == true)
     });
     let config_ok = present(&docker_agent) && harness_probe(dir, None)?;
-    let ready = if present(&codex) && login == "authenticated" {
+    let rollout_ok = present(&codex) && check_codex_budget(dir, 20_000).is_ok();
+    #[cfg(unix)]
+    let app_server_ok = rollout_ok && super::codex::app_server::probe(dir, 20_000).is_ok();
+    #[cfg(not(unix))]
+    let app_server_ok = false;
+    let ready = if rollout_ok && login == "authenticated" {
         "prerequisites_observed"
     } else {
         "needs_setup"
@@ -185,6 +229,10 @@ pub fn doctor() -> io::Result<Json> {
                 ready,
                 "Reuse this Codex CLI login. Select runner=codex and an approved CLI model ID.",
             ),
+            Some("codex") if login == "authenticated" => (
+                ready,
+                "Reuse the existing login. Check or update Codex CLI to enable the required rollout budget.",
+            ),
             Some("codex") => (
                 ready,
                 "Install Codex CLI or check its login status under the execution user.",
@@ -201,7 +249,7 @@ pub fn doctor() -> io::Result<Json> {
             }
             _ => (
                 "needs_setup",
-                "Check Docker Agent configuration support, Codex CLI login and the GDD workspace supervisor. The direct Codex route is independent.",
+                "Check Docker Agent configuration, Codex CLI login and its rollout budget support, and the GDD workspace supervisor. The direct Codex route is independent of Docker Agent.",
             ),
         };
         route["status"] = json!(status);
@@ -213,13 +261,16 @@ pub fn doctor() -> io::Result<Json> {
             "docker":{"available":present(&docker),"version":version(docker.as_ref(),"Docker version "),"engine_reachable":engine},
             "docker_agent":{"available":present(&docker_agent),"version":version(docker_agent.as_ref(),"docker agent version "),
                 "native_provider_detected":provider_ready,"codex_harness_configuration":if config_ok {"verified"} else {"unconfirmed"}},
-            "codex":{"available":present(&codex),"version":version(codex.as_ref(),"codex-cli "),"login":login}
+            "codex":{"available":present(&codex),"version":version(codex.as_ref(),"codex-cli "),"login":login,
+                "rollout_budget_configuration":if rollout_ok {"verified"} else {"unconfirmed"},
+                "app_server_configuration":if app_server_ok {"verified"} else {"unconfirmed"}}
         },
         "routes":catalog["routes"],
+        "available_codex_transport":(rollout_ok && app_server_ok).then_some("app-server"),
         "preferred_docker_route":if config_ok && ready == "prerequisites_observed" && super::docker::bridge_available() {
             Some("docker-codex")
         } else if provider_ready == Some(true) { Some("docker-native") } else { None },
-        "scope":"Local prerequisites only. Model access, authorization and workspace isolation are checked separately."
+        "scope":"Local prerequisites only. Model access, authorization and workspace isolation are checked separately. The Codex rollout guard uses native units and a response can exceed its remaining allowance."
     }))
 }
 
@@ -227,7 +278,7 @@ pub fn doctor_text(report: &Json) -> String {
     use std::fmt::Write as _;
     let tools = &report["tools"];
     let mut text = format!(
-        "Focus execution\n\nDocker {} · engine {}\nDocker Agent {} · Codex harness configuration {}\nCodex CLI {} · login {}\n\n",
+        "Focus execution\n\nDocker {} · engine {}\nDocker Agent {} · Codex harness configuration {}\nCodex CLI {} · login {} · rollout budget configuration {} · App Server configuration {}\n\n",
         tools["docker"]["version"].as_str().unwrap_or("unconfirmed"),
         if tools["docker"]["engine_reachable"] == true {
             "reachable"
@@ -241,10 +292,23 @@ pub fn doctor_text(report: &Json) -> String {
             .as_str()
             .unwrap_or("unconfirmed"),
         tools["codex"]["version"].as_str().unwrap_or("unconfirmed"),
-        tools["codex"]["login"].as_str().unwrap_or("unknown")
+        tools["codex"]["login"].as_str().unwrap_or("unknown"),
+        tools["codex"]["rollout_budget_configuration"]
+            .as_str()
+            .unwrap_or("unconfirmed"),
+        tools["codex"]["app_server_configuration"]
+            .as_str()
+            .unwrap_or("unconfirmed")
     );
     if let Some(route) = report["preferred_docker_route"].as_str() {
         writeln!(text, "Preferred Docker route · {route}\n").unwrap();
+    }
+    if report["available_codex_transport"] == "app-server" {
+        writeln!(
+            text,
+            "Set codex_transport=app-server in either Codex contract for observed gross-token stops.\n"
+        )
+        .unwrap();
     }
     for route in report["routes"].as_array().into_iter().flatten() {
         writeln!(

@@ -48,6 +48,8 @@
         "action.preflight": {"path": "src/focus/local_host.rs", "symbol": "LocalHost::preflight"},
         "action.repair": {"path": "src/focus/continuation.rs", "symbol": "consider"},
         "action.observe": {"path": "src/work_overview/progress.rs", "symbol": "work_report"},
+        "rule.settle": {"path": "src/focus/codex/app_server.rs", "symbol": "Turn::run"},
+        "rule.advance": {"path": "src/focus/local_host/checkpoint.rs", "symbol": "LocalHost::continue_checkpoint"},
         "check.mandate": {"path": "tests/rust_focus.rs", "symbol": "no_extra_authority_and_no_silent_truncation"},
         "check.next": {"path": "tests/rust_focus.rs", "symbol": "a_policy_block_preserves_independent_progress_and_cannot_repeat"},
         "check.brief": {"path": "tests/rust_focus.rs", "symbol": "preview_keeps_target_and_controls_but_does_not_dispatch"},

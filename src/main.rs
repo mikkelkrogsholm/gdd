@@ -190,6 +190,7 @@ struct FocusArgs {
     run: PathBuf,
     /// gdd-focus/0.1 JSON for the frozen plan. Choose runner=docker or runner=codex.
     /// For Docker with Codex login, set agents.<name>.harness.type=codex.
+    /// Either Codex route accepts codex_transport=app-server for observed gross-token stops.
     #[arg(long)]
     contract: PathBuf,
 }
@@ -215,7 +216,7 @@ enum FocusCommand {
     Preview(FocusArgs),
     /// Check the approved local host, source and selected runner before spending tokens.
     #[command(
-        long_about = "Check the approved local host, source and selected runner before spending tokens.\n\nUse gdd focus doctor to discover alternatives. Preflight checks the actual configuration for each selected Docker Codex harness. It does not dispatch workers or reserve tokens."
+        long_about = "Check the approved local host, source and selected runner before spending tokens.\n\nUse gdd focus doctor to discover alternatives. Preflight checks the selected Codex transport and any Docker Codex harness configuration. It does not dispatch workers or reserve tokens."
     )]
     Preflight {
         #[command(flatten)]
@@ -225,7 +226,7 @@ enum FocusCommand {
     },
     /// Execute approved packages until acceptance, review or a limit.
     #[command(
-        long_about = "Execute approved packages until acceptance, review or a limit.\n\nUse gdd focus doctor to detect Docker Agent, Codex CLI and its existing login. Set runner=docker for a Docker provider/model or for agents.<name>.harness.type=codex. Set runner=codex to use Codex CLI directly. Preview and preflight the reviewed contract before starting an isolated worker."
+        long_about = "Execute approved packages until acceptance, review or a limit.\n\nUse gdd focus doctor to detect Docker Agent, Codex CLI and its existing login. Set runner=docker for a Docker provider/model or for agents.<name>.harness.type=codex. Set runner=codex to use Codex CLI directly. Preview and preflight the reviewed contract before starting an isolated worker. The local host can retry the same stopped package once with a reviewed checkpoint when retry_review and checkpoint_review are approved and the original allowance still fits."
     )]
     Run {
         #[command(flatten)]

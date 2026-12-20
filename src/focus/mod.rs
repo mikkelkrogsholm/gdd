@@ -50,6 +50,12 @@ struct Attempt {
     package: String,
     reserved: u64,
     tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    codex_usage: Option<codex::Usage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    observed_codex_usage: Option<codex::Usage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checkpoint: Option<local_host::Checkpoint>,
     outcome: String,
 }
 
@@ -147,6 +153,19 @@ impl Ledger {
             && self.attempts.iter().enumerate().all(|(index, attempt)| {
                 attempt.id == format!("focus.{}", index + 1)
                     && attempt.reserved == tokens_per_attempt
+                    && attempt.codex_usage.is_none_or(|usage| {
+                        usage
+                            .total()
+                            .is_some_and(|tokens| attempt.tokens == Some(tokens))
+                    })
+                    && attempt.observed_codex_usage.is_none_or(|usage| {
+                        usage.total().is_some_and(|tokens| {
+                            attempt.tokens.is_none_or(|actual| actual >= tokens)
+                        })
+                    })
+                    && (attempt.checkpoint.is_none()
+                        || (attempt.tokens.is_some()
+                            && matches!(attempt.outcome.as_str(), "budget" | "deadline")))
                     && journal.state().packages.contains_key(&attempt.package)
                     && match dispatches.next() {
                         Some(event) => {

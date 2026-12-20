@@ -9,6 +9,8 @@ pub(super) struct Contract {
     pub plan_revision: String,
     #[serde(default)]
     pub runner: Runner,
+    #[serde(default)]
+    pub codex_transport: CodexTransport,
     pub queue: Vec<Item>,
     pub limits: Limits,
     pub agents: BTreeMap<String, Agent>,
@@ -20,6 +22,14 @@ pub(super) enum Runner {
     #[default]
     Docker,
     Codex,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(super) enum CodexTransport {
+    #[default]
+    Exec,
+    AppServer,
 }
 
 #[derive(Deserialize)]
@@ -98,21 +108,44 @@ impl Agent {
         }
     }
 
-    pub(super) fn execution(&self, runner: Runner) -> Json {
-        json!({
-            "runner":runner, "mode":self.mode(runner),
+    pub(super) fn execution(&self, runner: Runner, transport: CodexTransport) -> Json {
+        let mode = self.mode(runner);
+        let mut execution = json!({
+            "runner":runner, "mode":mode,
             "harness":self.harness,
             "model":self.harness.as_ref().map_or(self.model.as_deref(), |h| h.model.as_deref()),
-            "effort":self.harness.as_ref().map_or(self.thinking_budget, |h| h.effort)
-        })
+            "effort":self.harness.as_ref().map_or(self.thinking_budget, |h| h.effort),
+            "token_enforcement":if mode == "docker-native" { "docker-run-budget" } else { "codex-rollout-budget" },
+            "hard_token_limit": false
+        });
+        if mode != "docker-native" {
+            execution["codex_transport"] = json!(transport);
+            if transport == CodexTransport::AppServer {
+                execution["token_enforcement"] = json!("codex-observed-gross-interrupt");
+            }
+        }
+        execution
     }
 }
 
 impl Contract {
+    pub(super) fn uses_codex(&self) -> bool {
+        matches!(self.runner, Runner::Codex)
+            || self
+                .queue
+                .iter()
+                .any(|entry| self.agents[&entry.agent].harness.is_some())
+    }
+
     pub(super) fn execution(&self) -> serde_json::Map<String, Json> {
         self.agents
             .iter()
-            .map(|(name, agent)| (name.clone(), agent.execution(self.runner)))
+            .map(|(name, agent)| {
+                (
+                    name.clone(),
+                    agent.execution(self.runner, self.codex_transport),
+                )
+            })
             .collect()
     }
 
@@ -213,6 +246,14 @@ impl Contract {
                     "Invalid worker {name}. Use runner=docker with provider/model or harness.type=codex, or runner=codex with a CLI model ID. A harness has its own optional model and effort and uses one worker with no Docker tools or delegates."
                 )));
             }
+        }
+        if spec.uses_codex() && l.tokens_per_attempt > i64::MAX as u64 {
+            return Err(invalid(
+                "Codex requires a per-attempt limit in the positive signed 64-bit range.",
+            ));
+        }
+        if spec.codex_transport == CodexTransport::AppServer && !spec.uses_codex() {
+            return Err(invalid("The App Server transport requires a Codex worker."));
         }
         Ok(spec)
     }

@@ -74,7 +74,7 @@ fn events(bytes: &[u8], agent: &str, limit: u64) -> io::Result<Outcome> {
     } else {
         "completed"
     };
-    Ok(Outcome { tokens, reason })
+    Ok(Outcome::new(tokens, reason))
 }
 
 fn config(contract: &Contract, agent: &str, brief: &Json, ms: u64) -> Json {
@@ -164,10 +164,7 @@ pub(super) fn launch(
         .saturating_sub(now_ms()?)
         .min(contract.limits.attempt_seconds.saturating_mul(1000));
     if ms == 0 {
-        return Ok(Outcome {
-            tokens: Some(0),
-            reason: "deadline",
-        });
+        return Ok(Outcome::deadline(Some(0)));
     }
     let config_dir = tempfile::tempdir()?;
     let path = config_dir.path().join("team.yaml");
@@ -178,21 +175,12 @@ pub(super) fn launch(
     let cmd = command(workspace, config_dir.path(), agent, &item["brief"])?;
     let timeout = Duration::from_millis(ms.min(deadline.saturating_sub(now_ms()?)));
     if timeout.is_zero() {
-        return Ok(Outcome {
-            tokens: Some(0),
-            reason: "deadline",
-        });
+        return Ok(Outcome::deadline(Some(0)));
     }
     let start = Instant::now();
     match collect(cmd, timeout)? {
-        Execution::NotStarted(_) => Ok(Outcome {
-            tokens: Some(0),
-            reason: "unavailable",
-        }),
-        Execution::TimedOut { .. } => Ok(Outcome {
-            tokens: None,
-            reason: "deadline",
-        }),
+        Execution::NotStarted(_) => Ok(Outcome::new(Some(0), "unavailable")),
+        Execution::TimedOut { .. } => Ok(Outcome::deadline(None)),
         Execution::Completed(output) => {
             let mut observed = events(&output.stdout, agent, contract.limits.tokens_per_attempt)?;
             if start.elapsed() >= timeout || now_ms()? >= deadline {

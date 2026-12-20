@@ -41,7 +41,7 @@ impl Test {
         let t = Self {
             dir: tempfile::tempdir().unwrap(),
         };
-        for dir in ["source", "workers", "bin"] {
+        for dir in ["source", "workers", "bin", "codex-home"] {
             fs::create_dir(t.path(dir)).unwrap();
         }
         fs::write(
@@ -147,10 +147,21 @@ case "$1" in
     retry)
         test "$2" = focus.1
         case "$GDD_TEST_MODE" in
-            manual|manual-writer-active) test -f "$3/discount.rs" ;;
+            manual|manual-writer-active|app-*) test -f "$3/discount.rs" ;;
             *) test -f "$3/quote.rs" ;;
         esac
-        case "$GDD_TEST_MODE" in writer-active|manual-writer-active) exit 1 ;; esac ;;
+        case "$GDD_TEST_MODE" in writer-active|manual-writer-active|app-writer-active) exit 1 ;; esac ;;
+    checkpoint)
+        grep -Fq 'reviewed partial' "$(dirname "$2")/files/discount.rs"
+        revision=$(sed -n 's/^ *"checkpoint_revision": "\([^"]*\)".*/\1/p' "$2")
+        test -n "$revision"
+        case "$GDD_TEST_MODE" in
+            app-unknown) exit 1 ;;
+            app-deadline) tokens=750 ;;
+            app-underreported) tokens=20000 ;;
+            *) tokens=20080 ;;
+        esac
+        printf '{"attempt":"focus.1","checkpoint_revision":"%s","tokens_used":%s,"evidence":"fixture-response-meter"}\n' "$revision" "$tokens" ;;
     discount)
         printf '%s\n' 'mod discount; fn main() { assert_eq!(discount::discount(100), 10); }' > assertion.rs
         rustc assertion.rs -o assertion
@@ -167,7 +178,29 @@ set -eu
 case "$1" in
     --version) printf '%s\n' 'codex-cli 0.177.1'; exit 0 ;;
     login) test "$2" = status; printf '%s\n' 'Logged in using ChatGPT'; exit 0 ;;
+    app-server)
+        case " $* " in
+            *" --print-startup-config "*)
+                test "$GDD_TEST_MODE" != no-app-server
+                printf '%s\n' '{"appServerVersion":"0.177.1"}'; exit 0 ;;
+        esac
+        test -z "${GDD_FOCUS_CODEX_REQUEST:-}"
+        case " $* " in
+            *' features.rollout_budget={enabled=true,enforce_limit=true,limit_tokens=20000,'*' --stdio '*) ;;
+            *) exit 36 ;;
+        esac
+        exec /bin/sh "$GDD_TEST_APP_SERVER" ;;
+    -c)
+        test "$3 $4" = 'features list'
+        case "$2" in features.rollout_budget=*enforce_limit=true,limit_tokens=*) ;; *) exit 34 ;; esac
+        if [ "$GDD_TEST_MODE" = no-budget ]; then
+            printf '%s\n' 'rollout_budget under development false'
+        else
+            printf '%s\n' 'rollout_budget under development true'
+        fi
+        exit 0 ;;
 esac
+case " $* " in *" features.rollout_budget={enabled=true,enforce_limit=true,limit_tokens="*) ;; *) exit 35 ;; esac
 case "$GDD_TEST_MODE" in
     harness*)
         test "$1" = exec
@@ -192,9 +225,23 @@ else
     printf 'quote\n' >> "$GDD_TEST_CALLS"
     printf '%s\n' 'pub fn quote(n: u64) -> u64 { n - super::discount::discount(n) }' > quote.rs
 fi
-printf '%s\n' '{"type":"turn.started"}' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input_tokens":24,"output_tokens":7}}'
+printf '%s\n' '{"type":"turn.started"}'
+case "$GDD_TEST_MODE" in
+    harness-budget-stop)
+        printf '%s\n' '{"type":"error","message":"budget reached"}' '{"type":"turn.failed","error":{"message":"budget reached"}}'
+        exit 1 ;;
+    harness-cached-overrun)
+        printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":1690000,"cached_input_tokens":1680000,"output_tokens":6253}}' ;;
+    deadline) exec sleep 15 ;;
+    *) printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input_tokens":24,"output_tokens":7}}' ;;
+esac
 "#).unwrap();
         fs::set_permissions(&worker, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(
+            t.path("app-server.sh"),
+            include_str!("fixtures/focus/app-server.sh"),
+        )
+        .unwrap();
         let lead = t.path("bin/lead");
         fs::write(&lead, r#"#!/bin/sh
 set -eu
@@ -264,12 +311,27 @@ esac
         fs::set_permissions(&docker, fs::Permissions::from_mode(0o700)).unwrap();
     }
 
+    fn use_checkpoint(&self, docker: bool, attempt_seconds: u64) {
+        if docker {
+            self.use_docker_harness();
+        }
+        let mut contract = read(self.path("contract.json"));
+        contract["codex_transport"] = json!("app-server");
+        contract["limits"]["attempt_seconds"] = json!(attempt_seconds);
+        write(self.path("contract.json"), &contract);
+        let mut host = read(self.path("host.json"));
+        host["contract_revision"] = json!(gdd::canonical_digest(&contract));
+        host["checkpoint_review"] = json!({"id":"review-partial","argv":["/bin/sh",self.path("check.sh"),"checkpoint"],"timeout_seconds":3});
+        write(self.path("host.json"), &host);
+    }
+
     fn doctor(&self, mode: &str) -> Json {
         let paths = std::iter::once(self.path("bin"))
             .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()).collect::<Vec<_>>());
         checked(
             Command::new(env!("CARGO_BIN_EXE_gdd"))
                 .env("PATH", std::env::join_paths(paths).unwrap())
+                .env("CODEX_HOME", self.path("codex-home"))
                 .env("GDD_TEST_MODE", mode)
                 .args(["focus", "doctor", "--format", "json"])
                 .output()
@@ -312,6 +374,8 @@ esac
         let mut command = Command::new(env!("CARGO_BIN_EXE_gdd"));
         command
             .env("PATH", std::env::join_paths(paths).unwrap())
+            .env("CODEX_HOME", self.path("codex-home"))
+            .env("GDD_TEST_APP_SERVER", self.path("app-server.sh"))
             .env("GDD_TEST_MODE", mode)
             .env("GDD_TEST_RUN", self.path("run"))
             .env("GDD_TEST_CALLS", self.path("calls"))
@@ -337,6 +401,10 @@ fn discover_codex_login_and_harness_without_native_credentials_or_execution() {
     assert_eq!(report["preferred_docker_route"], "docker-codex");
     assert_eq!(report["tools"]["codex"]["login"], "authenticated");
     assert_eq!(
+        report["tools"]["codex"]["rollout_budget_configuration"],
+        "verified"
+    );
+    assert_eq!(
         report["tools"]["docker_agent"]["native_provider_detected"],
         false
     );
@@ -352,6 +420,267 @@ fn discover_codex_login_and_harness_without_native_credentials_or_execution() {
     assert_eq!(blocked["attempts"], json!([]));
     assert!(!t.path("calls").exists());
     assert!(!t.path("run/focus.json").exists());
+}
+
+#[test]
+fn codex_budget_support_is_required_before_either_route_reserves_tokens() {
+    for docker in [false, true] {
+        let t = Test::new();
+        if docker {
+            t.use_docker_harness();
+        }
+        let discovery = t.doctor("no-budget");
+        assert_eq!(discovery["tools"]["codex"]["login"], "authenticated");
+        assert_eq!(
+            discovery["tools"]["codex"]["rollout_budget_configuration"],
+            "unconfirmed"
+        );
+        assert_eq!(discovery["routes"][1]["status"], "needs_setup");
+        let blocked = t.focus("run", "no-budget", 2);
+        assert_eq!(blocked["status"], "preflight_blocked");
+        assert!(
+            blocked["preflight"]["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|check| { check["id"] == "runner.codex_budget" && check["status"] == "fail" })
+        );
+        assert_eq!(blocked["attempts"], json!([]));
+        assert!(!t.path("calls").exists());
+        assert!(!t.path("run/focus.json").exists());
+        assert_eq!(fs::read_dir(t.path("run/events")).unwrap().count(), 0);
+
+        t.use_checkpoint(docker, 6);
+        assert!(t.doctor("no-app-server")["available_codex_transport"].is_null());
+        let blocked = t.focus("run", "no-app-server", 2);
+        assert_eq!(blocked["status"], "preflight_blocked");
+        assert_eq!(blocked["attempts"], json!([]));
+        assert!(!t.path("calls").exists());
+        assert!(!t.path("run/focus.json").exists());
+        assert_eq!(fs::read_dir(t.path("run/events")).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn exhausted_codex_attempt_keeps_partial_files_for_review_without_a_lead_takeover() {
+    for (mode, outcome, tokens) in [
+        ("harness-budget-stop", "budget", Json::Null),
+        ("harness-cached-overrun", "budget", json!(1_696_253)),
+        ("deadline", "deadline", Json::Null),
+    ] {
+        let t = Test::new();
+        if mode.starts_with("harness") {
+            t.use_docker_harness();
+        } else {
+            let mut contract = read(t.path("contract.json"));
+            contract["limits"]["attempt_seconds"] = json!(1);
+            write(t.path("contract.json"), &contract);
+            let mut host = read(t.path("host.json"));
+            host["contract_revision"] = json!(gdd::canonical_digest(&contract));
+            write(t.path("host.json"), &host);
+        }
+        let result = t.focus_with("run", mode, 2, true);
+        let attempt = &result["attempts"][0];
+        assert_eq!(attempt["outcome"], outcome);
+        assert_eq!(attempt["tokens"], tokens);
+        if tokens.is_null() {
+            assert_eq!(result["status"], "reconcile");
+        } else {
+            assert_eq!(result["status"], "budget");
+            assert_eq!(result["spent_tokens"], 1_696_253);
+            assert_eq!(
+                attempt["codex_usage"],
+                json!({
+                    "uncached_input_tokens":10000,"cached_input_tokens":1680000,"output_tokens":6253
+                })
+            );
+        }
+        assert_eq!(result["packages"]["package.discount"]["state"], "blocked");
+        assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+        let preparation = read(t.path("run/local-host/focus.1/prepared.json"));
+        let worker = Path::new(preparation["workspace"].as_str().unwrap());
+        assert!(
+            fs::read_to_string(worker.join("discount.rs"))
+                .unwrap()
+                .contains("n / 10")
+        );
+        assert!(
+            fs::read_to_string(t.path("source/discount.rs"))
+                .unwrap()
+                .contains("n / 5")
+        );
+        assert!(!t.path("run/local-host/focus.1/submission").exists());
+        assert_eq!(
+            t.focus_with("run", mode, 2, true)["attempts"],
+            result["attempts"]
+        );
+        assert!(!t.path("lead-calls").exists());
+        assert_eq!(fs::read_to_string(t.path("calls")).unwrap(), "discount\n");
+    }
+}
+
+#[test]
+fn app_server_stops_and_resumes_the_same_package_on_both_routes() {
+    for (mode, outcome, charge) in [
+        ("app-budget", "budget", 20_080),
+        ("app-deadline", "deadline", 750),
+    ] {
+        for docker in [false, true] {
+            let t = Test::new();
+            t.use_checkpoint(docker, if mode == "app-deadline" { 1 } else { 6 });
+            let checked = t.focus("preflight", mode, 0);
+            assert_eq!(
+                checked["execution"]["worker"]["codex_transport"],
+                "app-server"
+            );
+            let result = t.focus_with("run", mode, 2, true);
+            assert_eq!(
+                result["status"], "needs_acceptance",
+                "{mode}, Docker {docker}: {result}"
+            );
+            assert_eq!(result["attempts"][0]["outcome"], outcome);
+            assert_eq!(result["attempts"][0]["tokens"], charge);
+            assert!(result["attempts"][0]["checkpoint"]["revision"].is_string());
+            assert_eq!(result["attempts"][1]["package"], "package.discount");
+            assert_eq!(result["attempts"][2]["package"], "package.quote");
+            assert_eq!(result["spent_tokens"], charge + 80);
+            if outcome == "budget" {
+                assert_eq!(
+                    result["attempts"][0]["observed_codex_usage"],
+                    json!({
+                        "uncached_input_tokens":100,"cached_input_tokens":19900,"output_tokens":50
+                    })
+                );
+                assert_eq!(
+                    fs::read_to_string(t.path("run/interrupts")).unwrap(),
+                    "interrupt\n"
+                );
+            }
+            let last = read(t.path("run/events/000007.json"));
+            assert_eq!(last["event"]["type"], "dispatch");
+            assert_eq!(last["event"]["package"], "package.quote");
+            assert_eq!(
+                read(t.path("run/events/000006.json"))["event"]["type"],
+                "integrate"
+            );
+            assert_ne!(
+                read(t.path("run/local-host/focus.1/prepared.json"))["workspace"],
+                read(t.path("run/local-host/focus.2/prepared.json"))["workspace"]
+            );
+            assert!(!t.path("lead-calls").exists());
+            assert_eq!(
+                t.focus_with("run", mode, 2, true)["attempts"],
+                result["attempts"]
+            );
+            assert_eq!(
+                fs::read_to_string(t.path("calls")).unwrap(),
+                "discount\ndiscount\nquote\n"
+            );
+        }
+    }
+}
+
+#[test]
+fn app_server_refuses_an_unapproved_effort_before_sending_the_brief() {
+    let t = Test::new();
+    t.use_checkpoint(true, 6);
+    let result = t.focus("run", "app-effort-mismatch", 2);
+    assert_eq!(result["attempts"][0]["outcome"], "unavailable");
+    assert_eq!(result["attempts"][0]["tokens"], 0);
+    assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+    assert!(!t.path("calls").exists());
+}
+
+#[test]
+fn checkpoint_needs_independent_usage_and_approved_files() {
+    for mode in [
+        "app-unknown",
+        "app-underreported",
+        "app-extra",
+        "app-writer-active",
+        "app-repeat",
+        "app-no-ack",
+    ] {
+        let t = Test::new();
+        t.use_checkpoint(false, 6);
+        let result = t.focus_with("run", mode, 2, true);
+        if mode == "app-no-ack" {
+            assert_eq!(result["status"], "needs_acceptance");
+            assert_eq!(
+                fs::read_to_string(t.path("run/interrupts")).unwrap(),
+                "interrupt\n"
+            );
+            continue;
+        }
+        let launches = if mode == "app-repeat" { 2 } else { 1 };
+        assert_eq!(result["status"], "reconcile", "{mode}: {result}");
+        assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+        assert_eq!(result["attempts"].as_array().unwrap().len(), launches);
+        assert_eq!(result["attempts"][launches - 1]["tokens"], Json::Null);
+        assert!(!t.path("lead-calls").exists());
+        assert_eq!(
+            t.focus_with("run", mode, 2, true)["attempts"],
+            result["attempts"]
+        );
+        assert_eq!(
+            fs::read_to_string(t.path("calls")).unwrap(),
+            "discount\n".repeat(launches)
+        );
+    }
+}
+
+#[test]
+fn checkpoint_retry_replays_after_commit_and_rejects_modified_bytes() {
+    let t = Test::new();
+    t.use_checkpoint(false, 6);
+    let first = t.focus("run", "app-budget", 2);
+    let hash = first["attempts"][0]["checkpoint"]["revision"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("sha256:")
+        .unwrap();
+    let retained = t.path(&format!(
+        "run/local-host/focus.1/checkpoint-{hash}/files/discount.rs"
+    ));
+    let original = fs::read(&retained).unwrap();
+    let mut ledger = read(t.path("run/focus.json"));
+    ledger["attempts"].as_array_mut().unwrap().truncate(1);
+    write(t.path("run/focus.json"), &ledger);
+    for number in 3..=9 {
+        fs::remove_file(t.path(&format!("run/events/{number:06}.json"))).unwrap();
+    }
+    for attempt in ["focus.2", "focus.3"] {
+        fs::remove_dir_all(t.path(&format!("run/local-host/{attempt}"))).unwrap();
+    }
+    fs::write(t.path("calls"), "discount\n").unwrap();
+    assert_eq!(
+        t.focus("run", "startup-fails", 2)["status"],
+        "preflight_blocked"
+    );
+    assert!(!t.path("run/events/000003.json").exists());
+    fs::write(&retained, "changed after review\n").unwrap();
+    assert_eq!(t.focus("run", "app-budget", 2)["status"], "waiting");
+    assert_eq!(fs::read_to_string(t.path("calls")).unwrap(), "discount\n");
+    fs::write(&retained, original).unwrap();
+    let prepared = t.path("run/local-host/focus.1/prepared.json");
+    let original = read(&prepared);
+    let mut stale = original.clone();
+    stale["files"] = json!(["discount.rs", "quote.rs"]);
+    write(&prepared, &stale);
+    assert_eq!(t.focus("run", "app-budget", 2)["status"], "waiting");
+    assert!(!t.path("run/events/000003.json").exists());
+    write(&prepared, &original);
+    let recovered = t.focus("run", "app-budget", 2);
+    assert_eq!(recovered["status"], "needs_acceptance");
+    assert_eq!(recovered["spent_tokens"], first["spent_tokens"]);
+    assert_eq!(
+        read(t.path("run/events/000003.json"))["event"]["idempotency_key"],
+        "focus.1.checkpoint-retry"
+    );
+    assert_eq!(
+        fs::read_to_string(t.path("calls")).unwrap(),
+        "discount\ndiscount\nquote\n"
+    );
 }
 
 #[test]

@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=acfca1cf95d7a9b4b2c9e151a97a68db6c528a9842c61e4de281e578119087d8 -->
+<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=ee0a506e487c4b2681381a16af68c3267d78dfc9265e71c9ac27f55612587f82 -->
 # Focused execution with reviewed continuation
 
 Graph navigation for `project.gdd.execution`.
@@ -25,7 +25,7 @@ action · Project the minimum mandatory context within a byte limit.
 
 ### `action.dispatch`
 
-action · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.
+action · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.
 
 - [Focused execution · Focused execution / Dispatch](<./claims.md#dispatch>) · contract (pinned), provenance (pinned)
 
@@ -81,7 +81,7 @@ action · Check the shared allowance before granting a worker attempt.
 
 ### `action.settle`
 
-action · Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.
+action · Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation.
 
 - [Focused execution · Focused execution / Settlement](<./claims.md#settlement>) · contract (pinned), provenance (pinned)
 
@@ -119,7 +119,7 @@ rule · The brief preserves target contracts, scope, revision, verification requ
 
 ### `rule.dispatch`
 
-rule · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.
+rule · Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.
 
 <a name="gdd-node-rule.mandate"></a>
 
@@ -161,13 +161,13 @@ rule · Reservations, actual spend, deadlines and attempts survive a restart and
 
 ### `rule.settle`
 
-rule · Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.
+rule · Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation.
 
 <a name="gdd-node-scenario.boundary.advance"></a>
 
 ### `scenario.boundary.advance`
 
-scenario · A duplicate failure gets a new summary or a prior result no longer matches the code.
+scenario · A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.
 
 <a name="gdd-node-scenario.boundary.brief"></a>
 

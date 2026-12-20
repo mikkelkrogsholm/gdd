@@ -14,6 +14,8 @@ use std::{
 };
 
 const FORMAT: &str = "gdd-focus-local-host/0.1";
+mod checkpoint;
+pub(super) use checkpoint::Checkpoint;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +31,7 @@ struct Policy {
     review: BTreeMap<String, Vec<Check>>,
     acceptance: Option<Check>,
     retry_review: Option<Check>,
+    checkpoint_review: Option<Check>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -191,6 +194,11 @@ impl LocalHost {
                 "Supply existing directories, an explicit source inventory and implementation authority.",
             ));
         }
+        if policy.checkpoint_review.is_some() && policy.retry_review.is_none() {
+            return Err(invalid(
+                "A checkpoint reviewer needs a separate retry_review command for writer termination.",
+            ));
+        }
         for packet in job.plan["packages"].as_array().expect("verified plan") {
             let id = packet["id"].as_str().expect("verified package");
             if policy.review.get(id).is_none_or(Vec::is_empty)
@@ -210,6 +218,7 @@ impl LocalHost {
             .chain(policy.review.values().flatten())
             .chain(policy.acceptance.iter())
             .chain(policy.retry_review.iter())
+            .chain(policy.checkpoint_review.iter())
         {
             if check.id.is_empty()
                 || check.timeout_seconds == 0
@@ -332,6 +341,7 @@ impl LocalHost {
             .chain(self.policy.review.values().flatten())
             .chain(self.policy.acceptance.iter())
             .chain(self.policy.retry_review.iter())
+            .chain(self.policy.checkpoint_review.iter())
         {
             checks.push(observation(
                 &check.id,
@@ -358,6 +368,17 @@ impl LocalHost {
             };
             checks.push(observation("runner", &status.as_ref().map(|_| ())));
             if status.is_ok() {
+                if job.contract.uses_codex() {
+                    let result = super::discovery::check_codex(
+                        workspace.path(),
+                        job.contract.limits.tokens_per_attempt,
+                        job.contract.codex_transport,
+                    );
+                    checks.push(observation(
+                        "runner.codex_budget",
+                        &result.as_ref().map(|_| ()),
+                    ));
+                }
                 let mut seen = BTreeSet::new();
                 for entry in &job.contract.queue {
                     if seen.insert(&entry.agent)
@@ -414,6 +435,7 @@ impl LocalHost {
         if stage == "prepare" {
             let previous = job.ledger.attempts.iter().rfind(|a| a.package == package);
             if let Some(attempt) = previous
+                && attempt.checkpoint.is_none()
                 && !super::continuation::reviewed(&job.ledger, &attempt.id)
                 && !self.confirm_retry(job, &attempt.id)?
             {
@@ -427,6 +449,22 @@ impl LocalHost {
                 .map(str::to_owned)
                 .chain(writes.iter().cloned())
                 .collect();
+            let base_inputs = snapshot(&base, &files)?;
+            let seed = previous.and_then(|attempt| {
+                attempt
+                    .checkpoint
+                    .as_ref()
+                    .map(|checkpoint| (&attempt.id, checkpoint))
+            });
+            let mut expected = base_inputs.files;
+            let seed = if let Some((prior, checkpoint)) = seed {
+                let path =
+                    checkpoint.input(&self.state.join(prior), &base_inputs.revision, &writes)?;
+                expected.extend(checkpoint.files().clone());
+                Some((path, checkpoint.files().keys().cloned().collect()))
+            } else {
+                None
+            };
             fs::create_dir_all(&state)?;
             for artifact in [
                 "inspection.json",
@@ -453,7 +491,7 @@ impl LocalHost {
                 && info.files == files
                 && info.writes == writes
                 && exact_files(&info.workspace, &files).is_ok()
-                && snapshot(&info.workspace, &files)? == snapshot(&base, &files)?
+                && snapshot(&info.workspace, &files)?.files == expected
             {
                 info.workspace
             } else {
@@ -461,6 +499,14 @@ impl LocalHost {
                     .prefix("gdd-worker-")
                     .tempdir_in(&self.workspace_root)?;
                 copy(&base, worker.path(), &files)?;
+                if let Some((partial, paths)) = seed {
+                    copy(&partial, worker.path(), &paths)?;
+                }
+                if snapshot(worker.path(), &files)?.files != expected {
+                    return Err(invalid(
+                        "The prepared workspace differs from its reviewed inputs.",
+                    ));
+                }
                 let info = Prepared {
                     base: revision.clone(),
                     workspace: worker.path().canonicalize()?,

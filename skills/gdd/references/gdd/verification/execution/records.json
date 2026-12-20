@@ -5,7 +5,7 @@
     "check.mandate": {
       "kind": "check",
       "description": "Bind the approved objective and priority to one run and verified plan. Contrast the independent cases in Mandate.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.mandate",
         "scenario.normal.mandate",
@@ -23,7 +23,7 @@
     "check.next": {
       "kind": "check",
       "description": "Select the next eligible package from the current journal. Contrast the independent cases in Selection.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.next",
         "scenario.normal.next",
@@ -42,7 +42,7 @@
     "check.brief": {
       "kind": "check",
       "description": "Project the minimum mandatory context within a byte limit. Contrast the independent cases in Brief.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.brief",
         "scenario.normal.brief",
@@ -60,7 +60,7 @@
     "check.reserve": {
       "kind": "check",
       "description": "Check the shared allowance before granting a worker attempt. Contrast the independent cases in Reservation.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.reserve",
         "scenario.normal.reserve",
@@ -80,7 +80,7 @@
     "check.dispatch": {
       "kind": "check",
       "description": "Authorize one worker invocation for a committed attempt. Compare recorded Docker and Codex launches with their journal receipts.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.dispatch",
         "scenario.normal.dispatch",
@@ -97,13 +97,14 @@
         "interrupted-unreserved-preparation",
         "manual-retry-without-stopped-writer",
         "forward-unapproved-harness-arguments",
-        "repeat-guarded-codex-invocation"
+        "repeat-guarded-codex-invocation",
+        "codex-native-guard-missing-from-launch"
       ]
     },
     "check.settle": {
       "kind": "check",
       "description": "Interpret Docker Agent and Codex CLI termination and usage independently of the exit code. Contrast the independent cases in Settlement.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.settle",
         "scenario.normal.settle",
@@ -118,13 +119,17 @@
         "zero-exit-budget-stop",
         "codex-incomplete-turn",
         "budget-stop-with-pending-usage",
-        "docker-exits-without-codex-receipt"
+        "docker-exits-without-codex-receipt",
+        "native-codex-stop-without-terminal-usage",
+        "cached-input-within-native-guard-but-over-gross-limit",
+        "app-server-foreign-turn-and-repeated-usage",
+        "app-server-interrupt-unacknowledged"
       ]
     },
     "check.advance": {
       "kind": "check",
       "description": "Reassess the integrated result and continue within the approved objective. Contrast the independent cases in Progress.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.advance",
         "scenario.normal.advance",
@@ -137,13 +142,19 @@
       ],
       "negative_controls": [
         "repeat-without-progress",
-        "stale-record-evidence"
+        "stale-record-evidence",
+        "stopped-worker-partial-files-become-lead-work",
+        "checkpoint-unconfirmed-usage",
+        "checkpoint-prior-writer-active",
+        "checkpoint-changed-bytes-or-inputs",
+        "checkpoint-extra-write",
+        "checkpoint-repeat-and-replay"
       ]
     },
     "check.preflight": {
       "kind": "check",
       "description": "Check approved local execution inputs before dispatch. Compare the independent cases in Local preflight.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.preflight",
         "scenario.normal.preflight",
@@ -161,13 +172,16 @@
         "resume-with-failing-startup",
         "probe-starts-model-or-discloses-credentials",
         "codex-login-without-native-provider",
-        "unsupported-harness-configuration"
+        "unsupported-harness-configuration",
+        "unsupported-codex-rollout-budget",
+        "unsupported-codex-app-server",
+        "checkpoint-retry-with-failing-startup"
       ]
     },
     "check.repair": {
       "kind": "check",
       "description": "Add a reviewed prerequisite after a failed package check. Compare the independent cases in Execution repair.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.repair",
         "scenario.normal.repair",
@@ -192,7 +206,7 @@
     "check.observe": {
       "kind": "check",
       "description": "Project trustworthy run status for terminal and native viewer. Compare the independent cases in Observation.",
-      "spec_revision": "sha256:4f4da021df1c7837e3405266215a2ec79622a1ad4987c9edd8c79102d13445c9",
+      "spec_revision": "sha256:7a77e2a59e8610faaf14dedfd4ac71a732db8bc6a29eaf2c7397757b2247f65f",
       "scope": [
         "rule.observe",
         "scenario.normal.observe",

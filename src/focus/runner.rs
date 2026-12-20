@@ -15,21 +15,26 @@ use std::time::Duration;
 pub(super) struct Outcome {
     pub tokens: Option<u64>,
     pub reason: &'static str,
+    pub codex_usage: Option<codex::Usage>,
+    pub observed_codex_usage: Option<codex::Usage>,
 }
 
 impl Outcome {
-    pub(super) fn unknown() -> Self {
+    pub(super) fn new(tokens: Option<u64>, reason: &'static str) -> Self {
         Self {
-            tokens: None,
-            reason: "unconfirmed",
+            tokens,
+            reason,
+            codex_usage: None,
+            observed_codex_usage: None,
         }
     }
 
+    pub(super) fn unknown() -> Self {
+        Self::new(None, "unconfirmed")
+    }
+
     pub(super) fn deadline(tokens: Option<u64>) -> Self {
-        Self {
-            tokens,
-            reason: "deadline",
-        }
+        Self::new(tokens, "deadline")
     }
 }
 
@@ -246,6 +251,9 @@ impl Job<'_> {
                 package: brief["package"].as_str().unwrap().into(),
                 reserved: self.contract.limits.tokens_per_attempt,
                 tokens: None,
+                codex_usage: None,
+                observed_codex_usage: None,
+                checkpoint: None,
                 outcome: "reserved".into(),
             });
             self.ledger.save(self.run)?;
@@ -286,6 +294,8 @@ impl Job<'_> {
         });
         for (a, result) in self.ledger.attempts[start..].iter_mut().zip(&results) {
             a.tokens = result.tokens;
+            a.codex_usage = result.codex_usage;
+            a.observed_codex_usage = result.observed_codex_usage;
             a.outcome = result.reason.into();
         }
         self.ledger.save(self.run)?;
@@ -396,16 +406,29 @@ fn run_with(
             Some("ready" | "waiting" | "needs_decision")
         );
         if !startup_checked
-            && let Host::Local(host) = &host
             && (report["status"] == "ready"
+                || (matches!(&host, Host::Local(local) if local.may_continue_checkpoint(&job)?))
                 || (lead.is_some() && may_repair && continuation::may_call_lead(&job)?))
         {
-            let preflight = host.preflight(&job)?;
-            host.record_preflight(&preflight)?;
-            if preflight["status"] != "ready" {
-                report["status"] = json!("preflight_blocked");
-                report["preflight"] = preflight;
-                return Ok(report);
+            match &host {
+                Host::Local(host) => {
+                    let preflight = host.preflight(&job)?;
+                    host.record_preflight(&preflight)?;
+                    if preflight["status"] != "ready" {
+                        report["status"] = json!("preflight_blocked");
+                        report["preflight"] = preflight;
+                        return Ok(report);
+                    }
+                }
+                Host::Program(_) if job.contract.uses_codex() => {
+                    let probe = tempfile::tempdir()?;
+                    super::discovery::check_codex(
+                        probe.path(),
+                        job.contract.limits.tokens_per_attempt,
+                        job.contract.codex_transport,
+                    )?;
+                }
+                Host::Program(_) => {}
             }
             startup_checked = true;
             report = job.report()?;
@@ -414,7 +437,13 @@ fn run_with(
             job.ledger.save(&run)?;
             saved = true;
         }
-        let repair = if let Some((local, lead)) = lead
+        let resumed = if let Host::Local(local) = &host {
+            local.continue_checkpoint(&mut job)?
+        } else {
+            false
+        };
+        let repair = if !resumed
+            && let Some((local, lead)) = lead
             && matches!(
                 report["status"].as_str(),
                 Some("ready" | "waiting" | "needs_decision")
@@ -423,7 +452,7 @@ fn run_with(
         } else {
             false
         };
-        match (repair, report["status"].as_str()) {
+        match (resumed || repair, report["status"].as_str()) {
             (false, Some("needs_acceptance")) => {
                 let reply = job.host(&host, "accept", &Json::Null, None)?;
                 if !reply["host_context"].is_null()

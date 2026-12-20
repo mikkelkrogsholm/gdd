@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development (GDD) to model a brief or existing code, plan and implement changes against contracts, and check evidence with Proof-Driven Development (PDD). Use for GDD projects, Graphify imports, architecture reviews, rewrites, regression checks and optional CRA, GDPR, NIS2 or AI Act reviews.
+description: Use Graph-Driven Development (GDD) to turn an ideal graph and project knowledge into implemented, verified changes. Use GDD Focus to drive development from a workplan with Docker Agent or Codex, follow progress and recover stopped work. Also use for Graphify imports, rewrites, PDD verification and optional EU requirement profiles.
 ---
 
 # Graph-Driven Development
@@ -10,8 +10,8 @@ project's instructions and the user's request define your scope. A request to
 review code permits analysis. It does not by itself authorize a rewrite,
 publishing changes or sending code to external services.
 
-Start with [the method](references/gdd/GDD.md) and the one route that matches
-the task. Follow links as needed. The [catalog](references/catalog.md) indexes
+Start with the route that matches the task. Use [the method](references/gdd/GDD.md)
+for the model and evidence rules. The [catalog](references/catalog.md) indexes
 the bundled standard, schemas, examples and guides. Some historical citations
 in those copies point to the source repository.
 
@@ -29,13 +29,14 @@ in those copies point to the source repository.
 | Enforce architecture during integration | When the host has installed Guard, read the branch packet and check staged and rebased code. Require a fresh host check at acceptance. | [Guard and Worktrunk](references/gdd/docs/guard.md) |
 | Check a requirement catalog | Select the product, release, role and profile. Look for missing decisions before inspecting evidence. | [Coverage](references/gdd/docs/coverage.md) |
 | Coordinate parallel work | Separate shared contracts from write ownership. Use isolated workspaces for concurrent writers. | [Lead](references/gdd/agents/gdd-lead.md) · [Worker](references/gdd/agents/gdd-worker.md) |
-| Implement with Docker Agent or Codex | Run `gdd focus doctor` to find available routes and reuse existing login. Prepare, preview and check the approved workplan before starting. | [Execute a reviewed graph](#execute-a-reviewed-graph) |
+| Implement with Docker Agent or Codex | Turn the agreed goal into small work packages. Let Focus select, dispatch and verify eligible work from the journal. | [Drive development with Focus](#drive-development-with-focus) |
 | Follow implementation progress | Read `gdd work MODEL --run RUN` for a snapshot. Use `--watch` or `gdd-viewer MODEL --run RUN` for live monitoring on builds with those options. Separate integrated targets from current verification. | [Work overview](references/gdd/docs/work-overview.md) |
 
 ## Use the installed tools
 
-Run `gdd --version` and `gdd capabilities`. This skill accompanies GDD 2.2.0.
-The CLI is a separate install. If absent, use the [release instructions](https://github.com/mikkelkrogsholm/gdd/blob/v2.2.0/INSTALL.md)
+Run `gdd --version` and `gdd capabilities`. Use the capabilities of the
+installed build to choose commands and contract fields. If the CLI is absent,
+use the [GDD release instructions](https://github.com/mikkelkrogsholm/gdd/releases)
 where permitted. Without the CLI, work from [the format](references/gdd/standard/FORMAT.md)
 and [schemas](references/gdd/schemas/README.md) and report unexecuted commands.
 The desktop viewer, Graphify extractor, Verus and a regulatory profile are optional.
@@ -71,37 +72,67 @@ cargo run --locked --target-dir "$HOME/.cache/gdd/skill-assets" \
   --manifest-path scripts/Cargo.toml -- verify .
 ```
 
-## Execute a reviewed graph
+## Drive development with Focus
 
-1. Run `gdd capabilities` and `gdd focus doctor`. Use `--format json` for
-   routing decisions. If Docker Agent and an authenticated Codex CLI are
-   available, check the Docker Codex harness route before proposing any new
-   login or API key. [Choose a runner](references/gdd/docs/focus.md#choose-a-local-runner)
-2. With the operator, choose the route and model, tie the proposed work to
-   an implementation and source revision, and use `gdd workflow plan` to
-   generate packages with disjoint writes and explicit prerequisites. Use
-   `runner: docker` with `harness.type: codex` to combine both tools.
-   The alternative `runner: codex` runs Codex directly. [Plan the work](references/gdd/WORKFLOW.md)
-   Adapt the [Docker Codex contract](references/gdd/examples/focus/quote-docker-codex.json)
-   to your plan's `revision` and package IDs. The work request needs your
-   project's actual source inventory, dependencies and independent checks.
-3. Check scoped readiness and `gdd pdd MODEL --scope TARGET`. Preserve the
-   selected verification levels, all postcondition mappings and required
-   controls in each brief. A plan alone leaves evidence UNKNOWN. [Review the claims](references/gdd/docs/pdd.md)
-4. Verify the plan and create a fresh workflow journal. Run `gdd focus
-   preview` to check route, brief, limits and package order. Run `gdd focus
-   preflight` with the approved host policy to check the actual runner
-   configuration, source inventory and startup commands. A ready preview
-   still needs operator approval before dispatch. [Prepare a run](references/gdd/docs/focus.md#reuse-the-local-host)
-5. Run `gdd focus run` with an operator-approved, isolated host and explicit
-   spending limits. Use `gdd work` to inspect progress, blocked work and
-   accounting. Reconcile unknown usage or uncertain termination before a
-   retry. Independent ready packages can advance under the same approved
-   run. [Follow and resume execution](references/gdd/docs/focus.md#stop-resume-and-review)
-6. Review actual changes and independently run the planned checks on the
-   integrated revision. Reassess the required evidence before recording
-   acceptance. Keep the project's wiki and graph current when reviewed
-   decisions change.
+Use this request to start a development run. Adapt it for a standing project
+instruction when the same workflow applies to future changes.
+
+> Use `$gdd` to implement [outcome] in [project]. Use our ideal graph and
+> wiki, and agree with me on what should pass when the work is done. Use
+> Focus to implement and verify the approved workplan. Prefer Docker Agent
+> with my existing Codex login when available. Run each package within its
+> approved files and limits. Continue with the next eligible package after
+> integration. Bring me changes to scope and blockers you cannot resolve.
+
+The ideal graph describes the intended product. A pinned workplan turns
+that design into reviewable packages. The workflow journal records the
+development state. Focus reads the journal, starts eligible work and uses
+independently reviewed integrations to release successors. The lead agrees
+on the goal and priorities with the operator and coordinates the workers.
+Each worker receives one package and its scoped context.
+
+1. **Agree on the mandate.** Pin the relevant graph and wiki decisions,
+   implementation base, ordered packages, exact read and write files and
+   limits. Run scoped readiness and `gdd pdd MODEL --scope TARGET` to
+   identify the claims, required verification level and counterexamples
+   before coding. Use `gdd workflow plan` and `gdd workflow verify`.
+   Set explicit prerequisites and allow parallel writes only in isolated
+   workspaces with disjoint ownership. [Plan the work](references/gdd/WORKFLOW.md)
+2. **Choose the runner from the installed capabilities.** Start with
+   `gdd focus doctor --format json` when `gdd capabilities` advertises
+   Focus. For Docker Agent with an existing Codex login, use `runner: docker`
+   and `agents.<name>.harness.type: codex`. Direct Codex uses
+   `runner: codex`. A native Docker Agent model uses `runner: docker`
+   and a configured `provider/model`. Check the existing Codex route
+   before asking for another login. Choose `codex_transport: app-server`
+   for either Codex route when `focus.codex_transports` advertises it
+   and Doctor reports it available. It can stop after a response reports
+   usage. Use the reviewed route and transport
+   whenever you resume. [Choose a runner](references/gdd/docs/focus.md#choose-a-local-runner)
+3. **Preview, check and start.** Use `gdd workflow create` once for a new
+   run. Use the same journal when resuming. `gdd focus preview` shows
+   the next eligible batch and what each worker receives. `gdd focus
+   preflight` checks the approved local host and runtime. Run `gdd focus
+   run` once the mandate, host and limits are approved and preflight
+   passes. The [bundled preview](references/gdd/docs/focus.md#preview-without-launching-workers)
+   exercises these planning commands without dispatching a worker.
+4. **Keep the run moving.** Follow `gdd work MODEL --run RUN`. Continue
+   eligible work within the mandate without another prompt for each package.
+   When a worker hits a limit, retain its workspace, confirm it stopped
+   and reconcile usage. If `focus.checkpoint_policy_field` is advertised,
+   approved `retry_review` and `checkpoint_review` checks can give a
+   fresh worker one retry from reviewed files for the same package within
+   the remaining allowance. An unsettled charge holds dispatches. The lead keeps
+   coordinating. It records new discoveries in the wiki and proposes graph
+   or plan changes when they need a new decision. Builds without Focus can
+   use the ordinary GDD workflow with a trusted host.
+   [Recover stopped work](references/gdd/docs/focus.md#continue-a-stopped-package)
+5. **Verify and close.** Check the integrated revision against the planned
+   PDD controls. Record actual results and preserve missing or stale
+   evidence as UNKNOWN. `needs_acceptance` means the integrations are in
+   place and acceptance still needs evidence and authority. Report the
+   run revision, verified result, any open blocker and the next eligible
+   work. [Review and acceptance](references/gdd/WORKFLOW.md#events-and-progress)
 
 ## Keep the result trustworthy
 

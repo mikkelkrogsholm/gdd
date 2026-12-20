@@ -26,12 +26,14 @@ gdd focus doctor --format json
 
 Doctor reports installed tools, Docker Engine reachability, native Docker
 Agent provider setup, a generated Codex harness configuration and Codex CLI
-login status. It starts no model, opens no login and prints no raw credential
-or diagnostic output. A reported prerequisite describes the current
-environment. Only a run can establish provider and model access.
+login, rollout budget and App Server configuration. It starts no model,
+opens no login and prints no raw credential or diagnostic output. A run
+establishes provider and model access in the actual worker environment.
 The JSON report uses `gdd-focus-doctor/0.1`. Read `tools` for the
 observations, `routes[].status` for the available prerequisites and
 `preferred_docker_route` when the request calls for Docker Agent.
+`available_codex_transport` reports a verified App Server configuration
+when the installed CLI also supports the rollout guard.
 
 | Route | Selection in the Focus contract | Model and authentication |
 |---|---|---|
@@ -78,16 +80,42 @@ home can report an existing login and still fail to start Codex. Keep
 credential material outside package workspaces and use the CLI's approved
 authentication in the supervised runtime.
 
+### Enable observed gross-token stops
+
+Set `"codex_transport": "app-server"` at the top level of the Focus
+contract on a Unix host. This works for direct Codex and Docker Codex
+harness workers. Preview and preflight show
+`token_enforcement: codex-observed-gross-interrupt` and
+`hard_token_limit: false`. Existing contracts use `exec` by default.
+The exact transport is part of the reviewed contract.
+
+The worker starts a private, ephemeral Codex thread, confined by Codex
+workspace-write settings with network access and approvals disabled.
+Focus checks the effective workspace, requested model and effort before
+sending the brief. The supervisor still owns operating-system isolation and
+processes outside the worker group. The App Server uses private runtime
+state, reuses approved environment credentials or the CLI's file-backed
+login and omits the user's CLI configuration. Managed settings still
+apply. Keyring-only or custom-provider setup in the user's configuration
+may need provisioned credentials or the existing `exec` route.
+[Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration).
+
 ## Preview without launching workers
 
-Use a build whose `gdd capabilities` contains `focus`. From the repository
-root, create a disposable journal for the recorded quote example. Use the Docker
-Codex contract to preview that route. Use `../focus/quote.json` for the native
-Docker route.
+Start from the repository root or the portable skill's `references/gdd`
+directory. This example uses a build whose `gdd capabilities` advertises
+App Server in `focus.codex_transports`. Use `../focus/quote.json` in the
+preview command to try native Docker on an earlier Focus build.
 
 ```sh
 cd examples/agent-native
 scratch=$(mktemp -d)
+```
+
+<!-- focus-preview-example -->
+
+```sh
+gdd workflow verify model.gdd.json --plan workflow.plan.json
 gdd workflow create model.gdd.json --plan workflow.plan.json --run "$scratch/run"
 gdd focus preview model.gdd.json --run "$scratch/run" --contract ../focus/quote-docker-codex.json
 ```
@@ -170,7 +198,7 @@ with the rest of the contract.
 
 | Limit | Meaning |
 | --- | --- |
-| `total_tokens`, `tokens_per_attempt` | Reserve the entire per-attempt amount before a launch. Settle the cumulative native Docker run count or the guarded Codex turn once. |
+| `total_tokens`, `tokens_per_attempt` | Reserve the entire per-attempt amount before launch and settle actual usage once. Both Codex routes also pass the per-attempt value to the Codex rollout guard. |
 | `max_attempts`, `max_parallel` | Count dispatches across the run, including reviewed retries. Start at most 1 to 16 concurrent workers per batch. |
 | `total_seconds`, `attempt_seconds` | Persist an absolute wall-clock deadline, including pauses. Bound each worker by the shorter remaining interval. |
 | `max_iterations` | Set the Docker iteration limit for each agent. Codex runs one CLI turn, which can include several model requests and tool calls. |
@@ -184,14 +212,30 @@ GDD records the full charge, rejects the overrun and admits no work that
 cannot fit. Use provider-side spending controls for a hard financial ceiling.
 The external lead and the host's own costs are outside the worker counter.
 
-With Codex, the per-attempt limit reserves capacity and is checked when the
-turn reports usage. It cannot stop an in-flight turn at a token boundary.
-Focus charges the full input plus output from a valid `turn.completed`
-event. Cached input is already included in input tokens. A timeout, malformed
-stream or failed turn without complete usage leaves the reservation held.
-The wall-clock deadline still applies. On Linux and macOS GDD signals the worker's
-process group on timeout, and the trusted supervisor remains responsible for
-descendants outside that group.
+### Codex budget enforcement and accounting
+
+Both Codex routes require the native rollout guard. Preflight checks whether
+the installed CLI can enable it before reserving tokens. The guard blocks
+further work after receiving usage that exhausts its allowance. Codex may
+use provider-specific units. Its fallback counts uncached input and output.
+A response already in flight can use more than the remaining allowance.
+[Codex rollout budget configuration](https://learn.chatgpt.com/docs/config-file/config-sample#centralized-feature-flags-preferred).
+
+With App Server, Focus watches cumulative gross usage for its one active
+turn and sends an interrupt at or above the per-attempt limit. Updates
+arrive after model responses, so an in-flight response or a request racing
+the interrupt can overshoot. Cached input counts once toward the gross
+limit. With either transport, `codex_usage` reports settled uncached input,
+cached input and output. Their sum is the attempt's `tokens`. The App Server
+adapter can also report `observed_codex_usage` after a stop. That observation
+is a lower bound and unknown final usage keeps the reservation held.
+
+The independent wall-clock limit applies even when no usage arrives.
+On Linux and macOS Focus kills and reaps its child on timeout. The trusted
+supervisor remains responsible for descendants outside the worker group.
+Budget and time stops block integration until an authorized worker can
+produce a separately verified result.
+[App Server cancellation](https://learn.chatgpt.com/docs/app-server#interrupt-a-turn) · [Local budget trials](../verification/execution/codex-budget.md).
 
 ## Reuse the local host
 
@@ -244,8 +288,8 @@ them under the configured workspace root.
 An optional `acceptance` command uses the same command shape and returns a
 current acceptance host context as JSON on stdout. GDD still checks authority,
 bindings and required evidence. Omit it to stop at `needs_acceptance`.
-To enable an automatic, reviewed retry, configure the local host and an
-approved lead as described below.
+For automated ordering repairs, configure an approved lead. To retain part
+of a stopped worker's change, configure the local checkpoint reviewers.
 
 Run `cargo test --locked -p gdd --test rust_focus_local_host` from the
 checkout to replay the local pilot. It uses a recording Codex substitute
@@ -383,9 +427,10 @@ Keep a single trusted journal writer. Reservations are saved before dispatch.
 The host and contract stay pinned across restarts. A new worker session
 cannot reset the shared allowance. The controller reads the cumulative
 `run` counter in native `budget_usage` events and the selected agent's
-terminal stream status from [JSON CLI output](https://docs.docker.com/ai/docker-agent/features/cli/),
-or the single completed turn from [Codex JSONL](https://developers.openai.com/codex/noninteractive).
-The Docker Codex route uses the guarded CLI receipt and Docker process result.
+terminal stream status. Codex accounting comes from the single turn of
+the selected transport. Docker Codex uses the private guarded receipt and
+Docker process result.
+[Docker JSON output](https://docs.docker.com/ai/docker-agent/features/cli/) · [Codex JSONL](https://developers.openai.com/codex/noninteractive).
 The worker's prose and exit code cannot replace the corresponding usage
 and completion evidence. Raw event streams are excluded from the journal.
 
@@ -398,10 +443,54 @@ outstanding charge included. There is no automatic replacement or provider
 switch. A known block holds its dependents. Independent eligible work can
 continue within the allowance.
 
-After reviewing an unfinished attempt, record a workflow `retry` with a
-reason. The next `prepare` must acknowledge that exact attempt. With the
-local host, configure the trusted `retry_review` command to confirm the
-previous writer stopped. The approved `--lead` path may also record the
-retry for a supported repair automatically. A fresh dispatch consumes
-another slot. Keep scope changes in a reviewed proposal with their own
-acceptance checks.
+### Continue a stopped package
+
+The lead inspects the stop and keeps the package, its write scope and PDD
+requirements fixed. Its role is to reconcile, coordinate independent work
+and prepare a scoped retry or decision. Worker implementation resumes only
+with an approved worker dispatch. The built-in `--lead` repair can propose a
+missing prerequisite after an independently failed product check.
+
+The local host retains the worker workspace. Find its recorded path and
+base revision in `RUN/local-host/ATTEMPT/prepared.json`. Preserve those
+files for review. A stopped workspace is a candidate for recovery and the
+integrated code stays on its recorded revision. Confirm the previous writer
+stopped before inspecting or copying its files.
+
+To preapprove one checkpoint retry per package after a budget or time
+stop, use a build whose capabilities advertise `focus.checkpoint_policy_field`
+and configure both `retry_review` and `checkpoint_review` in the host policy.
+Each uses the review command shape with `id`, `argv` and
+`timeout_seconds`. The writer check receives the prior attempt ID and
+workspace, and confirms that writers have stopped. The checkpoint reviewer
+receives the absolute path to a separate `request.json` as its last
+argument. The request contains `checkpoint_revision` and a
+`gdd-focus-checkpoint/0.1` object binding the attempt, package, plan, base,
+input revision, changed file hashes and known usage. The corresponding
+files are beside the request under `files/`.
+
+The checkpoint reviewer must independently approve those bytes and establish
+the actual charge. On success it exits zero with a single JSON object:
+
+```json
+{
+  "attempt": "focus.1",
+  "checkpoint_revision": "<digest from the approved request>",
+  "tokens_used": 20350,
+  "evidence": "receipt for the stopped turn and reviewed partial files"
+}
+```
+
+Confirm the charge from trusted evidence. It must match any settled usage
+and cover the observed lower bound. If it is unknown, the reviewer leaves
+the attempt on hold. The host can reuse only changes to existing owned files
+with matching declared inputs. A verified checkpoint still needs a new
+reservation, an available attempt and time within the original run. The new
+worker receives the same package in a fresh workspace seeded with the
+reviewed files. The combined patch goes through the normal independent
+checks before integration and only then releases dependent work. A second
+stop stays with the lead for a decision.
+
+With only `retry_review`, a reviewed workflow `retry` starts from the
+integrated base. Expired run limits and larger scopes need a new reviewed
+mandate. [Checkpoint and accounting controls](../verification/execution/claims.md#continue-with-a-reviewed-checkpoint).

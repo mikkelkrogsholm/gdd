@@ -42,6 +42,11 @@ fn quick_fixture(root: &Path) -> Result<()> {
     write(root, "gdd/tests/rust_view.rs", check_env)?;
     write(
         root,
+        "gdd/tests/rust_focus.rs",
+        "#[test] fn the_portable_skill_preview_matches_the_current_cli() {}",
+    )?;
+    write(
+        root,
         "viewer/src/lib.rs",
         "mod viewer { mod frame_tests { #[test] fn frame() {} } }",
     )?;
@@ -136,7 +141,8 @@ fn quick_selects_the_checkout_and_retains_both_success_and_test_failure() -> Res
             "readiness-and-view-cli",
             "viewer-frames",
             "skill-sync",
-            "skill-verify"
+            "skill-verify",
+            "skill-focus-preview"
         ]
     );
     for step in steps {
@@ -151,6 +157,10 @@ fn quick_selects_the_checkout_and_retains_both_success_and_test_failure() -> Res
     assert!(
         fs::read_to_string(out.join("viewer-frames.stdout.txt"))?
             .contains("viewer::frame_tests::frame ... ok")
+    );
+    assert!(
+        fs::read_to_string(out.join("skill-focus-preview.stdout.txt"))?
+            .contains("the_portable_skill_preview_matches_the_current_cli ... ok")
     );
     write(
         &checkout,

@@ -49,12 +49,21 @@ sentinels. Check the same journey with a fresh agent given only the operator's
 ordinary request.
 
 [Check the local host](gdd-graph.md#gdd-node-action.preflight) before the
-first worker dispatch or lead call of each invocation with eligible work.
+first worker dispatch, lead call or checkpoint review of each invocation
+with eligible work.
 Apply the same control when resuming a waiting run. Use the approved
 contract, exact source inventory and recorded code revision. Check the
 workspace, selected runner and configured executables. Run the operator's
 startup checks on a private copy. Publish a failed start result for the
 captured revision before making a new reservation or launching a worker or lead.
+
+Both Codex routes must confirm that the selected CLI accepts the configured
+native rollout budget before dispatch. Discovery uses a local configuration
+probe. It reports whether the guard can be configured independently of login.
+A probe failure must prevent worker reservation and launch. The probe checks
+configuration compatibility. The provider controls the native usage units.
+When the contract selects App Server, check whether Codex accepts the
+isolated startup configuration.
 
 **Independent check.** Remove a required source file and then a checker
 executable in separate runs. Require zero reservations, dispatch events and
@@ -63,6 +72,12 @@ dependent package starts only after its predecessor integrates.
 Resume a waiting run with an eligible repair and a failing startup check.
 Require no lead call, no additional charge and no journal event. Restore the
 check and let the existing allowance cover the repair.
+Run the same two Codex routes with an authenticated CLI that cannot enable the
+guard. Expect zero dispatches and no new ledger. Re-enable the feature and
+inspect the exact limit in both actual CLI argument lists.
+Request App Server on both routes with an unavailable startup configuration.
+Resume an eligible checkpoint with a failed startup check. Require no
+new journal event, reviewer invocation or worker reservation until it passes.
 
 ## Selection
 
@@ -155,11 +170,45 @@ limit. Neither condition grants success. A policy stop requires review and
 must never trigger automatic redirection. A worker can propose separate
 work. The proposal does not affect the current queue.
 
+Enable Codex's own stopping guard for every launched worker. GDD reconciles
+complete gross usage independently. Save uncached input, cached input and
+output as separate counts. Keep a reservation held when a native budget stop
+provides no complete terminal usage. Treat provider units and gross tokens as
+separate observations. A provider response already in flight can cross the
+planned amount before any usage is visible.
+
 **Independent check.** Feed literal event transcripts with a normal finish,
 a zero-exit budget stop, a normal overrun, missing usage, a truncated stream
 and a proposed extra write. Compare their outcomes and charges against a
 table prepared before implementing the parser. A Docker budget stop after
 a later stream starts still requires a counter for that stream.
+Replay a synthetic turn with two model responses against the real CLI and no
+external inference. The first response uses 21,500 gross tokens and exceeds
+20,000 native units. The first response in a second control is mostly cached
+and stays within the native allowance despite using 130,011 gross tokens.
+Expect the guarded CLI to prevent a second request only in the first case.
+Require GDD to stop both overruns, keep unknown usage open on the early stop
+and retain the full measured gross charge when the terminal receipt exists.
+
+### Observe gross usage during a Codex turn
+
+Select the App Server transport in the approved Focus contract. A private,
+ephemeral thread uses the package workspace and approved Codex selection.
+Only cumulative usage for its one matching thread and turn can authorize the
+gross-token stop. Count cached input once. Send a single interrupt at or
+above the threshold. Independently enforce the wall-clock deadline, including
+when the server fails to acknowledge cancellation. A completed turn with a
+valid meter can settle exact usage. After interruption or loss of the stream,
+retain an observed lower bound separately and require independent settlement.
+
+**Independent check.** Give the same synthetic package to direct Codex and
+the Docker Codex bridge. Capture the App Server messages. Inject an unrelated
+turn, repeated cumulative values and a cache-heavy overrun. Require exactly
+one interrupt for the approved turn, preservation of the observed count,
+and a hold when final usage is missing. In the deadline control, keep the
+worker silent after its edit and require termination within the host's limit.
+Compare with a real installed App Server against a local scripted endpoint
+before drawing conclusions about its message order or cancellation latency.
 
 ## Progress
 
@@ -175,12 +224,42 @@ the same unsuccessful check without new information. A fresh attempt
 requires a bounded allowance, a recorded reason and review of prior work.
 Independent ready packages continue until the assignment finishes or a blocker remains.
 
+A budget or time stop retains the local worker workspace for review. The lead
+can coordinate a safe continuation within the approved plan. A new worker
+requires a separate dispatch for the same package and a fresh reservation.
+Partial files remain separate from the integrated code and the lead's inputs.
+
 **Independent check.** Present a self-declared pass, then a stale receipt.
 Neither may produce acceptance. Repeat an identical failure with a different
 summary and require a stop. A successful independent integration unlocks
 only its own successors. Replay the terminal state and observe zero launches.
 Replay the unprofiled quote fixture with current trusted records. Its workflow
 accepts while the standalone PDD report still identifies unmapped postconditions.
+Make a worker edit an owned file before a native budget stop, a gross-token
+overrun and a deadline. Verify its retained bytes, the unchanged integrated
+revision, the pending dependent and zero lead calls across restart. In a
+separate settled, reviewed retry, confirm that only the same package receives
+a fresh attempt before its dependent can advance.
+
+### Continue with a reviewed checkpoint
+
+An opted-in local host can make one checkpoint retry per package. Wait for
+the stopped-writer check before reading its files. Freeze only changed files
+owned by that package, bind them to the previous attempt and input revision,
+and independently review those bytes and the actual usage. A reviewed charge
+must be at least the observed lower bound. Keep the reservation held if the
+charge cannot be established. Publish retry authority only with enough time,
+tokens and attempts left under the original contract. A new prepared workspace
+uses the checkpoint only on matching inputs. The combined patch goes through
+the ordinary independent review before integration and successor dispatch.
+
+**Independent check.** Stop a worker after its first edit. Attest termination
+and exact usage from the fixture, approve the partial bytes and require a new
+worker to observe them in a different workspace. Repeat for time expiry. Fail
+the host review, withhold usage, change a read input, add an unowned file,
+alter the checkpoint after approval and replay a crash before the retry event.
+Compare launch counts, ledger charges and journal order. The lead must receive
+no implementation work in these controls.
 
 ## Execution repair
 

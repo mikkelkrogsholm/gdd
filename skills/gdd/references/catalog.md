@@ -55,6 +55,10 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/verification-profiles.md` | [docs/verification-profiles.md](gdd/docs/verification-profiles.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
 | `docs/workspaces.md` | [docs/workspaces.md](gdd/docs/workspaces.md) |
+| `examples/agent-native/REQUIREMENTS.md` | [examples/agent-native/REQUIREMENTS.md](gdd/examples/agent-native/REQUIREMENTS.md) |
+| `examples/agent-native/model.gdd.json` | [examples/agent-native/model.gdd.json](gdd/examples/agent-native/model.gdd.json) |
+| `examples/agent-native/model.records.json` | [examples/agent-native/model.records.json](gdd/examples/agent-native/model.records.json) |
+| `examples/agent-native/workflow.plan.json` | [examples/agent-native/workflow.plan.json](gdd/examples/agent-native/workflow.plan.json) |
 | `examples/coverage/decisions-assessment.json` | [examples/coverage/decisions-assessment.json](gdd/examples/coverage/decisions-assessment.json) |
 | `examples/coverage/decisions.json` | [examples/coverage/decisions.json](gdd/examples/coverage/decisions.json) |
 | `examples/coverage/release-assessment.json` | [examples/coverage/release-assessment.json](gdd/examples/coverage/release-assessment.json) |
@@ -123,6 +127,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/cli/records.json` | [verification/cli/records.json](gdd/verification/cli/records.json) |
 | `verification/execution/README.md` | [verification/execution/README.md](gdd/verification/execution/README.md) |
 | `verification/execution/claims.md` | [verification/execution/claims.md](gdd/verification/execution/claims.md) |
+| `verification/execution/codex-budget.md` | [verification/execution/codex-budget.md](gdd/verification/execution/codex-budget.md) |
 | `verification/execution/codex-pilot.md` | [verification/execution/codex-pilot.md](gdd/verification/execution/codex-pilot.md) |
 | `verification/execution/gdd-graph.md` | [verification/execution/gdd-graph.md](gdd/verification/execution/gdd-graph.md) |
 | `verification/execution/gdd.json` | [verification/execution/gdd.json](gdd/verification/execution/gdd.json) |

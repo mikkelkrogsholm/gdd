@@ -33,7 +33,7 @@ fn captured(reader: File) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn terminate(child: &mut Child, group: bool) -> io::Result<()> {
+pub(crate) fn terminate(child: &mut Child, group: bool) -> io::Result<()> {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     if group {
         let pid = rustix::process::Pid::from_child(child);

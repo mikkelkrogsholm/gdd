@@ -1,6 +1,6 @@
 # Focused execution with reviewed continuation
 
-[Ideal graph](gdd.json) · [Browse nodes](gdd-graph.md) · [Decisions and counterexamples](claims.md) · [PDD plans](records.json) · [Workspace](../workspace.json) · [Run guide](../../docs/focus.md) · [Docker Codex pilot](harness-pilot.md)
+[Ideal graph](gdd.json) · [Browse nodes](gdd-graph.md) · [Decisions and counterexamples](claims.md) · [PDD plans](records.json) · [Workspace](../workspace.json) · [Run guide](../../docs/focus.md) · [Docker Codex pilot](harness-pilot.md) · [Codex budget trials](codex-budget.md)
 
 **Goal.** Finish an agreed change without turning every connected node into
 another assignment. The owner and one lead decide what matters. The host can
@@ -21,6 +21,7 @@ flowchart TD
     runner --> settle["Settle usage and termination"]
     settle -->|complete| review["Host checks patch and integration"]
     settle -->|stopped| pause["Hold affected work and explain why"]
+    pause -->|verified checkpoint and allowance| brief
     pause -->|independent work within budget| next
     pause -->|unknown spend or exhausted run| decision["Reconcile before further spending"]
     review -->|integrated| next
@@ -103,6 +104,7 @@ is upgraded by these local tests.
 | --- | --- |
 | [Local preflight](gdd-graph.md#gdd-node-action.preflight) | `rust_focus_local_host` checks missing source and checker inputs, zero launches and reservations on failure, and reviewed progression after restoration. |
 | [Runtime selection and the guarded Docker Codex launch](claims.md#local-preflight) | `rust_focus_local_host` observes an authenticated CLI with no Docker provider, rejects unsupported configuration, observes the guarded arguments, and checks reuse of reservations after missing or repeated execution. |
+| [Codex budget and stopped-worker recovery](codex-budget.md) | `rust_focus_local_host` refuses an unavailable runtime guard. It retains partial work after a budget or time stop, preserves accounting and observes zero lead calls for the interrupted package. |
 | [Execution repair](gdd-graph.md#gdd-node-action.repair) | `rust_focus_local_host` exercises the missing quote dependency, the durable restart cut, out-of-scope and cyclic requests, a missing termination attestation, missing usage and an overrun. |
 | [Observation](gdd-graph.md#gdd-node-action.observe) | `rust_work_overview` checks evidence categories and revision matching. `rust_focus_local_host` checks settled and held totals on the real CLI and read-only capture. A viewer frame replay checks stale startup and pending acceptance. |
 

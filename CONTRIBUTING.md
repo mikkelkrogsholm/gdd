@@ -77,8 +77,9 @@ cargo run --locked -p gdd-conformance -- local-check --release --output ../gdd-n
 ```
 
 Quick mode runs the scoped readiness and view CLI integration targets, the
-headless native viewer frame tests, and both standalone skill asset checks
-(`sync --check` and `verify`). Full mode checks formatting in both workspaces,
+headless native viewer frame tests, the bundled Focus preview regression and
+both standalone skill asset checks (`sync --check` and `verify`).
+Full mode checks formatting in both workspaces,
 builds the workspace binaries, runs the workspace and standalone skill tests,
 runs Clippy on all targets and features with warnings as errors, checks the
 skill assets, and executes the nine named conformance suites. Each suite writes
@@ -191,11 +192,16 @@ in the checkout's `target/` directory.
 cargo run --locked --target-dir target --manifest-path skills/gdd/scripts/Cargo.toml -- sync
 cargo run --locked --target-dir target --manifest-path skills/gdd/scripts/Cargo.toml -- sync --check
 cargo test --locked --target-dir target --manifest-path skills/gdd/scripts/Cargo.toml
+cargo test --locked -p gdd --test rust_focus the_portable_skill_preview_matches_the_current_cli
 ```
 
 Use `--root PATH` for a different checkout. The index retains its source URL
 and Git base unless supplied with `--repository URL` or `--git-base-revision REV`.
 The hashes describe the actual working-tree bytes. Run `verify skills/gdd` with the same Cargo command to check the installed-file hashes.
+The Focus regression runs the bundled guide's verify, create and preview
+commands against the current CLI on an isolated copy. It requires the
+documented route and dependency order with zero dispatches. The full local
+release check runs it with the other workspace tests.
 
 ## Versions and releases
 

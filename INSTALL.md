@@ -13,7 +13,7 @@ install directory. If you have the release source, start in its root directory
 and skip the clone. The CLI works on its own. The viewer is optional.
 
 ```sh
-git clone --branch v2.2.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.3.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 ```
 
@@ -30,7 +30,7 @@ gdd --version
 gdd capabilities
 ```
 
-Expect `gdd 2.2.0` and a JSON report named `gdd-capabilities/1`. Set the same
+Expect `gdd 2.3.0` and a JSON report named `gdd-capabilities/1`. Set the same
 PATH in the shell that launches your agent. If another installation still wins,
 check `type -a gdd` and the agent's environment. Keep the release, its agent
 skill and the project model format visible in handoffs.
@@ -39,6 +39,11 @@ To upgrade a 2.x installation, use the same commands and update the portable
 skill from this release. Existing models and journals remain usable. Try
 [Focus](docs/focus.md) and [live run monitoring](docs/work-overview.md) with the
 matching CLI and viewer.
+
+Run `gdd focus doctor` to check the available routes before enabling
+[App Server](docs/focus.md#enable-observed-gross-token-stops). The CLI and
+the skill use the reviewed run contract and the capabilities of the installed
+tools.
 
 For desktop use, install the viewer from the same checkout.
 
@@ -112,16 +117,16 @@ place. To try the upgrade alongside your current installation, run the
 following from a directory outside the existing checkout.
 
 ```sh
-git clone --branch v2.2.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.2.0
-cd gdd-2.2.0
-GDD_INSTALL_ROOT="$HOME/.local/gdd-2.2.0"
+git clone --branch v2.3.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.3.0
+cd gdd-2.3.0
+GDD_INSTALL_ROOT="$HOME/.local/gdd-2.3.0"
 cargo install --locked --path . --root "$GDD_INSTALL_ROOT"
 export PATH="$GDD_INSTALL_ROOT/bin:$PATH"
 gdd --version
 gdd capabilities
 ```
 
-Check for `gdd 2.2.0` and `verification_profiles` in the capabilities report.
+Check for `gdd 2.3.0` and `verification_profiles` in the capabilities report.
 Install the viewer and runner from the same directory if you use them.
 Update the agent skill separately, then restart the agent so it sees the new
 skill and PATH. Update all readers before adding a profile or recording the
@@ -150,8 +155,8 @@ The fastest route is to point an agent at [GDD.md](GDD.md) or the local
 No global configuration is needed. The skill includes references, an asset
 verifier and examples. Install the CLI separately to run checks.
 
-For a portable copy, extract `gdd-skill-2.2.0.zip` from the
-[release assets](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.2.0) into a fresh
+For a portable copy, extract `gdd-skill-2.3.0.zip` from the
+[release assets](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.3.0) into a fresh
 directory. Compare the SHA-256 digest of the downloaded archive with the
 corresponding line in `SHA256SUMS` before using it. Set `GDD_SKILL_COPY` to
 the absolute path of the extracted `gdd` directory. Alternatively, copy the

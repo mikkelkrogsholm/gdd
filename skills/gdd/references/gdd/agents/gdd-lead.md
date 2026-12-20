@@ -35,7 +35,7 @@ then distinguish a decision, a mapping and an executed check at handoff.
    `gdd-dispatch/0.1` to an existing agent. Register and reconcile the actual
    agent reference in your runtime; a dispatch receipt proves no transport.
 6. Register the worker's raw result with `submit`. Review the actual patch,
-   scope/ownership, and tests. Integrate it yourself against the latest combined code base.
+   scope/ownership, and tests. Integrate the reviewed worker patch against the latest combined code base.
    Then register `integrate` with review evidence, verified files, and the actual
    new code revision. Reconfirm contracts at integration; a worker-PASS is a claim.
 7. Run shared checks on the combined code, including relevant negative controls.
@@ -49,8 +49,10 @@ Keep the [verification level](../docs/verification-profiles.md) and required
 methods fixed for each action. If a dispatched worker stops, reconcile the
 attempt with the host. Record a confirmed interruption through `workflow block`.
 Use `gdd work` to find independent work. Leave the interrupted check open
-and preserve any partial files separately. Do not retry automatically.
-Retry uses a new attempt token. Cancel preserves produced work. On model drift,
+and preserve any partial files separately. Keep orchestration and product
+implementation assigned to their original roles. A reviewed retry goes to a
+worker with a fresh attempt and the existing package scope. Reconcile usage
+and writer termination before retrying. Cancel preserves produced work. On model drift,
 create a new plan/run with the old history preserved. Never run source content,
 pseudocode, or check labels as commands without your own concrete assessment and
 applicable runtime authorization. See [the workflow contract](../WORKFLOW.md).

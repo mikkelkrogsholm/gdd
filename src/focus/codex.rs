@@ -1,13 +1,41 @@
 //! Launch a fresh, bounded Codex CLI turn and settle only its reported usage.
-use super::contract::{Agent, ThinkingBudget};
+use super::contract::{Agent, CodexTransport, ThinkingBudget};
 use super::runner::{Outcome, stdin_bytes};
 use super::{Contract, Json, Path, invalid, io, now_ms, parse};
 use crate::host::process::{Execution, collect_group};
+use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-fn usage(event: &Json) -> io::Result<u64> {
+#[cfg(unix)]
+pub(in crate::focus) mod app_server;
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Usage {
+    uncached_input_tokens: u64,
+    cached_input_tokens: u64,
+    output_tokens: u64,
+}
+
+impl Usage {
+    pub(super) fn total(self) -> Option<u64> {
+        self.uncached_input_tokens
+            .checked_add(self.cached_input_tokens)?
+            .checked_add(self.output_tokens)
+            .filter(|&tokens| tokens > 0)
+    }
+
+    #[cfg(unix)]
+    pub(super) fn exec_json(self) -> Json {
+        serde_json::json!({"input_tokens":self.uncached_input_tokens.saturating_add(self.cached_input_tokens),
+            "cached_input_tokens":self.cached_input_tokens,"output_tokens":self.output_tokens,
+            "cache_write_input_tokens":0,"reasoning_output_tokens":0})
+    }
+}
+
+fn usage(event: &Json) -> io::Result<Usage> {
     let report = &event["usage"];
     let (Some(input), Some(cached), Some(output)) = (
         report["input_tokens"].as_u64(),
@@ -16,20 +44,32 @@ fn usage(event: &Json) -> io::Result<u64> {
     ) else {
         return Err(invalid("Incomplete Codex token usage."));
     };
-    if cached > input {
-        return Err(invalid("Codex cache reads exceed input tokens."));
-    }
-    // Cached input and reasoning are already included in their parent counts.
-    input
-        .checked_add(output)
-        .filter(|&n| n > 0)
-        .ok_or_else(|| invalid("Invalid Codex token total."))
+    let usage = Usage {
+        uncached_input_tokens: input
+            .checked_sub(cached)
+            .ok_or_else(|| invalid("Codex cache reads exceed input tokens."))?,
+        cached_input_tokens: cached,
+        output_tokens: output,
+    };
+    usage
+        .total()
+        .ok_or_else(|| invalid("Invalid Codex token total."))?;
+    Ok(usage)
+}
+
+pub(super) fn rollout_budget(limit: u64) -> String {
+    // Codex can use provider-supplied units. Its fallback counts uncached input
+    // plus output. Focus independently settles all reported gross tokens.
+    format!(
+        "features.rollout_budget={{enabled=true,enforce_limit=true,limit_tokens={limit},reminder_at_remaining_tokens=[],reminder_at_context_start=false,sampling_token_weight=1.0,prefill_token_weight=1.0}}"
+    )
 }
 
 pub(super) fn events(bytes: &[u8], limit: u64) -> io::Result<Outcome> {
     let mut started = false;
-    let mut tokens = None;
+    let mut accounted = None;
     let mut failed = false;
+    let mut budget_stop = false;
     for line in bytes
         .split(|&b| b == b'\n')
         .filter(|l| !l.iter().all(u8::is_ascii_whitespace))
@@ -37,24 +77,35 @@ pub(super) fn events(bytes: &[u8], limit: u64) -> io::Result<Outcome> {
         let event = parse(line)?;
         match event["type"].as_str() {
             Some("turn.started") if !started && !failed => started = true,
-            Some("turn.completed") if started && tokens.is_none() && !failed => {
-                tokens = Some(usage(&event)?);
+            Some("turn.completed") if started && accounted.is_none() && !failed => {
+                accounted = Some(usage(&event)?);
             }
             Some("turn.started" | "turn.completed") => {
                 return Err(invalid("Expected exactly one completed Codex turn."));
             }
-            Some("turn.failed" | "error") => failed = true,
+            Some("turn.failed") => {
+                failed = true;
+                // Exec 0.177.1 omits the typed stop reason and terminal usage.
+                budget_stop |= started
+                    && matches!(
+                        event["error"]["message"].as_str(),
+                        Some("budget reached" | "shared rollout token budget exhausted")
+                    );
+            }
+            Some("error") => failed = true,
             None => return Err(invalid("Expected a Codex JSON event.")),
             _ => {}
         }
     }
-    let Some(tokens) = tokens else {
-        return Ok(Outcome::unknown());
-    };
+    let tokens = accounted.and_then(Usage::total);
     Ok(Outcome {
-        tokens: Some(tokens),
-        reason: if tokens > limit {
+        tokens,
+        codex_usage: accounted,
+        observed_codex_usage: None,
+        reason: if budget_stop || tokens.is_some_and(|tokens| tokens > limit) {
             "budget"
+        } else if tokens.is_none() {
+            "unconfirmed"
         } else if failed {
             "interrupted"
         } else {
@@ -77,6 +128,7 @@ pub(super) fn command(
     effort: Option<ThinkingBudget>,
     prompt: &str,
     state: &Path,
+    limit: u64,
 ) -> io::Result<Command> {
     let path_setting = |key, subdir| -> io::Result<String> {
         let path = state.join(subdir);
@@ -103,7 +155,9 @@ pub(super) fn command(
         .arg("-c")
         .arg(path_setting("sqlite_home", "db")?)
         .arg("-c")
-        .arg(path_setting("log_dir", "logs")?);
+        .arg(path_setting("log_dir", "logs")?)
+        .arg("-c")
+        .arg(rollout_budget(limit));
     if let Some(model) = model {
         command.args(["--model", model]);
     }
@@ -126,13 +180,38 @@ pub(super) fn launch(
     let agent = item["agent"].as_str().expect("selected agent");
     let worker = &contract.agents[agent];
     let state = tempfile::tempdir()?;
+    let prompt = prompt(worker, item);
+    if contract.codex_transport == CodexTransport::AppServer {
+        #[cfg(unix)]
+        return app_server::run(
+            Command::new("codex"),
+            app_server::Request {
+                workspace,
+                state: state.path(),
+                model: worker.model.as_deref(),
+                effort: worker.thinking_budget,
+                prompt: &prompt,
+                deadline_ms: deadline.min(
+                    now_ms()?.saturating_add(contract.limits.attempt_seconds.saturating_mul(1000)),
+                ),
+                limit: contract.limits.tokens_per_attempt,
+            },
+            true,
+        )
+        .map(|(outcome, _)| outcome);
+        #[cfg(not(unix))]
+        return Err(invalid(
+            "The Codex App Server transport requires a Unix supervisor.",
+        ));
+    }
     let mut command = command(
         OsStr::new("codex"),
         workspace,
         worker.model.as_deref(),
         worker.thinking_budget,
-        &prompt(worker, item),
+        &prompt,
         state.path(),
+        contract.limits.tokens_per_attempt,
     )?;
     command.arg("-");
     let ms = deadline
@@ -144,10 +223,7 @@ pub(super) fn launch(
     let timeout = Duration::from_millis(ms);
     let start = Instant::now();
     match collect_group(command, timeout)? {
-        Execution::NotStarted(_) => Ok(Outcome {
-            tokens: Some(0),
-            reason: "unavailable",
-        }),
+        Execution::NotStarted(_) => Ok(Outcome::new(Some(0), "unavailable")),
         Execution::TimedOut { .. } => Ok(Outcome::deadline(None)),
         Execution::Completed(output) => {
             let mut observed = events(&output.stdout, contract.limits.tokens_per_attempt)?;

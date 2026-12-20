@@ -5,6 +5,34 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.3.0 — December 20, 2026
+
+The CLI, library, viewer, conformance runner and skill ship together.
+Existing GDD models and workflow journals can be used without migration.
+App Server and checkpoint retries are enabled in the reviewed run
+contract and local host policy.
+
+### Added
+
+- Both Codex Focus routes can use App Server to interrupt the active turn
+  when observed gross usage reaches its reservation. Record the cached,
+  uncached and output counts separately. An interrupted turn may still
+  need usage reconciliation. [Codex budgets](docs/focus.md#codex-budget-enforcement-and-accounting)
+- The local Focus host can retry a stopped package once from an independently
+  reviewed partial patch within the original allowance. Successors wait for
+  ordinary verification and integration. [Continue a stopped package](docs/focus.md#continue-a-stopped-package)
+- The standalone skill includes a development request and a runnable Focus
+  preview. The local checks compare the bundled guide with its source and
+  exercise its commands against the current CLI. [GDD skill](skills/gdd/SKILL.md#drive-development-with-focus)
+
+### Fixed
+
+- Require the Codex rollout guard for direct and Docker Codex Focus runs.
+  Preflight checks support before reservations. Keep gross usage and the
+  cached input, uncached input and output parts of a complete Codex receipt.
+  Hold unknown usage after a native budget stop and preserve worker files
+  for independent review. [Budget and recovery](docs/focus.md#codex-budget-enforcement-and-accounting)
+
 ## 2.2.0 — December 19, 2026
 
 ### Added

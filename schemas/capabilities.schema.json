@@ -25,6 +25,9 @@
       "properties": {
         "contract_format": { "const": "gdd-focus/0.1" },
         "doctor_command": { "$ref": "#/$defs/text" },
+        "codex_transport_field": { "const": "codex_transport" },
+        "codex_transports": { "$ref": "#/$defs/names" },
+        "checkpoint_policy_field": { "const": "checkpoint_review" },
         "routes": {
           "type": "array",
           "minItems": 1,
@@ -44,6 +47,8 @@
               "native_tool_permissions": { "type": "boolean" },
               "native_docker_budget": { "type": "boolean" },
               "requires": { "$ref": "#/$defs/text" },
+              "token_enforcement": { "$ref": "#/$defs/text" },
+              "hard_token_limit": { "type": "boolean" },
               "token_accounting": { "$ref": "#/$defs/text" }
             }
           }

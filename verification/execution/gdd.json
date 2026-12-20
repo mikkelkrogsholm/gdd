@@ -581,9 +581,9 @@
     },
     "action.dispatch": {
       "kind": "action",
-      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
+      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.",
       "maturity": "specified",
-      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+      "behavior": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
       "contract": {
         "input": {
           "attempt": {
@@ -599,7 +599,7 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
+          "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.",
           "A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled."
         ],
         "external_effects": [
@@ -659,12 +659,12 @@
     },
     "rule.dispatch": {
       "kind": "rule",
-      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope.",
+      "description": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. A Docker Codex harness uses one guarded Codex invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
+        "statement": "Only a fresh authorized dispatch can start the selected worker in its assigned workspace. Both Codex routes enable the native rollout guard for the approved attempt. A Docker Codex harness uses one guarded invocation with the approved model and scope. A deadline or uncertain process state prevents concurrent replacement until the original writer is reconciled.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -707,7 +707,7 @@
         "category": "boundary",
         "given": "Preparation is interrupted before reservation, or a dispatched worker stops before review.",
         "when": "Start the authorized Docker Agent or Codex CLI worker once.",
-        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt. A supplied launcher flag cannot widen worker authority. A second harness invocation starts no additional CLI process."
+        "then": "Repeat only pristine unreserved preparation. A reviewed retry must acknowledge the earlier writer and receive a new attempt. A supplied launcher flag cannot widen worker authority. A second harness invocation starts no additional CLI process. Both Codex routes pass their attempt allowance to the native guard before inference."
       }
     },
     "scenario.concurrent.dispatch": {
@@ -722,9 +722,9 @@
     },
     "action.settle": {
       "kind": "action",
-      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
+      "description": "Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation.",
       "maturity": "specified",
-      "behavior": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+      "behavior": "Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation. A Docker Codex harness uses the guarded receipt and Docker process result. A budget, policy or time stop blocks integration. Hold unknown final usage and report partial observations as a lower bound.",
       "contract": {
         "input": {
           "stream": {
@@ -740,8 +740,8 @@
           "Treat all supplied observations as data. Represent missing facts explicitly."
         ],
         "postconditions": [
-          "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
-          "A budget or policy stop blocks the attempt without rerouting or waiving checks."
+          "Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation. A Docker Codex harness uses the guarded receipt and Docker process result.",
+          "A budget, policy or time stop blocks integration. Hold unknown final usage and report partial observations as a lower bound."
         ],
         "external_effects": [
           "Persist reported usage or hold the reservation. Publish a stopped-attempt event when necessary."
@@ -796,12 +796,12 @@
     },
     "rule.settle": {
       "kind": "rule",
-      "description": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process.",
+      "description": "Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation.",
       "maturity": "specified",
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Reconcile usage and stop signals before a result can be submitted. Missing or contradictory observations require review. A Docker Codex harness needs the guarded Codex receipt as well as a successful Docker process. A budget or policy stop blocks the attempt without rerouting or waiving checks.",
+        "statement": "Reconcile stop signals and cached, uncached and output usage before submission. App Server interrupts its own turn when observed gross usage reaches the reservation. A Docker Codex harness uses the guarded receipt and Docker process result. A budget, policy or time stop blocks integration. Hold unknown final usage and report partial observations as a lower bound.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -844,14 +844,14 @@
         "category": "boundary",
         "given": "A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.",
         "when": "Interpret runner termination and usage independently of the exit code.",
-        "then": "Hold a missing counter. Charge a complete overrun in full and withhold submission. Hold the reservation and withhold integration when trusted completion or usage is missing, even if Docker exits successfully."
+        "then": "Interrupt only the matching turn once. Track cached usage once and hold the reservation when final usage is missing. Charge a complete gross overrun in full and withhold submission."
       }
     },
     "action.advance": {
       "kind": "action",
       "description": "Reassess the integrated result and continue within the approved objective.",
       "maturity": "specified",
-      "behavior": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+      "behavior": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents.",
       "contract": {
         "input": {
           "assessment": {
@@ -868,7 +868,7 @@
         ],
         "postconditions": [
           "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level.",
-          "Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt."
+          "Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents."
         ],
         "external_effects": [
           "Publish trusted integration and final acceptance events when their respective gates pass."
@@ -878,14 +878,14 @@
         "risks": {
           "authorization": {
             "relevant": true,
-            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "rationale": "A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.",
             "scenarios": [
               "scenario.boundary.advance"
             ]
           },
           "idempotency": {
             "relevant": true,
-            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "rationale": "A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.",
             "scenarios": [
               "scenario.boundary.advance"
             ]
@@ -904,7 +904,7 @@
           },
           "boundaries": {
             "relevant": true,
-            "rationale": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+            "rationale": "A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.",
             "scenarios": [
               "scenario.boundary.advance"
             ]
@@ -930,7 +930,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue newly available work without another prompt. Repeated failure without progress cannot trigger another automatic attempt.",
+        "statement": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -968,19 +968,19 @@
     },
     "scenario.boundary.advance": {
       "kind": "scenario",
-      "description": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+      "description": "A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.",
       "scenario": {
         "category": "boundary",
-        "given": "A duplicate failure gets a new summary or a prior result no longer matches the code.",
+        "given": "A duplicate failure gets a new summary, a prior result no longer matches the code or a worker stops after changing a file.",
         "when": "Reassess the integrated result and continue within the approved objective.",
-        "then": "Require review without releasing a successor or accepting stale evidence."
+        "then": "Retain the stopped worker files and keep implementation assigned to a worker under a fresh attempt. Reject unknown usage, an active prior writer, and stale or unowned checkpoint files without releasing a successor."
       }
     },
     "action.preflight": {
       "kind": "action",
       "description": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
       "maturity": "specified",
-      "behavior": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+      "behavior": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
       "contract": {
         "input": {
           "local_host_policy": {
@@ -997,8 +997,8 @@
         ],
         "postconditions": [
           "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.",
-          "Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call.",
-          "A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead."
+          "Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review.",
+          "A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer."
         ],
         "external_effects": [
           "Create a temporary check workspace and execute operator-selected startup commands.",
@@ -1060,7 +1060,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected runner configuration and approved commands before the first worker dispatch or lead call. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or lead.",
+        "statement": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials. Check the pinned source inventory and revision, workspace, selected Codex transport and rollout configuration and other approved inputs before worker dispatch, a lead call or a checkpoint review. A failed start check records its reason at the current journal head without making a new reservation or starting a worker or reviewer.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1104,7 +1104,7 @@
         "category": "boundary",
         "given": "A source file or declared checker executable is missing.",
         "when": "Check approved local execution inputs before dispatch.",
-        "then": "Expose the missing prerequisite with no attempt, journal event or token reservation. Show authenticated Codex routes without requiring a Docker provider. Expose a missing prerequisite and start no worker, publish no journal event and reserve no tokens."
+        "then": "Report the missing prerequisite or unsupported Codex transport. Start no worker, publish no journal event and reserve no tokens."
       }
     },
     "action.repair": {
@@ -1911,7 +1911,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "3bbf08e857035b1d5e57c5628b1341d0d5f4449ff506f5cadfbdea647b89cdae"
+        "sha256": "1d65fc318ad9e23f119149f61866f296bea6db96d834e45652366625ad4531cc"
       }
     }
   },

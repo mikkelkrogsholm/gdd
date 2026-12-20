@@ -35,5 +35,6 @@
       }
     }
   },
-  "runner": "docker"
+  "runner": "docker",
+  "codex_transport": "app-server"
 }

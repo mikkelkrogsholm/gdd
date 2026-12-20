@@ -308,9 +308,21 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
     let harness = routes.iter().find(|r| r["id"] == "docker-codex").unwrap();
     assert_eq!(harness["harness_field"], "agents.<name>.harness.type");
     assert_eq!(harness["model_field"], "agents.<name>.harness.model");
+    assert_eq!(harness["token_enforcement"], "codex-rollout-budget");
+    assert_eq!(harness["hard_token_limit"], false);
+    assert_eq!(info["focus"]["codex_transport_field"], "codex_transport");
+    assert_eq!(
+        info["focus"]["checkpoint_policy_field"],
+        "checkpoint_review"
+    );
+    assert_eq!(
+        info["focus"]["codex_transports"],
+        serde_json::json!(["exec", "app-server"])
+    );
     for subcommand in ["run", "preview", "preflight"] {
         let help = String::from_utf8(invoke(&["focus", subcommand, "--help"])).unwrap();
         assert!(help.contains("gdd focus doctor"));
+        assert!(help.contains("codex_transport=app-server"));
         if subcommand == "preview" {
             assert!(help.contains("draft contract"));
         }

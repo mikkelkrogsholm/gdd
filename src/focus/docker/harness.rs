@@ -1,5 +1,5 @@
 //! Route Docker's Codex subprocess through GDD's own workspace-write launch.
-use super::super::contract::ThinkingBudget;
+use super::super::contract::{CodexTransport, ThinkingBudget};
 use super::super::{codex, discovery, fs, parse};
 use super::{Contract, Json, Outcome, Path, invalid, io, json, now_ms};
 use crate::host::process::{Execution, collect, collect_group};
@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::PathBuf;
+#[cfg(unix)]
+use std::process::Command;
 use std::time::Duration;
 
 const REQUEST: &str = "GDD_FOCUS_CODEX_REQUEST";
@@ -22,6 +24,7 @@ struct Turn {
     prompt: String,
     deadline_ms: u64,
     tokens: u64,
+    transport: CodexTransport,
 }
 
 pub(in crate::focus) fn bridge_available() -> bool {
@@ -78,6 +81,7 @@ pub(super) fn launch(
         prompt: codex::prompt(worker, item),
         deadline_ms,
         tokens: contract.limits.tokens_per_attempt,
+        transport: contract.codex_transport,
     };
     let dir = tempfile::tempdir()?;
     if dir.path().canonicalize()?.starts_with(&turn.workspace)
@@ -126,10 +130,7 @@ pub(super) fn launch(
         return Ok(Outcome::deadline(Some(0)));
     }
     match collect_group(command, Duration::from_millis(remaining))? {
-        Execution::NotStarted(_) => Ok(Outcome {
-            tokens: Some(0),
-            reason: "unavailable",
-        }),
+        Execution::NotStarted(_) => Ok(Outcome::new(Some(0), "unavailable")),
         Execution::TimedOut { .. } => Ok(Outcome::deadline(None)),
         Execution::Completed(output) => {
             let Some(receipt) = fs::read(dir.path().join(RECEIPT))
@@ -139,6 +140,13 @@ pub(super) fn launch(
                 return Ok(Outcome::unknown());
             };
             let tokens = receipt["tokens"].as_u64();
+            let codex_usage: Option<codex::Usage> =
+                serde_json::from_value(receipt["codex_usage"].clone())?;
+            let observed_codex_usage: Option<codex::Usage> =
+                serde_json::from_value(receipt["observed_codex_usage"].clone())?;
+            if tokens.filter(|&total| total > 0) != codex_usage.and_then(codex::Usage::total) {
+                return Ok(Outcome::unknown());
+            }
             let reason = match receipt["reason"].as_str() {
                 Some("completed")
                     if output.status.success()
@@ -155,6 +163,8 @@ pub(super) fn launch(
             };
             Ok(Outcome {
                 tokens,
+                codex_usage,
+                observed_codex_usage,
                 reason: if now_ms()? >= deadline_ms {
                     "deadline"
                 } else {
@@ -215,6 +225,31 @@ pub fn codex_entrypoint() -> io::Result<Option<u8>> {
     if remaining == 0 {
         return Err(invalid("The guarded Codex deadline expired before launch."));
     }
+    let (observed, stdout, success) = if turn.transport == CodexTransport::AppServer {
+        app_server(&turn, dir, &original)?
+    } else {
+        exec(&turn, dir, &original, remaining)?
+    };
+    let mut receipt = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(dir.join(RECEIPT))?;
+    serde_json::to_writer(
+        &mut receipt,
+        &json!({"tokens":observed.tokens,"reason":observed.reason,"codex_usage":observed.codex_usage,
+            "observed_codex_usage":observed.observed_codex_usage}),
+    )?;
+    receipt.sync_all()?;
+    io::stdout().write_all(&stdout)?;
+    Ok(Some(if success { 0 } else { 1 }))
+}
+
+fn exec(
+    turn: &Turn,
+    dir: &Path,
+    original: &OsStr,
+    remaining: u64,
+) -> io::Result<(Outcome, Vec<u8>, bool)> {
     let mut command = codex::command(
         turn.program.as_os_str(),
         &turn.workspace,
@@ -222,6 +257,7 @@ pub fn codex_entrypoint() -> io::Result<Option<u8>> {
         turn.effort,
         &turn.prompt,
         dir,
+        turn.tokens,
     )?;
     command
         .env("PATH", original)
@@ -236,15 +272,8 @@ pub fn codex_entrypoint() -> io::Result<Option<u8>> {
             "sandbox_workspace_write.network_access=false",
             "-",
         ]);
-    let (observed, stdout, success) = match collect(command, Duration::from_millis(remaining))? {
-        Execution::NotStarted(_) => (
-            Outcome {
-                tokens: Some(0),
-                reason: "unavailable",
-            },
-            Vec::new(),
-            false,
-        ),
+    Ok(match collect(command, Duration::from_millis(remaining))? {
+        Execution::NotStarted(_) => (Outcome::new(Some(0), "unavailable"), Vec::new(), false),
         Execution::TimedOut { .. } => (Outcome::deadline(None), Vec::new(), false),
         Execution::Completed(output) => {
             let mut observed =
@@ -254,16 +283,66 @@ pub fn codex_entrypoint() -> io::Result<Option<u8>> {
             }
             (observed, output.stdout, output.status.success())
         }
-    };
-    let mut receipt = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(dir.join(RECEIPT))?;
-    serde_json::to_writer(
-        &mut receipt,
-        &json!({"tokens":observed.tokens,"reason":observed.reason}),
+    })
+}
+
+#[cfg(unix)]
+fn app_server(turn: &Turn, dir: &Path, original: &OsStr) -> io::Result<(Outcome, Vec<u8>, bool)> {
+    let mut command = Command::new(&turn.program);
+    command
+        .env("PATH", original)
+        .env_remove(ORIGINAL_PATH)
+        .env_remove(REQUEST);
+    let (outcome, thread) = codex::app_server::run(
+        command,
+        codex::app_server::Request {
+            workspace: &turn.workspace,
+            state: dir,
+            model: turn.model.as_deref(),
+            effort: turn.effort,
+            prompt: &turn.prompt,
+            limit: turn.tokens,
+            deadline_ms: turn.deadline_ms,
+        },
+        false,
     )?;
-    receipt.sync_all()?;
-    io::stdout().write_all(&stdout)?;
-    Ok(Some(if success { 0 } else { 1 }))
+    let success = outcome.reason == "completed";
+    // Docker expects exec JSONL. Focus independently consumes the guarded receipt.
+    let mut events = Vec::new();
+    if let Some(thread) = thread {
+        writeln!(
+            events,
+            "{}",
+            json!({"type":"thread.started","thread_id":thread})
+        )?;
+        writeln!(events, "{}", json!({"type":"turn.started"}))?;
+    }
+    if let Some(usage) = outcome.codex_usage.filter(|_| success) {
+        writeln!(
+            events,
+            "{}",
+            json!({"type":"item.completed","item":{
+                "id":"gdd-result","type":"agent_message","text":"The worker turn finished. Focus will review the workspace."
+            }})
+        )?;
+        writeln!(
+            events,
+            "{}",
+            json!({"type":"turn.completed","usage":usage.exec_json()})
+        )?;
+    } else {
+        writeln!(
+            events,
+            "{}",
+            json!({"type":"turn.failed","error":{"message":outcome.reason}})
+        )?;
+    }
+    Ok((outcome, events, success))
+}
+
+#[cfg(not(unix))]
+fn app_server(_: &Turn, _: &Path, _: &OsStr) -> io::Result<(Outcome, Vec<u8>, bool)> {
+    Err(invalid(
+        "The Codex App Server transport requires a Unix supervisor.",
+    ))
 }
