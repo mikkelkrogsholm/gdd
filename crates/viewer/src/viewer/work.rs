@@ -1,9 +1,18 @@
 use std::sync::Arc;
 
 use eframe::egui::{self, Ui};
-use gdd::work_overview::{Progress, WorkPackage};
+use gdd::work_overview::{Progress, WorkOverview, WorkPackage};
 
 use super::Viewer;
+
+fn packages_for<'a>(
+    work: &'a WorkOverview,
+    selected: Option<&'a str>,
+) -> impl Iterator<Item = &'a WorkPackage> {
+    work.packages.iter().filter(move |package| {
+        selected.is_none_or(|id| package.nodes.iter().any(|linked| linked == id))
+    })
+}
 
 impl Viewer {
     pub(super) fn show_work(&mut self, ui: &mut Ui, node: Option<usize>) {
@@ -20,16 +29,14 @@ impl Viewer {
                 crate::design::badge(ui, state.label(), *state);
             }
         });
+        if self.work.updates.is_none() {
+            crate::design::section(ui, "Saved package results");
+            ui.label("At report capture. Open Verify for the action’s PDD gate.");
+        }
         if !work.plan_current {
             ui.label("This workplan is out of date or unresolved. Package activity is historical.");
         }
-        let mut packages = work
-            .packages
-            .iter()
-            .filter(|package| {
-                selected.is_none_or(|id| package.nodes.iter().any(|linked| linked == id))
-            })
-            .peekable();
+        let mut packages = packages_for(work, selected).peekable();
         if packages.peek().is_none() {
             ui.label(if selected.is_some() {
                 "No work package covers this node in this report."
@@ -134,7 +141,7 @@ fn show_checks(
     assessed: Option<&str>,
     progress: Option<&Progress>,
 ) {
-    crate::design::section(ui, "Implementation evidence");
+    crate::design::section(ui, "Package evidence");
     if let Some(result) = package.verification {
         if let Some(revision) = assessed
             && revision != integrated

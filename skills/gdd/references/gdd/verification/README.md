@@ -14,6 +14,30 @@ the contributor checks.
 
 ## Cross-project self-check
 
+The [adoption graph](adoption/gdd-graph.md) connects entry points, the
+viewer, package checks and workspace scale to the existing contracts.
+Review its [counterexamples](adoption/claims.md) and [check plans](adoption/records.json)
+before changing these paths. A plan describes a check yet to be verified.
+The [workspace bindings](workspace.json) link the original review and
+six follow-up scenarios to permanent regression tests. Run
+`cargo test --locked --workspace` for
+the delivery decision, mixed history, journal output, Focus host, viewer
+and parallel assignment controls. The optional 500-repository check has
+its own [reproduction steps](../docs/workspaces.md#repeat-the-controls).
+
+On Unix, run the focused host check from the checkout to reproduce the
+Model, Verify, Coordinate and package decisions.
+
+```sh
+cargo test --locked -p gdd --test rust_vision_host -- --ignored --nocapture
+```
+
+The host runs 20 named Rust tests, checks for each success, captures the
+selected inputs and issues temporary receipts covering 17 controls. It
+requires strict PASS for all four plans and UNKNOWN after changing only
+the requested code revision. The checked-in ledger keeps plans only.
+These are execution tests. The Verus claims below have separate scope.
+
 The [CLI model](cli/gdd.json) applies the defensive verification level to
 `action.pdd`. See [the profile and interruption checks](profiles.md) for
 the pre-implementation predictions and the reproduction commands.

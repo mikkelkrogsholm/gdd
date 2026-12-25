@@ -594,6 +594,7 @@ mod tests {
             work: None,
             wiki: None,
             input: crate::model::ViewInput::Model(Box::new(crate::model::CapturedModel {
+                bundle: None,
                 project: serde_json::json!({"title": "Layout fixture"}),
                 questions: None,
                 snapshot: None,

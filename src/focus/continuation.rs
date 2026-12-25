@@ -152,6 +152,16 @@ fn predecessors<'a>(job: &'a Job<'_>, package: &'a str) -> BTreeSet<&'a str> {
     visited
 }
 
+/// A reviewed ordering repair can add prerequisites after plan capture.
+/// Their readiness must still hold after their integrations.
+pub(super) fn ready(job: &Job<'_>, package: &str) -> bool {
+    workflow_run::package_ready(&job.status.report, package)
+        && (job.ledger.continuation.is_none()
+            || predecessors(job, package)
+                .iter()
+                .all(|id| workflow_run::package_ready(&job.status.report, id)))
+}
+
 fn receipt_path(job: &Job<'_>, attempt: &str) -> std::path::PathBuf {
     job.run.join("local-host").join(attempt).join("review.json")
 }
@@ -166,7 +176,8 @@ fn candidate(job: &Job<'_>) -> io::Result<Option<(String, String, Vec<String>)>>
         .decisions;
     for attempt in &job.ledger.attempts {
         let state = &job.status.state.packages[&attempt.package];
-        if state.status != PackagePhase::Submitted
+        if !ready(job, &attempt.package)
+            || state.status != PackagePhase::Submitted
             || state.attempt.as_deref() != Some(&attempt.id)
             || attempt.outcome != "completed"
             || attempt.tokens.is_none()
@@ -266,6 +277,9 @@ pub(super) fn apply(job: &Job<'_>) -> io::Result<bool> {
             continue;
         }
         let package = &job.status.state.packages[&decision.package];
+        if !ready(job, &decision.package) {
+            continue;
+        }
         if journal.revision() != decision.based_on
             || package.status != PackagePhase::Submitted
             || package.attempt.as_deref() != Some(&decision.attempt)
@@ -279,7 +293,13 @@ pub(super) fn apply(job: &Job<'_>) -> io::Result<bool> {
             "package": decision.package, "reason": retry_reason
         });
         let event = crate::input::parse_json(&event.to_string()).map_err(invalid)?;
-        return Ok(workflow_run::advance_run(job.model, job.run, &event, None)?.applied);
+        return Ok(workflow_run::advance_run(
+            job.model,
+            job.run,
+            &event,
+            job.readiness_context.as_ref(),
+        )?
+        .applied);
     }
     Ok(false)
 }

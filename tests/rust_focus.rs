@@ -657,7 +657,17 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
         tax["workspace"] = json!(d.join("tax"));
         tax["host_context"] = Json::Null;
         write(d.join("prepare.tax"), &tax);
-        assert!(!execute(d, &policy()).status.success());
+        // Even a valid inspection context cannot replace a missing prepare reply.
+        let paths = std::env::join_paths([d, Path::new("/usr/bin"), Path::new("/bin")]).unwrap();
+        let failed = focus(d, &policy(), "run")
+            .env("PATH", paths)
+            .arg("--host")
+            .arg(d.join("host"))
+            .args(["--host-context", "host.implementation.json"])
+            .output()
+            .unwrap();
+        assert!(!failed.status.success());
+        assert!(String::from_utf8_lossy(&failed.stderr).contains("did not authorize dispatch"));
         assert_eq!(calls(d), 0);
     }
 
@@ -796,4 +806,44 @@ fn the_ideal_model_maps_every_promise_and_does_not_attest_itself() {
             .status
             .success()
     );
+}
+
+#[test]
+fn preview_distinguishes_start_from_completion() {
+    let scratch = run_dir();
+    let preview = |p: &Json| report(focus(scratch.path(), p, "preview").output().unwrap());
+    let mut p = policy();
+    p["limits"]["max_attempts"] = json!(1);
+    let short = preview(&p);
+    assert_eq!(short["status"], "ready");
+    assert_eq!(short["completion"]["minimum_attempts"], 3);
+    assert_eq!(short["completion"]["attempt_shortfall"], 2);
+    assert_eq!(short["completion"]["status"], "blocked");
+    p["limits"]["max_attempts"] = json!(3);
+    p["limits"]["total_tokens"] = json!(60000);
+    let enough = preview(&p);
+    assert_eq!(enough["completion"]["status"], "no_known_blocker");
+    assert_eq!(enough["completion"]["attempt_shortfall"], 0);
+    p["limits"]["total_tokens"] = json!(20000);
+    let tight = preview(&p);
+    assert_eq!(tight["completion"]["status"], "at_risk");
+    assert_eq!(tight["completion"]["reservation_shortfall_tokens"], 40000);
+    // Find a byte boundary independently using the emitted briefs.
+    let briefs = enough["batch"].as_array().unwrap();
+    let bytes = |i: usize| serde_json::to_vec(&briefs[i]["brief"]).unwrap().len();
+    assert_ne!(bytes(0), bytes(1));
+    let large = usize::from(bytes(1) > bytes(0));
+    p["queue"].as_array_mut().unwrap().swap(large, 1);
+    p["limits"]["brief_bytes"] = json!(bytes(large) - 1);
+    let late = preview(&p);
+    assert_eq!(late["status"], "ready");
+    assert_eq!(late["completion"]["status"], "blocked");
+    assert!(
+        late["completion"]["oversized_briefs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["package"] == p["queue"][1]["package"] && b["bytes"] == bytes(large))
+    );
+    assert_eq!(late["attempts"], json!([]));
 }

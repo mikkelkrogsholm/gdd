@@ -78,6 +78,156 @@ fn archived_plan_verifies_on_captured_ledger_and_detects_replacement() {
     assert_eq!(check(&captured, "workflow.check_plans"), CheckResult::Pass);
 }
 
+#[test]
+fn workflow_rejects_malformed_package_declarations() {
+    let source = Path::new("examples/agent-native");
+    let model = bundle::load(&source.join("model.gdd.json"));
+    let mut plan: Json =
+        serde_json::from_slice(&fs::read(source.join("workflow.plan.json")).unwrap()).unwrap();
+    let request = &plan["request"];
+    let rejected = |request: &Json| {
+        let error = prepare_workflow_from_bundle(&model, &parsed(request), None).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        error.to_string()
+    };
+    for (field, replacement) in [
+        ("write_resources", None),
+        ("write_resources", Some(json!([]))),
+        ("write_resources", Some(json!(["owned", 1]))),
+        ("read_resources", None),
+        ("read_resources", Some(Json::Null)),
+        ("workspace", Some(json!(""))),
+        ("scope", Some(json!(["action.tax", "action.tax"]))),
+        ("id", None),
+        ("id", Some(json!(""))),
+    ] {
+        let mut malformed = request.clone();
+        let package = &mut malformed["packages"][1];
+        if let Some(value) = replacement {
+            package[field] = value;
+        } else {
+            package.as_object_mut().unwrap().remove(field);
+        }
+        let message = rejected(&malformed);
+        assert!(
+            message.starts_with("Invalid workflow request:"),
+            "{message}"
+        );
+    }
+    let mut duplicate = request.clone();
+    duplicate["packages"][1]["id"] = json!("package.discount");
+    assert_eq!(rejected(&duplicate), "Package IDs must be unique.");
+
+    plan["packages"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("write_resources");
+    let error = verify_workflow_from_bundle(&model, &parsed(&plan), None).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+    assert!(error.to_string().starts_with("Invalid workplan:"));
+}
+
+#[test]
+fn parallel_and_generated_assignments_agree_on_ownership() {
+    let source = Path::new("examples/agent-native");
+    let model = bundle::load(&source.join("model.gdd.json"));
+    let base: Json =
+        serde_json::from_slice(&fs::read(source.join("workflow.request.json")).unwrap()).unwrap();
+    for (pointer, value, expected) in [
+        ("/packages/0/read_resources", json!(["README.md"]), 0),
+        ("/packages/0/read_resources", json!(["*.md"]), 2),
+        ("/packages/0/write_resources", json!(["../outside"]), 2),
+        ("/integration/owner", json!("  \t "), 2),
+        ("/packages/0/integration_plan", json!("  "), 2),
+    ] {
+        let mut req = base.clone();
+        *req.pointer_mut(pointer).unwrap() = value;
+        check_assignments(&model, &req, expected, pointer);
+    }
+    for key in ["integration_plan", "owner"] {
+        let mut req = request("action.discount");
+        req["integration"]["checks"] = base["integration"]["checks"].clone();
+        let prepare = |req: &Json| {
+            prepare_workflow_from_bundle(&model, &parsed(req), None)
+                .unwrap()
+                .report
+                .exit_code()
+        };
+        assert_eq!(prepare(&req), 0);
+        if key == "owner" {
+            req["integration"][key] = json!(" ");
+        } else {
+            req["packages"][0][key] = json!(" ");
+        }
+        assert_eq!(prepare(&req), 2, "singleton {key}");
+    }
+}
+
+#[test]
+fn workflow_preserves_ownership_and_serialization() {
+    let source = Path::new("examples/agent-native");
+    let model = bundle::load(&source.join("model.gdd.json"));
+    let mut request: Json =
+        serde_json::from_slice(&fs::read(source.join("workflow.request.json")).unwrap()).unwrap();
+    let prepare =
+        |request: &Json| prepare_workflow_from_bundle(&model, &parsed(request), None).unwrap();
+
+    request["packages"][0]["scope"] = json!(["action.tax", "action.discount"]);
+    request["packages"][0]["write_resources"] = json!(["quote_demo/"]);
+    request["packages"][1]["write_resources"] = json!(["quote_demo/./tax.py"]);
+    let conflicting = prepare(&request);
+    assert_eq!(conflicting.artifact["request"], request);
+    let packet = &conflicting.artifact["packages"][0];
+    assert_eq!(packet["scope"], json!(["action.discount", "action.tax"]));
+    assert_eq!(packet["scope"], packet["context"]["scope"]);
+    assert_eq!(packet["write_resources"], json!(["quote_demo/"]));
+    assert_eq!(
+        packet["base_revision"],
+        conflicting.artifact["spec_revision"]
+    );
+    assert_eq!(
+        check(&conflicting.report, "package.discount.ownership"),
+        CheckResult::Pass
+    );
+    assert_eq!(
+        check(&conflicting.report, "parallel.ownership"),
+        CheckResult::Fail
+    );
+    assert!(
+        conflicting
+            .report
+            .checks
+            .iter()
+            .flat_map(|c| &c.diagnostics)
+            .any(
+                |d| d.code == "WRITE_OWNERSHIP_CONFLICT" && d.message.contains("quote_demo/tax.py")
+            )
+    );
+
+    request["serialized"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!(["package.discount", "package.tax"]));
+    let ordered = prepare(&request);
+    assert_eq!(
+        check(&ordered.report, "parallel.independence"),
+        CheckResult::Pass
+    );
+    let verified = verify_workflow_from_bundle(&model, &parsed(&ordered.artifact), None).unwrap();
+    assert_eq!(
+        check(&verified, "workflow.packet_integrity"),
+        CheckResult::Pass
+    );
+
+    // Unsupported logical paths cannot establish ownership, even in a serial plan.
+    request["packages"][1]["read_resources"] = json!(["../outside"]);
+    let unsupported = prepare(&request);
+    assert_eq!(
+        check(&unsupported.report, "package.tax.ownership"),
+        CheckResult::Unknown
+    );
+}
+
 const MANIFEST: &str = r#"{"format":"gdd/0.2","project":{"id":"test.work","title":"Amounts","goal":"Store exact values."},"nodes":{"component.owner":{"kind":"component","description":"Owns the amount."}},"edges":[],"includes":["./parts//items.json"]}"#;
 const FRAGMENT: &str = r#"{"format":"gdd-fragment/0.2","nodes":{"entity.item":{"kind":"entity","description":"Amount in €.","fields":{"amount":{"type":"number","minimum":-0.00,"maximum":1.000e16},"rate":{"type":"number","minimum":1E-007}}}},"edges":[{"id":"edge.owner","relation":"owned_by","from":"entity.item","to":"component.owner"}]}"#;
 
@@ -480,4 +630,89 @@ fn first_wiki_backlink_after_a_plan_requires_refresh() {
         check(&stale, "workflow.packet_integrity"),
         CheckResult::Fail
     );
+}
+
+fn check_assignments(model: &bundle::Bundle, req: &Json, expected: u8, pointer: &str) {
+    use gdd::validation::{Profile, ValidationOptions, validate_with_options};
+    let generated = prepare_workflow_from_bundle(model, &parsed(req), None).unwrap();
+    let mut packages = generated.artifact["packages"].clone();
+    for package in packages.as_array_mut().unwrap() {
+        package.as_object_mut().unwrap().retain(|key, _| {
+            matches!(
+                key.as_str(),
+                "id" | "scope"
+                    | "workspace"
+                    | "locked_contracts"
+                    | "base_revision"
+                    | "read_resources"
+                    | "snapshot_reads"
+                    | "write_resources"
+                    | "integration_plan"
+            )
+        });
+    }
+    let parallel = parsed(
+        &json!({"format":"gdd-parallel-plan/0.2","packages":packages,
+            "serialized":req["serialized"],"integration":req["integration"]}),
+    );
+    let report = validate_with_options(
+        model,
+        ValidationOptions {
+            profiles: &[Profile::Readiness],
+            parallel_plan: Some(&parallel),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(report.exit_code(), expected, "parallel {pointer}");
+    assert_eq!(generated.report.exit_code(), expected, "workflow {pointer}");
+    assert_eq!(generated.artifact["request"], *req);
+}
+
+#[test]
+fn readers_and_writers_need_an_explicit_order() {
+    let source = Path::new("examples/agent-native");
+    let model = bundle::load(&source.join("model.gdd.json"));
+    let mut req: Json =
+        serde_json::from_slice(&fs::read(source.join("workflow.request.json")).unwrap()).unwrap();
+    // Two writers, one downstream reader. The remaining declared edge is insufficient.
+    req["serialized"] = json!([["package.tax", "package.quote"]]);
+    check_assignments(&model, &req, 2, "unordered reader");
+    req["serialized"] = json!([
+        ["package.quote", "package.discount"],
+        ["package.tax", "package.quote"]
+    ]);
+    check_assignments(&model, &req, 0, "read base");
+    req["serialized"] = json!([
+        ["package.discount", "package.tax"],
+        ["package.tax", "package.quote"]
+    ]);
+    check_assignments(&model, &req, 0, "read after transitive predecessor");
+    req["serialized"] = json!([]);
+    req["packages"][2]["snapshot_reads"] = json!(["quote_demo/discount.py"]);
+    check_assignments(&model, &req, 2, "tax still needs ordering");
+    req["packages"][2]["snapshot_reads"] = json!(["quote_demo/discount.py", "quote_demo/tax.py"]);
+    check_assignments(&model, &req, 0, "explicit dispatch snapshots");
+    req["packages"][2]["snapshot_reads"] = json!(["unlisted"]);
+    req["serialized"] = json!([
+        ["package.tax", "package.quote"],
+        ["package.discount", "package.quote"]
+    ]);
+    check_assignments(&model, &req, 2, "a snapshot cannot grant access");
+    req["packages"][2]["read_resources"] = json!(["quote_demo/"]);
+    req["packages"][2]["snapshot_reads"] = json!(["quote_demo/"]);
+    check_assignments(&model, &req, 2, "snapshot reads require exact files");
+    req["packages"][2]
+        .as_object_mut()
+        .unwrap()
+        .remove("snapshot_reads");
+    req["serialized"] = json!([]);
+    for (path, exit) in [
+        ("quote_demo/", 2),
+        ("quote_demo/discount.py.bak", 0),
+        ("REQUIREMENTS.md", 0),
+    ] {
+        req["packages"][2]["read_resources"] = json!([path]);
+        check_assignments(&model, &req, exit, path);
+    }
 }

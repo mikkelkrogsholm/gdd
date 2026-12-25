@@ -147,7 +147,7 @@ fn graph_destination<'a>(
         return Some(target.split_once('/').unwrap_or(("", target)));
     }
     let (relative, fragment) = destination.split_once('#')?;
-    let record = fragment.strip_prefix("gdd-")?.split_once('-')?;
+    let target = fragment.strip_prefix("gdd-")?;
     if relative.is_empty() || relative.starts_with('/') || relative.contains([':', '\\', '?']) {
         return None;
     }
@@ -163,7 +163,8 @@ fn graph_destination<'a>(
             _ => parts.push(part),
         }
     }
-    (parts == ["gdd-graph.md"]).then_some(record)
+    // Keep malformed graph anchors visible to the same diagnostic as gdd: links.
+    (parts == ["gdd-graph.md"]).then(|| target.split_once('-').unwrap_or(("", target)))
 }
 
 pub(super) fn excerpt(text: &str) -> (String, bool) {

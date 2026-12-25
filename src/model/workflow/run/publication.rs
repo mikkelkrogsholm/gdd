@@ -99,7 +99,14 @@ pub fn create_run(
     write_json(&mut File::create_new(staging.join("run.json"))?, &manifest)?;
     crate::rename_exclusive(&staging, directory)?;
     // Creation reports the readability of the published manifest, like run status.
-    check_output_depth(&manifest).map_err(io::Error::other)?;
+    check_output_depth(&manifest).map_err(|error| super::JournalError {
+        code: "FORMAT_UNSUPPORTED",
+        result: CheckResult::Unknown,
+        message: format!(
+            "Run committed at {}. {error}. Inspect gdd workflow status before proceeding.",
+            status.revision
+        ),
+    })?;
     Ok(status)
 }
 
@@ -197,7 +204,16 @@ fn assess_transition(
         reason,
         &scope,
     ));
-    Ok(ready && granted && bound)
+    let allowed = if kind == "resume" {
+        ready
+            || state
+                .packages
+                .keys()
+                .any(|id| super::package_ready(report, id))
+    } else {
+        super::package_ready(report, string(event, "package"))
+    };
+    Ok(allowed && granted && bound)
 }
 
 /// Compare an event with the published head, assess its current gates and

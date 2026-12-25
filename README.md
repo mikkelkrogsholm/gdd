@@ -1,32 +1,35 @@
 # Graph-Driven Development
 
-**Give a coding agent a map of what the software should do and a way to check its work.**
+**Keep people in control of architecture, quality and priorities while AI agents build the software.**
 
-Graph-Driven Development (GDD) connects requirements, design decisions and checks
-in a graph that lives alongside your code. **[Proof-Driven Development (PDD)](#proof-driven-development-pdd)**
-is part of the method. Before changing code, the agent states what the software
-must do and how a check would catch a mistake. You can use GDD in any language.
+In Graph-Driven Development (GDD), you and your agents build an **ideal graph**
+of how the system should work. It links each requirement to the decisions
+behind it, the code it affects and the checks that can catch a defect.
+The graph lives alongside the code, so the next developer or agent can see why
+a rule exists, which revision passed its checks and what remains open.
 
-| What do you want to know? | Where to start |
-| --- | --- |
-| How does our code compare with the design? | Import a code map from [Graphify](#graphify-and-existing-code) to spot differences. |
-| What could break if we make this change? | [Impact analysis](docs/inspection.md) traces dependencies. [Risk assessment](#risk-assessment) identifies scenarios to test. |
-| Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
-| Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
-| Can the team continue when one agent stops? | [Verification profiles](docs/verification-profiles.md) set the required test depth. The host can pause one assignment and continue independent work. |
-| How do I keep agents on task? | [Use Focus](#run-and-monitor-focused-work) to preview eligible packages and run them within a shared allowance. |
-| What is being built right now? | [Follow implementation progress](#run-and-monitor-focused-work) from the work journal in the native viewer or terminal. |
-| Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
-| Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
+## One graph, three levels
+
+| Level | Question | How it works |
+| --- | --- | --- |
+| **Model** | What should we build? | [Map the intended behavior](#how-the-method-works), its dependencies and the decisions people still need to make. |
+| **Verify** | How do we know it works? | With [Proof-Driven Development (PDD)](#proof-driven-development-pdd), define what must hold and what would disprove it before coding. Check the integrated revision and record the evidence. |
+| **Coordinate** | What can start next? | Split approved work into packages. [GDD Focus](#run-and-monitor-focused-work) uses dependencies, limits and independent checks to decide what can run in parallel, what must wait and where to resume. |
+
+Start with **Model** alone to explore a new design or plan a rewrite.
+Use **Verify** when you need evidence and **Coordinate** when you want to
+organize the work. [Try all three on one action](#follow-one-action-through-all-three-levels)
+without starting an agent. The project's required checks apply at every level.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.4.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.4.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.5.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.5.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
-**New in 2.4.** Direct Codex and Docker Codex workers can use approved
-file edits with host-run checks. This route uses the existing Codex login
-and works on servers where Codex cannot start its shell sandbox. Doctor
-reports which transports are available.
+**New in 2.5.** Follow one action through Model, Verify and Coordinate in
+the CLI, viewer and agent skill. Focus now shows whether the next batch
+can start and what might prevent the whole plan from finishing. Independent
+packages can continue when another package loses its approval.
+[Read the Focus report](docs/focus.md#read-the-work-state) ·
 [Configure the file transport](docs/focus.md#use-approved-file-edits-with-host-run-checks) · [GDD skill](skills/gdd/SKILL.md#drive-development-with-focus)
 
 ## Use GDD with an agent
@@ -37,7 +40,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.4.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.5.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -46,7 +49,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.4.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.5.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -72,8 +75,9 @@ and integration. Bring me changes in scope or unresolved blockers.
 For regular use, [install the portable skill](INSTALL.md#install-the-standalone-agent-skill)
 or point the agent at [SKILL.md](skills/gdd/SKILL.md) in a local checkout.
 The [agent guide](GDD.md) also works without a skill loader. The CLI runs
-locally. Your agent supplies the reasoning, edits and test execution. You can
-use GDD with any implementation language.
+locally. Your agent can plan changes, edit code and run your project's tests
+through the host. GDD contracts can describe code in any language. The
+built-in [import check](docs/python-imports.md) reads Python source.
 
 [See a handoff between two agents](docs/runtime-trials.md#rust-10-handoff)
 that changed the same project in separate sessions, including the limits
@@ -81,10 +85,11 @@ of what their passing tests established.
 
 ## How the method works
 
-Suppose a booking service lets a person reserve two seats **per concert**.
-The new rule is two seats **in total**. The words barely change. The service
-now needs to check reservations across concerts, cancellation must free a seat
-and old bookings must survive the change.
+Alice already has a ticket to each of two concerts. Can she reserve a third
+ticket at a different concert that still has free seats? In the original
+concert app she could. There was no personal limit. The new rule allows
+**two active reservations per person across all concerts**. Cancellation
+must free a seat and old bookings must survive the change.
 
 ```mermaid
 flowchart LR
@@ -137,8 +142,8 @@ gdd workspace impact "$work/index" --scope reports::action.render --format text
 gdd workspace impact "$work/index" --scope reports::action.render --output "$work/report.gddslice"
 ```
 
-The result names **two products**, the Rust reporting API and the CLI, and
-two check plans. Open the saved file with `gdd-viewer "$work/report.gddslice"`.
+The current checkout also tracks how a user inspects an action. Its result
+names the Rust reporting API, the CLI and the adoption graph's product. Open the saved file with `gdd-viewer "$work/report.gddslice"`.
 To explore beyond the saved paths, open `gdd-viewer "$work/index"`.
 
 In the [recorded change](verification/workspaces/experiment.md) both
@@ -170,13 +175,31 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.4.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.5.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
 gdd --version
 gdd capabilities
 ```
+
+### Follow one action through all three levels
+
+From a source checkout, try the quote example. All three commands are read-only.
+
+```sh
+cd examples/agent-native
+gdd impact model.gdd.json --scope action.discount --format text
+gdd pdd model.gdd.json --scope action.discount --format text
+gdd work model.gdd.json --run native-run --scope action.discount --format text
+cd ../..
+```
+
+The quote depends on the discount. The journal records three integrated
+targets. Without a trusted host context the verification count stays at zero.
+[Repeat with the example context](docs/work-overview.md#replay-the-example).
+
+### Inspect a model or start a project
 
 Inspect the included concert model. These commands leave the example unchanged.
 
@@ -362,6 +385,24 @@ need separate checks.
 [Reproduce the verification](verification/README.md) · [Read the latest repository review and its four rejected proof controls](evidence/gdd-self/review-2026-12-19.md)
 
 ## Read, contribute and extend
+
+<details>
+<summary>Find a tool by the question it answers</summary>
+
+| What do you want to know? | Where to start |
+| --- | --- |
+| How does our code compare with the design? | Import a code map from [Graphify](#graphify-and-existing-code) to spot differences. |
+| What could break if we make this change? | [Impact analysis](docs/inspection.md) traces dependencies. [Risk assessment](#risk-assessment) identifies scenarios to test. |
+| Which other products depend on this function? | [Workspaces](#which-products-depend-on-this-function) follows dependencies across repositories and identifies the requirements and tests to revisit. |
+| Did the agent follow the design? | [Guard](#check-what-agents-actually-build) checks the selected Git tree against the model and runs the project's behavior tests. |
+| Can the team continue when one agent stops? | [Verification profiles](docs/verification-profiles.md) set the required test depth. The host can pause one assignment and continue independent work. |
+| How do I keep agents on task? | [Use Focus](#run-and-monitor-focused-work) to preview eligible packages and run them within a shared allowance. |
+| What is being built right now? | [Follow implementation progress](#run-and-monitor-focused-work) from the work journal in the native viewer or terminal. |
+| Have we covered the relevant EU requirements? | Choose a [CRA, GDPR, NIS2 or AI Act review](docs/coverage.md#choose-an-eu-profile). Read the provision behind each question and check for source changes. |
+| Can we prove a Rust function meets its contract? | See how GDD verifies its own decision rules with [Verus](#how-gdd-checks-itself-with-verus), an optional Rust verifier. |
+
+</details>
+
 
 | Goal | Start here |
 | --- | --- |

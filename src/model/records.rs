@@ -319,6 +319,14 @@ pub(super) fn record_digest(record: &Value) -> String {
     super::canonical::digest(&json)
 }
 
+/// Every explicit delivery binding must be established by the current host.
+/// The schema requires both fields for acceptance approvals and exceptions.
+pub(super) fn delivery_matches(record: &Value, host: &Value) -> bool {
+    ["implementation", "code_revision"]
+        .into_iter()
+        .all(|field| get(record, field).is_none_or(|value| Some(value) == get(host, field)))
+}
+
 pub(super) fn compatible_decision(replacement: &Value, previous: &Value) -> bool {
     [
         "kind",

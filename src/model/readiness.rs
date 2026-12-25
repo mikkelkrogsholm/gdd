@@ -34,7 +34,7 @@ pub(super) fn check<'a>(
         model,
         checks: Vec::new(),
         scenarios: BTreeMap::new(),
-        decisions: decisions::accepted(model, host),
+        decisions: decisions::accepted(model, host, crate::validation::Activity::Implementation),
     };
     for edge in model.bundle.model_edges() {
         let relation = string(edge.value, "relation");
@@ -96,7 +96,13 @@ pub(super) fn check<'a>(
                 "Open question blocks implementation context.",
                 &[],
             );
-        } else if !decisions::resolves(question, &readiness.decisions) {
+        } else if !decisions::resolves(
+            model,
+            host,
+            crate::validation::Activity::Implementation,
+            question,
+            &readiness.decisions,
+        ) {
             readiness.unknown(
                 id,
                 "QUESTION_BLOCKS_SCOPE",

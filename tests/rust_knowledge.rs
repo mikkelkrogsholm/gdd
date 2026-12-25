@@ -204,6 +204,40 @@ fn a_relative_link_to_the_bundle_graph_export_works_in_the_wiki_and_index() {
 }
 
 #[test]
+fn incomplete_graph_anchors_are_broken_only_on_the_local_graph_page() {
+    let root = tempdir().unwrap();
+    let path = model(root.path(), None, false, vec![]);
+    let guide = root.path().join("guide.md");
+    let body = "[Question](gdd-graph.md#gdd-question.scope)
+        [Other](unrelated.md#gdd-question.scope)
+        [External](https://example.org/gdd-graph.md#gdd-question.scope)
+        [Section](gdd-graph.md#questions)";
+    let inspect = |markdown: &str, expected| {
+        fs::write(&guide, markdown).unwrap();
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_gdd"))
+            .arg("wiki")
+            .arg(&path)
+            .arg("--check")
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(expected), "{out:?}");
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let links = report["links"].as_array().unwrap();
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0]["target"], "question.scope");
+        links[0]["status"].clone()
+    };
+    assert_eq!(inspect(body, 1), "broken");
+    assert_ne!(
+        inspect(
+            &body.replace("gdd-question.scope", "gdd-question-question.scope"),
+            0
+        ),
+        "broken"
+    );
+}
+
+#[test]
 fn readiness_resolves_a_pinned_knowledge_contract_and_rejects_ambiguous_sections() {
     use gdd::validation::{Profile, validate};
     let root = tempdir().unwrap();

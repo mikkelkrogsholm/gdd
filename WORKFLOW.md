@@ -56,6 +56,15 @@ other commands save their complete JSON result. Existing destinations
 are never overwritten. `create` atomically creates a new run directory; it accepts an
 unready draft but rejects a modified or historical package. `status` is read-only.
 
+For `create`, `event` and `block`, choose a new output file outside the
+journal in an existing directory. The CLI reserves it before publication.
+If reservation fails, the journal remains unchanged. If a pipe or file
+write fails after publication, the diagnostic identifies the committed
+revision. Inspect `gdd workflow status MODEL --run RUN` with the same host
+context. Replaying the same event and idempotency key returns its receipt
+without another worker packet. Check whether a worker started before
+recording a block or approving a retry.
+
 A request follows [workflow.schema.json](schemas/workflow.schema.json):
 
 ```json
@@ -86,6 +95,23 @@ larger read context and must not become additional write ownership. The package 
 complete records and locators, as well as the original model snapshot. Local normative
 assets are read from the model and checked against the snapshot; they are never executed.
 
+Use literal project-relative POSIX paths for reads and writes. Patterns
+such as `*.md`, an empty integration plan or a whitespace-only owner leave
+readiness unresolved. A direct parallel plan and a workflow request apply
+the same ownership rules. A known write conflict still fails the plan.
+
+If one package reads a path another writes, choose which version the reader
+needs. Order the writer first for the integrated version or the reader first
+for its base. Indirect ordering counts. Unordered overlap, including a file
+under a declared directory, leaves readiness UNKNOWN. Two readers can share
+a file.
+
+For an independent reader that accepts the isolated copy at dispatch, list
+the exact file in both `read_resources` and `snapshot_reads` on that package.
+For example, use `"snapshot_reads": ["src/contracts.py"]` with the read
+declaration above. The host must provide that snapshot. This choice grants
+no access to other files or directories and never relaxes write conflicts.
+
 `serialized: [["package.a", "package.b"]]` means A must be integrated
 before B is dispatched. `calls` and `depends_on` describe product contracts; they do not
 automatically invent this work order. Independent packages can be dispatched from the same
@@ -110,6 +136,14 @@ For a [profiled project](docs/verification-profiles.md), each package carries
 the effective `verification_levels` of its target actions. They are part of
 the verified packet. Profile gaps block acceptance while independent
 implementation work can proceed.
+
+On an active run, inspect `available_packages` even when the aggregate
+readiness result is FAIL or UNKNOWN. A local readiness issue holds that
+package and its ordered successors, including when a prerequisite loses
+its approval after integration. Shared plan errors and packet drift still
+stop dispatch across the run. Dispatch and integration recheck authority
+for the selected package. Resume requires the plan mandate. Acceptance
+requires the whole plan and all applicable [host approvals](HOST.md).
 
 All events require `expected_revision` from the latest status and a unique
 `idempotency_key`. Dispatch example:

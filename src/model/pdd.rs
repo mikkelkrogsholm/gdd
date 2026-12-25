@@ -260,7 +260,9 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
         obligations: vec![],
         gaps: vec![],
     };
-    if result.model != CheckResult::Pass {
+    // Historical records remain diagnostic. The current snapshot is still
+    // assessable, and a known failed check must dominate global uncertainty.
+    if result.model != CheckResult::Pass && !only_unavailable_history(&result) {
         return Ok(result);
     }
     let manifest = bundle
@@ -272,7 +274,7 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
     if ids.iter().any(|id| !model.nodes.contains_key(id)) {
         return Err(io::Error::other("Unknown PDD scope."));
     }
-    let closure = graph.scope(ids.iter().copied());
+    let closure = graph.obligations(ids.iter().copied());
     let evaluation = implementation::evaluate(
         &model,
         &graph,
@@ -383,4 +385,12 @@ pub fn plan(bundle: &Bundle, scope: &[String], host: Option<&Value>) -> io::Resu
         !result.gaps.is_empty(),
     );
     Ok(result)
+}
+
+fn only_unavailable_history(plan: &Plan) -> bool {
+    plan.model == CheckResult::Unknown && plan.spec_revision.is_some()
+        && plan.other_checks.iter()
+            .filter(|c| c.dimension == "model" && c.result != CheckResult::Pass)
+            .all(|c| matches!(c.diagnostics.as_slice(), [d]
+                if d.code == "REVISION_UNRESOLVED" && d.location.pointer.ends_with("/spec_revision")))
 }

@@ -69,6 +69,9 @@ UNKNOWN while current scoped readiness and acceptance pass. In that state,
 artifact. Inspect the `format` field and dimensions before consuming output.
 A verified workplan includes a current byte snapshot and scoped package context;
 preserve those reading artifacts separately from the global historical report.
+Strict PDD still reports the current obligations when unavailable record
+history is the only uncertainty in the model. A current failure takes
+precedence. Missing history prevents a strict pass.
 See [the snapshot limitation](VALIDATOR.md) and [workplan format](WORKFLOW.md).
 
 ## Plan, dispatch and integrate
@@ -96,6 +99,24 @@ owning component does not expand that receipt's scope to its children. Use an
 empty global scope only when the actual mandate permits it. A delegated actor
 must be covered by the relevant trusted policy authorities. A source's human
 author does not automatically supply that delegation.
+
+Supply the matching host `implementation` and `code_revision` for every
+decision that names them. Acceptance approvals require both. Approval
+records also need the current policy revision, activity, model revision
+and an authorized issuer. A standing mandate cannot make an earlier
+delivery approval settle a new question. A trusted design decision with
+no delivery binding can still resolve a design question. The host remains
+responsible for checking trust and expiry before listing any ID.
+
+When a question relies on **implementation approval**, keep that mandate
+available during acceptance and later status checks. Put the acceptance
+mandate in `policy` and the implementation mandate in `implementation_policy`.
+Use the same policy shape with `activity` set to `implementation` for the
+latter. List both independently verified decision IDs in `trusted_decisions`
+when both phases require receipts. The validator checks each activity,
+issuer, scope, revision and denial separately. A delivery grant cannot
+replace a missing or withdrawn implementation mandate. Omit the extra
+policy if no question depends on implementation approval.
 
 For manually authored checks or decisions, `append_records` takes a fragment
 with the shape `{"records": {"check.example": <actual check document>}}`, not a

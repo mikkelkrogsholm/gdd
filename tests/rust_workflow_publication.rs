@@ -220,12 +220,12 @@ fn cli_exclusive_output_precedes_publication_and_carries_only_the_result() {
     let output = dir.path().join("result.json");
     let model = fixture().join("model.gdd.json");
     let plan = fixture().join("workflow.plan.json");
-    let create = |plan: &Path| {
+    let create = |plan: &Path, output: &Path| {
         Command::new(env!("CARGO_BIN_EXE_gdd"))
             .args(["workflow", "create"])
             .arg(&model)
             .arg("--output")
-            .arg(&output)
+            .arg(output)
             .arg("--run")
             .arg(&run)
             .arg("--plan")
@@ -234,7 +234,7 @@ fn cli_exclusive_output_precedes_publication_and_carries_only_the_result() {
             .unwrap()
     };
     fs::write(&output, "owned by caller").unwrap();
-    let refusal = create(&dir.path().join("absent-plan"));
+    let refusal = create(&dir.path().join("absent-plan"), &output);
     assert_eq!(refusal.status.code(), Some(1));
     assert!(
         String::from_utf8(refusal.stderr)
@@ -244,7 +244,12 @@ fn cli_exclusive_output_precedes_publication_and_carries_only_the_result() {
     assert!(!run.exists());
     assert_eq!(fs::read_to_string(&output).unwrap(), "owned by caller");
     fs::remove_file(&output).unwrap();
-    let first = create(&plan);
+    let bad = dir.path().join("missing/receipt");
+    assert!(!create(&plan, &bad).status.success());
+    assert!(!run.exists());
+    assert!(!create(&plan, &run).status.success());
+    assert!(!run.exists());
+    let first = create(&plan, &output);
     assert!(first.status.success());
     assert!(first.stdout.is_empty());
     assert_eq!(read(&output)["format"], "gdd-run-status/0.1");
@@ -253,7 +258,7 @@ fn cli_exclusive_output_precedes_publication_and_carries_only_the_result() {
         &e,
         &read(&fixture().join("native-run/events/000001.json"))["event"],
     );
-    let send = || {
+    let send = |output: &Path| {
         Command::new(env!("CARGO_BIN_EXE_gdd"))
             .args(["workflow", "event"])
             .arg(&model)
@@ -262,25 +267,102 @@ fn cli_exclusive_output_precedes_publication_and_carries_only_the_result() {
             .arg("--run")
             .arg(&run)
             .arg("--output")
-            .arg(&output)
+            .arg(output)
             .arg("--host-context")
             .arg(fixture().join("host.implementation.json"))
             .output()
             .unwrap()
     };
-    let refused = send();
+    let refused = send(&output);
     assert!(!refused.status.success());
+    assert!(!send(&bad).status.success());
+    assert!(!send(&run.join("events/000002.json")).status.success());
     assert_eq!(load_journal(&run).unwrap().receipts().len(), 0);
     fs::remove_file(&output).unwrap();
-    let applied = send();
+    let applied = send(&output);
     assert!(applied.status.success());
     assert!(applied.stdout.is_empty());
     assert_eq!(read(&output)["applied"], true);
     fs::remove_file(&output).unwrap();
-    assert!(send().status.success());
+    assert!(send(&output).status.success());
     let replay = read(&output);
     assert_eq!(replay["replayed"], true);
     assert!(replay.get("artifact").is_none());
+    let head = load_journal(&run).unwrap().revision().to_owned();
+    let block = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .args(["workflow", "block"])
+        .arg(model)
+        .arg("--run")
+        .arg(&run)
+        .args([
+            "--expected-revision",
+            &head,
+            "--package",
+            "package.discount",
+            "--attempt",
+            "native.discount.1",
+            "--reason",
+            "interrupted",
+            "--idempotency-key",
+            "stop.one",
+            "--output",
+        ])
+        .arg(bad)
+        .output()
+        .unwrap();
+    assert!(!block.status.success());
+    assert_eq!(load_journal(&run).unwrap().revision(), head);
+}
+
+#[test]
+fn committed_dispatch_reports_its_revision_on_delivery_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = dir.path().join("run");
+    let model = fixture().join("model.gdd.json");
+    create_run(
+        &model,
+        &parsed(&fixture().join("workflow.plan.json")),
+        &run,
+        None,
+    )
+    .unwrap();
+    let event = dir.path().join("dispatch.json");
+    write(
+        &event,
+        &read(&fixture().join("native-run/events/000001.json"))["event"],
+    );
+    let send = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_gdd"));
+        cmd.args(["workflow", "event"])
+            .arg(&model)
+            .arg("--run")
+            .arg(&run)
+            .arg("--event")
+            .arg(&event)
+            .arg("--host-context")
+            .arg(fixture().join("host.implementation.json"));
+        cmd
+    };
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let failed = send().stdout(writer).output().unwrap();
+    assert_eq!(failed.status.code(), Some(1));
+    let journal = load_journal(&run).unwrap();
+    assert_eq!(journal.receipts().len(), 1);
+    let message = String::from_utf8(failed.stderr).unwrap();
+    for hint in [
+        "committed",
+        journal.revision(),
+        "gdd workflow status",
+        "dispatch.discount",
+    ] {
+        assert!(message.contains(hint), "{message}");
+    }
+    let retry = send().output().unwrap();
+    let replay: Json = serde_json::from_slice(&retry.stdout).unwrap();
+    assert_eq!(replay["replayed"], true);
+    assert!(replay.get("artifact").is_none());
+    assert_eq!(load_journal(&run).unwrap().revision(), journal.revision());
 }
 
 #[test]
@@ -316,6 +398,10 @@ fn workflow_publication_preserves_historical_depth_outcomes() {
             let run = dir.path().join("queue");
             let created = workflow("create", &[("--plan", &plan), ("--run", &run)]);
             assert_eq!(created.status.code(), Some(2));
+            let message = String::from_utf8(created.stderr).unwrap();
+            assert!(
+                message.contains("committed at sha256:") && message.contains("gdd workflow status")
+            );
             assert!(run.join("run.json").is_file());
             assert!(run.join("events").is_dir());
             assert_eq!(

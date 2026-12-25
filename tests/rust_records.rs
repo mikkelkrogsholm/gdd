@@ -91,8 +91,28 @@ fn archived_evidence_uses_the_captured_ledger_and_requested_code_revision() {
     records["records"]["evidence.new"] = successor;
     write(&ledger, &records);
     let with_successor = load_model_only(&manifest);
+    let disputed = implementation(&with_successor, &host);
+    assert_eq!(disputed.result("implementation"), CheckResult::Fail);
+    assert_eq!(disputed.exit_code(), 1);
+    let disputed = serde_json::to_value(disputed).unwrap();
+    for check in disputed["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["dimension"] == "implementation")
+    {
+        assert_eq!(check["evidence_refs"], json!(["evidence.demo.final"]));
+        assert!(
+            check["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["code"] == "EVIDENCE_SELECTION_REQUIRED")
+        );
+    }
+    // Neither receipt can establish a current failure on a different revision.
     assert_eq!(
-        implementation(&with_successor, &host).result("implementation"),
+        implementation(&with_successor, &stale).result("implementation"),
         CheckResult::Unknown
     );
     let mut updated = host;

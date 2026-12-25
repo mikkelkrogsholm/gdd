@@ -71,6 +71,11 @@ A screen requires interaction.states, behavior, accessibility and responsive; re
 
 ## 5. Authorization and acceptance
 
+Check each approval used to resolve a blocking question against the
+mandate for that activity. Reassessing an implementation question during
+acceptance requires the implementation mandate when the answer relies on
+approval. A grant for one activity cannot substitute for the other.
+
 Activity, scope and revision are compared with the project's gates and trusted mandate. An appropriate accepted approval receipt gives GRANTED if the actor and policy are valid. A standing mandate can also give GRANTED. A missing or ambiguous mandate gives UNRESOLVED; an explicit rejection or scope violation gives DENIED.
 
 All entries in rule.verification are required methods, not implicit alternatives. Each blocking rule requires an unambiguous active check plan for each declared method; the check plan must include the rule ID in scope and the exact method label. A missing plan or current executed evidence gives UNKNOWN, never vacuous PASS. Plan selection and the implementation must be explicit.
@@ -89,6 +94,12 @@ UNKNOWN for implementation unless a known failure dominates. All original
 blocking methods still apply. The selected level grants no execution authority.
 
 ## 6. Bindings and evidence
+
+Ambiguous evidence cannot establish PASS. For a selected plan with several
+active receipts and no explicit selection, preserve a FAIL if a receipt
+independently satisfies the current trust, revision and coverage checks.
+Report the ambiguity as well. A stale or untrusted failure alone cannot
+establish a current failure.
 
 A planned binding does not prove file/symbol existence. An observed binding does not prove correctness. A check must declare the necessary environment and relevant scope. Concurrency in database requirements requires the persistence/transaction behavior actually selected; stubs cannot give this check PASS.
 

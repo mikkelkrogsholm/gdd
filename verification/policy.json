@@ -10,7 +10,7 @@
     "tests/rust_decisions.rs": "d199d1f1dfee8095868f1ff215df4d753c3e24159602a5b0b510f3fbce816853",
     "tests/rust_pdd.rs": "4f112d1fa3cc5a74bb06ea48f38b22c3be71ce380155773417a309ec261be91f",
     "tests/rust_planning.rs": "16f4eb1b206d3160430d6019cc4cd28475ef6b523f9e70b2928283d405cfb0ac",
-    "tests/rust_records.rs": "7331a6e3abadf335ae18954a82da4d36a9e5c7353a6bd5f20420d19f9a632bef",
+    "tests/rust_records.rs": "94f2240fc153a43ed7b99ab4687a0b1d655b20676150898b0eb72a5f3e3f2f1c",
     "verification/main.rs": "fd906284b1308faf03d5fd3177264da92b835c37c509cead0b19f055ca3b2df8"
   }
 }

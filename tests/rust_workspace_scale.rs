@@ -33,8 +33,9 @@ fn git(repo: &Path, args: &[&str]) -> String {
 }
 
 #[test]
-#[ignore = "creates 300 small local Git repositories and deletes them after the run"]
-fn three_hundred_repositories() {
+#[ignore = "creates 500 small local Git repositories and deletes them after the run"]
+fn five_hundred_repositories() {
+    const COUNT: usize = 500;
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let repos = root.join("repos");
@@ -42,7 +43,7 @@ fn three_hundred_repositories() {
         "graphs":{},"products":{},"links":[]});
     let mut commits = BTreeSet::new();
     let mut chain = Vec::new();
-    for i in 0..300 {
+    for i in 0..COUNT {
         let key = format!("repo{i:03}");
         let dir = repos.join(&key);
         fs::create_dir_all(&dir).unwrap();
@@ -87,7 +88,7 @@ fn three_hundred_repositories() {
     let index = root.join("index");
     let result = workspace::build(&registry, &index, None).unwrap();
     assert!(result.index.gaps.is_empty(), "{:?}", result.index.gaps);
-    assert_eq!(result.index.graphs.len(), 300);
+    assert_eq!(result.index.graphs.len(), COUNT);
     for (alias, m) in &result.index.graphs {
         assert_eq!(manifest["repositories"][alias]["revision"], m.revision);
         assert!(
@@ -109,16 +110,33 @@ fn three_hundred_repositories() {
     .unwrap();
     assert_eq!(prefix.frontier.keys().collect::<Vec<_>>(), [&chain[2]]);
     assert_eq!(reader.loaded(), (2, 2));
-    let full = workspace::impact(
+    // The old 300-repository budget must expose the remaining frontier.
+    let tail = &chain[COUNT - 1..];
+    let partial = workspace::impact(
         &mut reader,
-        &chain[299..],
+        tail,
         Options {
             limit: 2000,
             ..Default::default()
         },
     )
     .unwrap();
-    assert!(full.complete);
+    assert!(!partial.complete);
+    assert_eq!(partial.nodes.len(), 2000);
+    assert!(partial.gaps.is_empty());
+    assert!(!partial.frontier.is_empty());
+    // One action, one rule, two scenarios and one check per repository.
+    let full = workspace::impact(
+        &mut reader,
+        tail,
+        Options {
+            limit: 5 * COUNT,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(full.complete, "{:?} {:?}", full.gaps, full.frontier);
+    assert_eq!(full.nodes.len(), 5 * COUNT);
     assert_eq!(
         full.path(&chain[0]).unwrap(),
         chain.into_iter().rev().collect::<Vec<_>>()
@@ -130,7 +148,7 @@ fn three_hundred_repositories() {
             full.scenarios.len(),
             full.checks.len()
         ),
-        (3, 300, 600, 300)
+        (5, COUNT, 2 * COUNT, COUNT)
     );
     println!(
         "{}",

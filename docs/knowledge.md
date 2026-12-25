@@ -26,6 +26,10 @@ The [invoice model](../examples/knowledge/model.gdd.json) has a published calcul
 4. From a wiki page, point back to a graph node, edge, or question. For example, use `../gdd-graph.md#gdd-node-action.total` as the destination of an ordinary Markdown link to open the invoice action. In the GDD inspector, a link with the destination `gdd:question/question.rounding` works without a generated page. Both forms are navigational provenance. The graph's reference carries any contract obligation.
 
 Generate or refresh the browsable graph page alongside the model. An existing hand-written file is protected. Preserve project-owned prose in the source wiki pages.
+Copy anchors from the generated page. For example, the record kind
+`question` and the full ID `question.rounding` give
+`../gdd-graph.md#gdd-question-question.rounding`. A local link that skips
+the kind now fails `gdd wiki --check`.
 
 ```sh
 gdd wiki examples/knowledge/model.gdd.json --publish-navigation

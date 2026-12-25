@@ -58,6 +58,15 @@ view**, expand a count to see the canonical node and edge IDs visible, filtered
 within scope, or outside the saved scope. Choose **Model overview** or press
 Alt+Home from any record to clear the selection and keep the current drawing.
 
+Select an action to follow the same ID across three inspector tabs.
+**Model** shows the contract and links. **Verify** shows the effective
+level, the action's strict PDD gate and individual method results.
+**Coordinate** shows package assessments at capture. An action can have
+open obligations even when a package passed. Open the original model and
+its journal with `gdd-viewer MODEL --run RUN --host-context HOST.json`
+to reassess the current checks. Saved reports cannot supply host trust.
+The tabs are read-only. A saved graph alone cannot establish current test results.
+
 For both a direct model and a saved view, select a node or edge to see its
 declaring file and JSON Pointer. **Source references** and **Design references**
 show the source ID, purpose and exact selector. Expand **Inspect source** to

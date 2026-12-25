@@ -127,6 +127,7 @@ impl Job<'_> {
 
     fn apply(&mut self, mut event: Json, authority: Option<&Json>) -> io::Result<bool> {
         let kind = event["type"].as_str().expect("internal event");
+        let report_only = matches!(kind, "submit" | "block");
         let key = format!("{}.{}", event["attempt"].as_str().unwrap_or("focus"), kind);
         event["expected_revision"] = json!(self.status.revision);
         event["idempotency_key"] = json!(key);
@@ -136,7 +137,14 @@ impl Job<'_> {
             .map(|v| input::parse_json(&v.to_string()))
             .transpose()
             .map_err(invalid)?;
-        let result = workflow_run::advance_run(self.model, self.run, &event, host.as_ref())?;
+        // Only non-authorizing reports inherit the inspection context. A
+        // missing host reply must never grant dispatch, integration or acceptance.
+        let context = if report_only {
+            self.readiness_context.as_ref()
+        } else {
+            host.as_ref()
+        };
+        let result = workflow_run::advance_run(self.model, self.run, &event, context)?;
         if result.replayed {
             return Err(invalid(
                 "An existing receipt cannot authorize another launch.",
@@ -314,10 +322,21 @@ impl Job<'_> {
 /// Run an explicitly approved local host and worker runtime. The caller must
 /// isolate worker access to the host, journal, source tree and credentials.
 pub fn run(model: &Path, run: &Path, path: &Path, host: &Path) -> io::Result<Json> {
+    run_with_context(model, run, path, host, None)
+}
+
+/// Run with an external host and an optional context for readiness inspection.
+pub fn run_with_context(
+    model: &Path,
+    run: &Path,
+    path: &Path,
+    host: &Path,
+    context: Option<&input::Value>,
+) -> io::Result<Json> {
     if !host.is_absolute() {
         return Err(invalid("Pass an absolute path to the trusted host."));
     }
-    run_with(model, run, path, host, false, None)
+    run_with(model, run, path, host, false, None, context)
 }
 
 /// Check a local host policy and runner before any worker starts.
@@ -327,13 +346,13 @@ pub fn preflight(model: &Path, run: &Path, contract: &Path, policy: &Path) -> io
         run.canonicalize()?,
         contract.canonicalize()?,
     );
-    let job = Job::open(&model, &run, &contract)?;
-    LocalHost::open(policy, &job)?.preflight(&job)
+    let (host, job) = LocalHost::open(policy, &model, &run, &contract)?;
+    host.preflight(&job)
 }
 
 /// Run Focus with operator-chosen local inputs and trusted host commands.
 pub fn run_local(model: &Path, run: &Path, contract: &Path, policy: &Path) -> io::Result<Json> {
-    run_with(model, run, contract, policy, true, None)
+    run_with(model, run, contract, policy, true, None, None)
 }
 
 /// Run a local host with an explicitly approved lead that can add missing
@@ -349,7 +368,7 @@ pub fn run_local_with_lead(
         return Err(invalid("Pass an absolute path to the trusted Focus lead."));
     }
     let lead = lead.canonicalize()?;
-    run_with(model, run, contract, policy, true, Some(&lead))
+    run_with(model, run, contract, policy, true, Some(&lead), None)
 }
 
 fn run_with(
@@ -359,6 +378,7 @@ fn run_with(
     host: &Path,
     local: bool,
     lead: Option<&Path>,
+    context: Option<&input::Value>,
 ) -> io::Result<Json> {
     let (model, run, path, host) = (
         model.canonicalize()?,
@@ -373,12 +393,18 @@ fn run_with(
         .open(run.join(".focus.lock"))?;
     lock.try_lock()
         .map_err(|_| invalid("A focus controller already owns this run."))?;
-    let mut job = Job::open(&model, &run, &path)?;
-    let host = if local {
-        Host::Local(Box::new(LocalHost::open(&host, &job)?))
-    } else {
-        Host::Program(&host)
+    let open = || -> io::Result<_> {
+        if local {
+            let (local, job) = LocalHost::open(&host, &model, &run, &path)?;
+            Ok((Host::Local(Box::new(local)), job))
+        } else {
+            Ok((
+                Host::Program(host.as_path()),
+                Job::open(&model, &run, &path, |_| context.cloned())?,
+            ))
+        }
     };
+    let (host, mut job) = open()?;
     let digest = host.identity()?;
     let revision = job.ledger.contract_revision.clone();
     if job.ledger.host_sha256.get_or_insert(digest.clone()) != &digest {
@@ -482,8 +508,10 @@ fn run_with(
             (true, _) => {}
             _ => return Ok(report),
         }
-        job = Job::open(&model, &run, &path)?;
-        if job.ledger.contract_revision != revision
+        let (current, next) = open()?;
+        job = next;
+        if current.identity()? != digest
+            || job.ledger.contract_revision != revision
             || job.ledger.host_sha256.as_ref() != Some(&digest)
         {
             return Err(invalid("The contract or host changed during execution."));

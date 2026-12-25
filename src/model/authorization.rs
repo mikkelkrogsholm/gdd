@@ -76,6 +76,45 @@ pub(super) fn check(model: &Model<'_>, activity: Activity, scope: &[&str], host:
     check
 }
 
+fn authorized(policy: &Value, gate: Option<&Value>, actor: &str) -> bool {
+    strings(policy, "authorities").any(|id| id == actor)
+        && gate.is_none_or(|g| {
+            items(g, "authorities").is_empty() || strings(g, "authorities").any(|id| id == actor)
+        })
+}
+
+pub(super) fn approval_matches(model: &Model<'_>, record: &Value, policy: &Value) -> bool {
+    let gate = ["project", "workflow", "gates", string(policy, "activity")]
+        .into_iter()
+        .try_fold(&model.manifest.value, get);
+    get(record, "policy_revision") == get(policy, "revision")
+        && get(record, "activity") == get(policy, "activity")
+        && get(record, "spec_revision") == get(policy, "spec_revision")
+        && get(record, "actor").is_some_and(|actor| authorized(policy, gate, string(actor, "id")))
+}
+
+/// Rechecking a question never changes the policy used to authorize an event.
+/// A second mandate is usable only for implementation during acceptance.
+pub(super) fn question_policy(host: &Value, activity: Activity) -> Option<&Value> {
+    let policy = get(host, "policy")?;
+    if activity == Activity::Implementation && string(policy, "activity") == "acceptance" {
+        get(host, "implementation_policy")
+    } else {
+        (string(policy, "activity") == activity.as_str()).then_some(policy)
+    }
+}
+
+pub(super) fn question_authorized(
+    model: &Model<'_>,
+    activity: Activity,
+    host: &Value,
+    targets: &[&str],
+) -> bool {
+    question_policy(host, activity).is_some_and(|policy| {
+        resolve(model, activity, targets, host, policy).result == CheckResult::Granted
+    })
+}
+
 fn resolve<'a>(
     model: &Model<'a>,
     activity: Activity,
@@ -90,14 +129,7 @@ fn resolve<'a>(
     let gate = ["project", "workflow", "gates", activity.as_str()]
         .into_iter()
         .try_fold(&model.manifest.value, get);
-    let authorized = |actor: &str| {
-        strings(policy, "authorities").any(|id| id == actor)
-            && gate.is_none_or(|g| {
-                items(g, "authorities").is_empty()
-                    || strings(g, "authorities").any(|id| id == actor)
-            })
-    };
-    let eligible = authorized(string(policy, "actor"))
+    let eligible = authorized(policy, gate, string(policy, "actor"))
         && (activity != Activity::Acceptance
             || ["implementation", "code_revision"].iter().all(|field| {
                 get(host, field)
@@ -116,12 +148,8 @@ fn resolve<'a>(
                 && get(r, "activity").and_then(text) == Some(activity.as_str())
                 && matches!(string(r, "outcome"), "accepted" | "rejected")
                 && get(r, "spec_revision").and_then(text) == revision
-                && get(r, "policy_revision") == get(policy, "revision")
-                && get(r, "actor").is_some_and(|a| authorized(string(a, "id")))
-                && (activity != Activity::Acceptance
-                    || ["implementation", "code_revision"]
-                        .iter()
-                        .all(|field| get(r, field) == get(host, field)))
+                && approval_matches(model, r, policy)
+                && records::delivery_matches(r, host)
         })
         .collect();
     let retired: BTreeSet<_> = applicable

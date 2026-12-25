@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::io;
 use std::path::Path;
+use std::sync::Arc;
 
 /// An additive wire extension. Old captures still load without progress.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -35,6 +36,20 @@ pub struct Progress {
     pub acceptance_pending: bool,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     evidence_hints: EvidenceHints,
+    // A report on disk cannot provide trusted inputs for a new assessment.
+    #[serde(skip)]
+    inspection: Option<Arc<Inspection>>,
+}
+
+struct Inspection {
+    bundle: Bundle,
+    context: Option<Value>,
+}
+
+impl std::fmt::Debug for Inspection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Inspection").finish_non_exhaustive()
+    }
 }
 
 impl Progress {
@@ -272,6 +287,10 @@ fn changes(journal: &Journal) -> Vec<Change> {
 }
 
 pub fn work_report(model: &Path, run: &Path, host: Option<&Value>) -> io::Result<WorkReport> {
+    report(model, run, host, false)
+}
+
+fn report(model: &Path, run: &Path, host: Option<&Value>, inspect: bool) -> io::Result<WorkReport> {
     let (mut overview, journal, bundle, evidence_hints) = capture(model, run, host)?;
     let plan = journal.plan();
     let (focus, mut focus_error) = match Meter::read(run, &journal) {
@@ -322,6 +341,12 @@ pub fn work_report(model: &Path, run: &Path, host: Option<&Value>) -> io::Result
         focus_error,
         startup,
         evidence_hints,
+        inspection: inspect.then(|| {
+            let context = host
+                .filter(|_| overview.evidence_revision.is_some())
+                .map(|host| crate::workflow_run::evidence_context(plan, host).0);
+            Arc::new(Inspection { bundle, context })
+        }),
     };
     Ok(WorkReport {
         overview,
@@ -331,10 +356,43 @@ pub fn work_report(model: &Path, run: &Path, host: Option<&Value>) -> io::Result
 
 impl WorkReport {
     pub fn read(model: &Path, run: &Path, host_path: Option<&Path>) -> io::Result<Self> {
+        Self::load(model, run, host_path, false)
+    }
+
+    /// Retain the same model, ledger and bound host in memory for on-demand
+    /// action inspection. Serializing the report drops these inputs.
+    pub fn read_for_inspection(
+        model: &Path,
+        run: &Path,
+        host_path: Option<&Path>,
+    ) -> io::Result<Self> {
+        Self::load(model, run, host_path, true)
+    }
+
+    fn load(model: &Path, run: &Path, host_path: Option<&Path>, inspect: bool) -> io::Result<Self> {
         let host = host_path
             .map(|path| crate::input::parse(&std::fs::read(path)?).map_err(io::Error::other))
             .transpose()?;
-        work_report(model, run, host.as_ref())
+        report(model, run, host.as_ref(), inspect)
+    }
+
+    /// A package verdict alone does not establish a scoped PDD gate.
+    pub fn action_plan(&self, action: &str) -> Option<io::Result<crate::pdd::Plan>> {
+        let capture = self.progress.as_ref()?.inspection.as_ref()?;
+        let context = capture.context.as_ref().filter(|_| {
+            self.overview.plan_current
+                && self.overview.evidence_revision.as_ref() == Some(&self.overview.code_revision)
+                && self
+                    .overview
+                    .packages
+                    .iter()
+                    .any(|p| p.nodes.iter().any(|id| id == action))
+        });
+        Some(crate::pdd::plan(
+            &capture.bundle,
+            &[action.to_owned()],
+            context,
+        ))
     }
 
     pub fn retain_scope(&mut self, scope: &[String]) -> io::Result<()> {

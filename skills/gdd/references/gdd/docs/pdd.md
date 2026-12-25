@@ -92,6 +92,24 @@ Indices are relative to the selected model revision. Review the mapping whenever
 - In planning mode a valid model can produce a report and exit 0 with open work. Use `--require-evidence` to require scoped readiness, declared methods, mapped target postconditions and current passing checks. A known failure exits 1. Unresolved evidence or mapping gaps without a known failure exit 2. Invalid inputs and command errors also give a nonzero exit.
 - Supply `--host-context FILE` only from the trusted host. With `--code-root DIR --file PATH` the CLI recalculates the code revision from current files. Repeat `--file` for the full selected input set. Otherwise the host provides the current revision. Re-establish the environment and trust on each run. Replaying a historical context alone only assesses that historical combination.
 
+For a 0.3 graph the scope follows the selected contracts. Sharing an owner
+or a rule does not automatically add every sibling. If the contents of a
+frozen package differ, review the change and prepare a fresh plan. The
+0.2 format retains its broader PDD obligations and workflow packets for
+replay. Scoped reading and blocking questions use the focused context
+for both versions.
+
+Multiple receipts for one selected plan need an explicit selection to
+pass. Without one, a fully verified current failure still yields exit 1
+alongside `EVIDENCE_SELECTION_REQUIRED`. Historical failures alone do not
+establish a current failure.
+
+If earlier records refer to unavailable snapshots, inspect `other_checks`
+for `REVISION_UNRESOLVED`. When this is the only model uncertainty, the
+report still lists current obligations and their results. A current FAIL
+keeps strict exit 1. Otherwise missing history prevents strict success.
+Preserve earlier ledgers in [frozen revision bundles](../HOST.md#preserve-history-and-reading-artifacts).
+
 A strict result shows agreement with the declared plan and host evidence. Assess whether the chosen methods cover the real behavior separately. Delivery authority remains a separate decision under the [agent protocol](../standard/AGENT-PROTOCOL.md).
 
 ## Optional Rust host with Verus

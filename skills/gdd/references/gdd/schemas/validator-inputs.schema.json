@@ -78,6 +78,11 @@
           ],
           "additionalProperties": false
         },
+        "implementation_policy": {
+          "$ref": "#/$defs/host/properties/policy",
+          "properties": {"activity": {"const": "implementation"}},
+          "description": "Current implementation policy for rechecking implementation questions during acceptance."
+        },
         "trusted_decisions": {
           "type": "array",
           "items": {
@@ -249,6 +254,12 @@
                 },
                 "uniqueItems": true,
                 "minItems": 1
+              },
+              "snapshot_reads": {
+                "description": "Files from read_resources that may use an isolated dispatch snapshot despite a concurrent writer.",
+                "type": "array",
+                "items": {"type": "string", "minLength": 1},
+                "uniqueItems": true
               },
               "read_resources": {
                 "type": "array",

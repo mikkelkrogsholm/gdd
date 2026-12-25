@@ -49,6 +49,7 @@ fn graph(
 ) -> Result<Graph, String> {
     let project = json!({"id":title,"title":title,"workspace":true});
     let input = ViewInput::Model(Box::new(CapturedModel {
+        bundle: None,
         project,
         snapshot: Some(json!({"revision":revision})),
         questions: None,

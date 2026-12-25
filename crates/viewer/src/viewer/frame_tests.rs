@@ -1,3 +1,5 @@
+mod action;
+
 use std::{fs, path::Path};
 
 use super::*;
@@ -1856,6 +1858,7 @@ fn work_report_follows_the_selected_node_and_rejects_stale_model_revisions() {
             .is_some()
         );
         window.viewer.inspect(Selection::Node(index));
+        window.click(Role::Button, "Coordinate");
         let scoped = window.frame(Vec::new());
         assert!(widget(&scoped, Role::DisclosureTriangle, "package.tax · available").is_none());
         assert!(widget(&scoped, Role::DisclosureTriangle, "package.quote · waiting").is_some());

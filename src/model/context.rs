@@ -75,6 +75,8 @@ pub struct ContextGraph<'a> {
     refinements: BTreeMap<&'a str, Vec<ContextLink<'a>>>,
     global_rules: Vec<&'a str>,
     support: BTreeSet<&'a str>,
+    shared_targets: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    legacy: bool,
 }
 
 impl<'a> ContextGraph<'a> {
@@ -84,6 +86,10 @@ impl<'a> ContextGraph<'a> {
             refinements: BTreeMap::new(),
             global_rules: Vec::new(),
             support: BTreeSet::new(),
+            shared_targets: BTreeMap::new(),
+            legacy: bundle
+                .manifest()
+                .is_some_and(|doc| doc.kind == DocumentKind::Manifest02),
         };
         for node in bundle.nodes() {
             graph.node_links(node.id, node.value);
@@ -138,6 +144,9 @@ impl<'a> ContextGraph<'a> {
             {
                 graph.outgoing.entry(to).or_default().push(reverse);
             }
+            if relation == "constrains" {
+                graph.shared_targets.entry(from).or_default().insert(to);
+            }
             if relation == "refines" {
                 graph.refinements.entry(to).or_default().push(ContextLink {
                     derivation: "initial-refinement",
@@ -145,6 +154,7 @@ impl<'a> ContextGraph<'a> {
                 });
             }
         }
+        graph.shared_targets.retain(|_, targets| targets.len() > 1);
         for links in graph.outgoing.values_mut() {
             links.sort_by_key(|link| (link.to, link.edge, link.derivation));
         }
@@ -219,13 +229,36 @@ impl<'a> ContextGraph<'a> {
     where
         'a: 's,
     {
+        self.collect_scope(seeds, true)
+    }
+
+    /// Keep the recorded obligations and packet hashes of 0.2 consumers.
+    /// Their new read queries and question gates still use the local scope.
+    pub(crate) fn obligations<'s>(
+        &self,
+        seeds: impl IntoIterator<Item = &'s str>,
+    ) -> ContextScope<'s>
+    where
+        'a: 's,
+    {
+        self.collect_scope(seeds, !self.legacy)
+    }
+
+    fn collect_scope<'s>(
+        &self,
+        seeds: impl IntoIterator<Item = &'s str>,
+        focused: bool,
+    ) -> ContextScope<'s>
+    where
+        'a: 's,
+    {
         let seeds: BTreeSet<_> = seeds.into_iter().collect();
         let mut predecessors: BTreeMap<_, _> = seeds.iter().map(|&id| (id, None)).collect();
         let mut order: Vec<_> = seeds.iter().copied().collect();
         // Preserve discovery order when the initial refinement scope becomes the
         // starting queue for ordinary read context. A read dependency's children
         // do not enter the scope solely because that dependency was reached.
-        expand(&self.refinements, &mut order, &mut predecessors);
+        expand(&self.refinements, &mut order, &mut predecessors, None);
         let implementation_targets = order
             .iter()
             .copied()
@@ -241,10 +274,47 @@ impl<'a> ContextGraph<'a> {
                 order.push(rule);
             }
         }
-        expand(&self.outgoing, &mut order, &mut predecessors);
+        expand(
+            &self.outgoing,
+            &mut order,
+            &mut predecessors,
+            focused.then_some(self),
+        );
         ContextScope {
             predecessors,
             implementation_targets,
+        }
+    }
+}
+
+/// An owner reached only through membership is a boundary. A shared
+/// invariant is required, but is not itself a dependency on its other
+/// consumers. Explicit seeds, global rules and declared dependencies expand
+/// normally. A scenario that exercises the selected action is reached through
+/// that action, including scenarios spanning more than one action.
+fn boundary_link(link: &ContextLink<'_>) -> bool {
+    matches!(
+        (link.relation, link.orientation),
+        (Some("owned_by" | "verifies"), "forward") | (Some("constrains"), "reverse")
+    )
+}
+
+impl ContextGraph<'_> {
+    fn sibling_link(&self, from: &str, link: &ContextLink<'_>) -> bool {
+        if link.derivation == "public-interface" {
+            return true;
+        }
+        let Some(siblings) = self.shared_targets.get(from) else {
+            return false;
+        };
+        match (link.relation, link.orientation) {
+            (Some("constrains"), "forward") => true,
+            (Some("verifies"), "reverse") => self.outgoing.get(link.to).is_some_and(|links| {
+                links
+                    .iter()
+                    .any(|l| l.relation == Some("exercises") && siblings.contains(l.to))
+            }),
+            _ => false,
         }
     }
 }
@@ -253,13 +323,28 @@ fn expand<'a>(
     adjacency: &BTreeMap<&str, Vec<ContextLink<'a>>>,
     order: &mut Vec<&'a str>,
     predecessors: &mut BTreeMap<&'a str, Option<ContextLink<'a>>>,
+    focused: Option<&ContextGraph<'a>>,
 ) {
+    let mut boundaries = BTreeSet::new();
     let mut cursor = 0;
     while cursor < order.len() {
-        if let Some(links) = adjacency.get(order[cursor]) {
+        let from = order[cursor];
+        if let Some(links) = adjacency.get(from) {
+            let boundary = focused.filter(|_| boundaries.contains(from));
             for &link in links {
+                if boundary.is_some_and(|graph| graph.sibling_link(from, &link)) {
+                    continue;
+                }
+                let limited = focused.is_some() && boundary_link(&link);
                 if let Entry::Vacant(entry) = predecessors.entry(link.to) {
                     entry.insert(Some(link));
+                    if limited {
+                        boundaries.insert(link.to);
+                    }
+                    order.push(link.to);
+                } else if !limited && boundaries.remove(link.to) {
+                    // A second, stronger path must expand the node even if
+                    // the shorter boundary path was visited first.
                     order.push(link.to);
                 }
             }

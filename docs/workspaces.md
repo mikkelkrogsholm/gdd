@@ -29,9 +29,9 @@ gdd workspace impact gdd-index --scope reports::action.render --output review.gd
 
 The dependency query follows `cli::action.pdd` into `reports::action.render`,
 then `decisions::action.gate` and `decisions::action.evidence`. Impact runs
-upstream to the consumers of the changed renderer. It identifies the CLI
-and Rust API products, two requirements, four scenarios and two checks.
-[See the actual prediction and measured results](../verification/workspaces/experiment.md).
+upstream to the consumers of the changed renderer. The current registry also
+includes the adoption graph's verification path. Compare the current slice
+with the [original two-product experiment](../verification/workspaces/experiment.md).
 
 For the [native viewer](../VIEWER.md#explore-a-workspace), use
 `cargo build --locked -p gdd-viewer`, then `gdd-viewer gdd-index` or
@@ -290,10 +290,11 @@ reachability with Boolean transitive closure over every three-vertex directed
 graph. They also cover colliding IDs, switched Git revisions, a dirty checkout,
 removed edges, an unavailable provider, digest tampering and a 300-member
 directory chain where a one-hop read opens two catalogs and two nodes.
-The [opt-in scale test](../tests/rust_workspace_scale.rs) creates 300
+The [opt-in scale test](../tests/rust_workspace_scale.rs) creates 500
 independent local Git repositories, checks every commit, removes the sources
-and traces all 299 links in reverse. It expects exactly 3 products, 300 rules,
-600 scenarios and 300 plans. Its relationships are synthetic.
+and traces all 499 links in reverse. A limit of 2,000 nodes must leave an
+explicit frontier. With `--limit 2500` it expects exactly 5 products,
+500 rules, 1,000 scenarios and 500 plans. Its relationships are synthetic.
 The [self-tests](../tests/rust_workspace_self.rs) include fresh host testimony
 and source drift. The viewer test compares IDs and edge endpoints before
 drawing headless frames. For the measured change and its limits

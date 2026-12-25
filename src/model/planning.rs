@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 mod paths;
-use paths::{WriteResource, workspace};
+use paths::{Resource, workspace};
 
 const INDEPENDENCE: &str = "INDEPENDENCE_UNRESOLVED";
 const CONFLICT: &str = "WRITE_OWNERSHIP_CONFLICT";
@@ -143,10 +143,50 @@ pub(super) fn package<'a>(
     check
 }
 
-struct PackageWrites<'a> {
+pub(super) struct PackageAccess<'a> {
     id: &'a str,
-    resources: Vec<WriteResource>,
+    writes: Vec<Resource>,
+    reads: Vec<Resource>,
     workspace: Option<PathBuf>,
+    pub(super) complete: bool,
+}
+
+// Keep valid writes for conflict detection even when another declaration
+// is unresolved. Both entry points must parse reads with the same grammar.
+pub(super) fn assess_ownership<'a, 'p>(
+    model: &Model<'_>,
+    id: &'a str,
+    writes: impl Iterator<Item = &'p str>,
+    reads: impl Iterator<Item = &'p str>,
+    snapshots: impl Iterator<Item = &'p str>,
+    work: Option<&str>,
+) -> PackageAccess<'a> {
+    let workspace = workspace(model, work);
+    let mut complete = workspace.is_some();
+    let mut writes_parsed = Vec::new();
+    for path in writes {
+        match Resource::parse(path) {
+            Some(resource) => writes_parsed.push(resource),
+            None => complete = false,
+        }
+    }
+    let mut snapshots: BTreeSet<_> = snapshots.collect();
+    let mut ordered_reads = Vec::new();
+    for path in reads {
+        match Resource::parse(path) {
+            Some(file) if !file.directory && snapshots.remove(path) => (),
+            Some(resource) => ordered_reads.push(resource),
+            None => complete = false,
+        }
+    }
+    complete &= snapshots.is_empty();
+    PackageAccess {
+        id,
+        complete: complete && !writes_parsed.is_empty(),
+        writes: writes_parsed,
+        reads: ordered_reads,
+        workspace,
+    }
 }
 
 pub(super) fn parallel<'a>(
@@ -182,26 +222,26 @@ pub(super) fn parallel<'a>(
             "Invalid or cyclic serialization plan.",
         ));
     }
-    let mut writes = Vec::new();
+    let mut access = Vec::new();
     let mut required_pairs = BTreeSet::new();
     let mut overall = BTreeSet::new();
     for package in packages {
         let scope = strings(package, "scope");
-        let context = graph.scope(scope);
+        let context = graph.obligations(scope);
         overall.extend(strings(package, "scope"));
-        let resources: Vec<_> = strings(package, "write_resources")
-            .map(WriteResource::parse)
-            .collect();
         let work = get(package, "workspace").and_then(text);
-        let workspace = workspace(model, work);
-        if resources.iter().any(Option::is_none) || workspace.is_none() {
-            unresolved("Ownership needs project-relative POSIX files/directories and a resolvable POSIX workspace; patterns or unsupported selectors are unknown.".into());
+        let declared = assess_ownership(
+            model,
+            string(package, "id"),
+            strings(package, "write_resources"),
+            strings(package, "read_resources"),
+            strings(package, "snapshot_reads"),
+            work,
+        );
+        if !declared.complete {
+            unresolved("Ownership needs project-relative POSIX files/directories and a resolvable POSIX workspace; snapshot_reads must be literal files declared in read_resources.".into());
         }
-        writes.push(PackageWrites {
-            id: string(package, "id"),
-            resources: resources.into_iter().flatten().collect(),
-            workspace,
-        });
+        access.push(declared);
         let locks: BTreeSet<_> = strings(package, "locked_contracts").collect();
         let mut missing_lock = false;
         for id in context.nodes() {
@@ -258,7 +298,7 @@ pub(super) fn parallel<'a>(
             "Model context has unresolved validation checks.",
         ));
     }
-    ownership_conflicts(&writes, &ordered, &mut errors);
+    ownership_conflicts(&access, &ordered, &mut errors, &mut unknown);
     let mut checks = Vec::new();
     let mut emit = |id, result, message, diagnostics| {
         let mut c = Check::new(id, "readiness", result, message);
@@ -270,7 +310,7 @@ pub(super) fn parallel<'a>(
         emit(
             "parallel.independence",
             CheckResult::Pass,
-            "Declared write resources, effects, revisions and integration plans checked; runtime safety is not proven.",
+            "Declared resources, work order, effects, revisions and integration plans checked. Runtime isolation remains the host’s responsibility.",
             Vec::new(),
         );
     } else {
@@ -294,30 +334,69 @@ pub(super) fn parallel<'a>(
     checks
 }
 
+fn read_overlap<'a>(
+    reader: &'a PackageAccess<'_>,
+    writer: &'a PackageAccess<'_>,
+) -> Option<(&'a str, &'a str)> {
+    reader.reads.iter().find_map(|read| {
+        writer
+            .writes
+            .iter()
+            .find(|write| read.contains(write) || write.contains(read))
+            .map(|write| (read.path.as_str(), write.path.as_str()))
+    })
+}
+
 fn ownership_conflicts<'a>(
-    writes: &[PackageWrites<'a>],
+    access: &[PackageAccess<'a>],
     ordered: &Graph<&'a str>,
     errors: &mut Vec<Diagnostic>,
+    unknown: &mut Vec<Diagnostic>,
 ) {
-    for (index, left) in writes.iter().enumerate() {
-        for right in &writes[index + 1..] {
+    for (index, left) in access.iter().enumerate() {
+        for right in &access[index + 1..] {
             let mut overlap = BTreeSet::new();
-            for a in &left.resources {
-                for b in &right.resources {
+            for a in &left.writes {
+                for b in &right.writes {
                     if a.contains(b) || b.contains(a) {
                         overlap.insert((&a.path, &b.path));
                     }
                 }
             }
             let same_workspace = left.workspace.is_some() && left.workspace == right.workspace;
-            if overlap.is_empty() && !same_workspace {
+            let reads = [
+                (left, right, read_overlap(left, right)),
+                (right, left, read_overlap(right, left)),
+            ];
+            if overlap.is_empty()
+                && !same_workspace
+                && reads.iter().all(|(_, _, paths)| paths.is_none())
+            {
                 continue;
+            }
+            let serialized =
+                reachable(ordered, left.id, right.id) || reachable(ordered, right.id, left.id);
+            if !serialized {
+                for (reader, writer, paths) in reads {
+                    let Some((read, write)) = paths else { continue };
+                    let message = format!(
+                        "{} reads {} while {} writes {}. Use serialized to order them, or explicitly allow an isolated snapshot in snapshot_reads.",
+                        reader.id,
+                        quoted(read),
+                        writer.id,
+                        quoted(write)
+                    );
+                    unknown.push(
+                        diagnostic(INDEPENDENCE, CheckResult::Unknown, message)
+                            .with_related_ids([reader.id, writer.id]),
+                    );
+                }
             }
             if !crate::decision::conflict(
                 !overlap.is_empty(),
                 same_workspace,
                 left.id == right.id,
-                reachable(ordered, left.id, right.id) || reachable(ordered, right.id, left.id),
+                serialized,
             ) {
                 continue;
             }
@@ -369,7 +448,11 @@ fn integration_findings(
             list(invalid)
         ));
     }
-    if get(integration, "owner").is_none() || !required_pairs.is_subset(&covered) {
+    if get(integration, "owner")
+        .and_then(text)
+        .is_none_or(blank_text)
+        || !required_pairs.is_subset(&covered)
+    {
         unresolved(
             "Integration owner/checks do not cover every required blocking rule/method pair."
                 .into(),
@@ -389,19 +472,12 @@ pub(super) fn owns_files<'a>(
     mut files: impl Iterator<Item = &'a str>,
 ) -> bool {
     let declared: Vec<_> = strings(declaration, "write_resources")
-        .filter_map(WriteResource::parse)
+        .filter_map(Resource::parse)
         .collect();
     files.all(|file| {
-        WriteResource::parse(file)
+        Resource::parse(file)
             .is_some_and(|file| !file.directory && declared.iter().any(|area| area.contains(&file)))
     })
-}
-
-pub(super) fn valid_ownership(model: &Model<'_>, package: &Value) -> bool {
-    strings(package, "write_resources")
-        .chain(strings(package, "read_resources"))
-        .all(|path| WriteResource::parse(path).is_some())
-        && workspace(model, get(package, "workspace").and_then(text)).is_some()
 }
 
 pub(super) fn select_active_checks<'a>(

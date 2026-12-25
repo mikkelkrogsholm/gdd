@@ -25,6 +25,49 @@ eligible packages and their briefs. These commands read the model and
 journal locally and remain available while a worker runner is blocked.
 Use runtime discovery and preflight when preparing to dispatch a worker.
 
+Read `status` for the next batch and `completion.status` for the remaining
+plan. For example, three pending packages and two attempts can give
+`status: ready` with `completion.status: blocked` and `attempt_shortfall: 1`.
+Preview spends no reservations. Check the individual packages'
+`readiness_blockers` before changing limits.
+
+| Completion | How to use it |
+|---|---|
+| `blocked` | Inspect readiness, cancellation, oversized briefs, remaining attempts, the deadline and capacity for the next reservation. |
+| `unknown` | Reconcile missing usage or unsettled packages with the host. |
+| `at_risk` | The remaining tokens cover a start but fall short of reserving the full amount for every pending package. Actual settlement may free capacity. |
+| `no_known_blocker` | The current inputs show no barrier. Recheck after each batch. Independent checks and acceptance still apply. |
+
+`minimum_attempts` counts one launch per pending package. `unsettled_packages`
+may still be recoverable without a new launch. `reservation_shortfall_tokens`
+compares full reservations with remaining tokens. It predicts neither cost
+nor actual usage. `oversized_briefs` uses the current base and next attempt
+ID for every pending package. Dispatch rechecks the actual brief. An
+oversized brief selected for the next batch still stops preparation.
+
+When a blocking question relies on a trusted decision, pass the same
+host context to workflow planning and preview.
+
+```sh
+gdd workflow status MODEL --run RUN --host-context CONTEXT.json
+gdd focus preview MODEL --run RUN --contract CONTRACT --host-context CONTEXT.json
+gdd focus preflight MODEL --run RUN --contract CONTRACT --host-policy POLICY.json
+```
+
+For the local host, put the reviewed decisions and implementation mandate
+in `POLICY.json` under `implementation_context`. Preflight and run read
+that policy themselves and bind it to each current journal code revision.
+Focus checks readiness again between batches and on resume. A withdrawn
+decision holds the affected package and dependent work. Continue eligible
+independent packages under the approved mandate. Shared plan errors stop
+the run. Review any policy change before preparing a new run. The existing
+journal pins its host identity.
+
+With an external `--host PROGRAM`, `focus run` accepts `--host-context`
+for readiness. Dispatch, integration and acceptance each require the
+appropriate context in the host reply. Preview grants no execution
+authority. Keep trust inputs outside worker contracts and workspaces.
+
 ## Choose a local runner
 
 ```sh

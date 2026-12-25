@@ -46,7 +46,16 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     registry["links"]
         .as_array_mut()
         .unwrap()
-        .retain(|e| e["id"] != "link.consumers");
+        .retain(|e| e["id"] != "link.consumers" && e["id"] != "link.trace");
+    registry["graphs"]["adoption"]["bindings"]
+        .as_object_mut()
+        .unwrap()
+        .retain(|_, binding| {
+            !binding["path"]
+                .as_str()
+                .unwrap()
+                .starts_with("crates/viewer/")
+        });
     let mut reader = publish(dir.path(), &registry, "index");
     for seed in [
         "reports::rule.render",
@@ -56,18 +65,27 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
         let slice = workspace::impact(&mut reader, &[seed.into()], Options::default()).unwrap();
         assert_eq!(
             slice.products.keys().collect::<Vec<_>>(),
-            ["product.cli", "product.library"],
+            ["product.adoption", "product.cli", "product.library"],
             "{seed}"
         );
-        assert_eq!(slice.checks, ["cli::check.pdd", "reports::check.render"]);
+        assert_eq!(
+            slice.checks,
+            [
+                "adoption::check.verify",
+                "cli::check.pdd",
+                "reports::check.render"
+            ]
+        );
         assert!(slice.complete);
         assert!(Slice::read(&serde_json::to_vec(&slice).unwrap()).is_ok());
     }
     let seed = "decisions::action.authority";
     let slice = workspace::impact(&mut reader, &[seed.into()], Options::default()).unwrap();
+    assert!(slice.checks.iter().any(|id| id == "adoption::check.model"));
+    assert!(slice.nodes.contains_key("adoption::scenario.phases"));
     assert_eq!(
         slice.products.keys().collect::<Vec<_>>(),
-        ["product.execution"]
+        ["product.adoption", "product.execution"]
     );
     assert_eq!(
         slice
@@ -77,6 +95,8 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
             .map(|(id, _)| id.as_str())
             .collect::<Vec<_>>(),
         [
+            "adoption::action.coordinate",
+            "adoption::action.model",
             "decisions::action.authority",
             "execution::action.advance",
             "execution::action.brief",
@@ -98,7 +118,12 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     .unwrap();
     assert_eq!(
         slice.products.keys().collect::<Vec<_>>(),
-        ["product.cli", "product.execution", "product.library"]
+        [
+            "product.adoption",
+            "product.cli",
+            "product.execution",
+            "product.library"
+        ]
     );
     let slice = workspace::impact(
         &mut reader,
@@ -114,6 +139,7 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
             .map(|(id, _)| id.as_str())
             .collect::<Vec<_>>(),
         [
+            "adoption::action.coordinate",
             "execution::action.advance",
             "execution::action.brief",
             "execution::action.dispatch",
@@ -126,7 +152,7 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     );
     assert_eq!(
         slice.products.keys().collect::<Vec<_>>(),
-        ["product.execution"]
+        ["product.adoption", "product.execution"]
     );
 }
 

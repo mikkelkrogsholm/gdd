@@ -362,3 +362,162 @@ fn acceptance_questions_require_a_trusted_applicable_resolution() {
         );
     }
 }
+
+#[test]
+fn acceptance_commit_and_replay_require_the_exact_delivery_approval() {
+    check_delivery(false);
+}
+
+#[test]
+fn implementation_and_acceptance_require_their_own_current_policies() {
+    check_delivery(true);
+}
+
+fn check_delivery(two_phases: bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let model = dir.path().join("model.gdd.json");
+    let ledger = dir.path().join("model.records.json");
+    fs::copy(
+        fixture().join("REQUIREMENTS.md"),
+        dir.path().join("REQUIREMENTS.md"),
+    )
+    .unwrap();
+    let mut manifest = json_file(&fixture().join("model.gdd.json"));
+    manifest["questions"] = json!({"question.delivery":{
+        "statement":"Approve this delivery?", "targets":["action.discount"],"blocks":["acceptance"],
+        "status":"resolved","resolution":{"decision":"decision.delivery"}}});
+    if two_phases {
+        manifest["questions"]["question.start"] = json!({
+            "statement":"Approve implementation?", "targets":["action.discount"],
+            "blocks":["implementation"],"status":"resolved","resolution":{"decision":"decision.start"}});
+    }
+    write(&model, &manifest);
+    let mut records = json_file(&fixture().join("model.records.json"));
+    let mut host = json_file(&fixture().join("host.acceptance.json"));
+    let spec = json!(bundle::load_model_only(&model).snapshot().unwrap().revision);
+    host["policy"]["spec_revision"] = spec.clone();
+    host["trusted_decisions"] = json!(["decision.delivery"]);
+    // Only the synthetic ledger receives new claims. The archived run stays immutable.
+    for item in records["records"].as_object_mut().unwrap().values_mut() {
+        item["spec_revision"] = spec.clone();
+    }
+    let evidence = &mut records["records"];
+    evidence["evidence.demo.final"]["check_revision"] =
+        json!(gdd::canonical_digest(&evidence["check.demo.all"]));
+    evidence["evidence.demo.final"]["reason"] = json!("Synthetic gate fixture.");
+    evidence["evidence.demo.final"]["evidence_uri"] = json!("fixture");
+    let current = json!({"kind":"decision","topic":"approval","activity":"acceptance",
+        "scope":["action.discount"],"spec_revision":spec,"policy_revision":host["policy"]["revision"],
+        "implementation":host["implementation"],"code_revision":host["code_revision"],
+        "actor":{"id":host["policy"]["actor"],"kind":"human"},"outcome":"accepted","rationale":"This delivery only."});
+    evidence["decision.delivery"] = current.clone();
+    if two_phases {
+        let mut start = current.clone();
+        start["activity"] = json!("implementation");
+        start["policy_revision"] = json!("start-policy");
+        evidence["decision.start"] = start;
+        host["trusted_decisions"] = json!(["decision.delivery", "decision.start"]);
+        host["policy"]["requirement"] = json!("explicit");
+        host["policy"]["scope"] = json!(["action.discount", "action.tax", "action.quote"]);
+        evidence["decision.delivery"]["scope"] = host["policy"]["scope"].clone();
+        host["implementation_policy"] = host["policy"].clone();
+        host["implementation_policy"]["activity"] = json!("implementation");
+        host["implementation_policy"]["revision"] = json!("start-policy");
+    }
+    let current = evidence["decision.delivery"].clone();
+    write(&ledger, &records);
+    let request = Value::from(&json_file(&fixture().join("workflow.request.json")));
+    let plan = gdd::workflow::prepare_workflow(&model, &request, None)
+        .unwrap()
+        .artifact;
+    let run = dir.path().join("run");
+    let mut head = gdd::workflow_run::create_run(&model, &Value::from(&plan), &run, None)
+        .unwrap()
+        .revision;
+    for n in 1..=9 {
+        let entry = json_file(&fixture().join(format!("native-run/events/{n:06}.json")));
+        head = receipt(&run, n, &head, entry["event"].clone());
+    }
+    let event = Value::from(
+        &json!({"type":"accept","expected_revision":head,"idempotency_key":"accept.delivery"}),
+    );
+    let attempt = |host: &Json| {
+        gdd::workflow_run::advance_run(&model, &run, &event, Some(&Value::from(host))).unwrap()
+    };
+    if two_phases {
+        let mut absent = host.clone();
+        absent
+            .as_object_mut()
+            .unwrap()
+            .remove("implementation_policy");
+        assert!(!attempt(&absent).applied);
+        // A mandate for the wrong activity is malformed at the host boundary.
+        let mut wrong_phase = host.clone();
+        wrong_phase["implementation_policy"]["activity"] = json!("acceptance");
+        let invalid = Value::from(&wrong_phase);
+        assert_eq!(
+            run_status(&model, &run, Some(&invalid)).unwrap_err().code,
+            "RECORD_INVALID"
+        );
+        assert!(gdd::workflow_run::advance_run(&model, &run, &event, Some(&invalid)).is_err());
+        assert_eq!(load_journal(&run).unwrap().revision(), head);
+        for (field, value) in [
+            ("revision", json!("old")),
+            ("denied", json!(true)),
+            ("scope", json!(["action.tax"])),
+            ("authorities", json!(["other"])),
+        ] {
+            let mut other = host.clone();
+            other["implementation_policy"][field] = value;
+            assert!(!attempt(&other).applied, "{field}");
+        }
+        let mut only_start = host.clone();
+        only_start["trusted_decisions"] = json!(["decision.start"]);
+        assert!(!attempt(&only_start).applied);
+    }
+    let mut untrusted = host.clone();
+    untrusted["trusted_decisions"] = json!([]);
+    assert!(!attempt(&untrusted).applied);
+    for (field, other) in [
+        ("implementation", "other.app"),
+        ("code_revision", "old"),
+        ("policy_revision", "old.policy"),
+    ] {
+        let mut stale = current.clone();
+        stale[field] = json!(other);
+        records["records"]["decision.delivery"] = stale;
+        write(&ledger, &records);
+        let denied = attempt(&host);
+        assert_eq!(denied.exit_code(), 2, "{field}");
+        assert!(!denied.applied);
+        assert_eq!(
+            check(
+                &denied.report.unwrap(),
+                "workflow.question.question.delivery"
+            ),
+            CheckResult::Unknown
+        );
+        assert_eq!(load_journal(&run).unwrap().revision(), head);
+    }
+    records["records"]["decision.delivery"] = current;
+    write(&ledger, &records);
+    assert!(attempt(&host).applied);
+    let replay = || {
+        run_status(&model, &run, Some(&Value::from(&host)))
+            .unwrap()
+            .acceptance_current
+    };
+    assert!(replay());
+    if two_phases {
+        let mut revoked = host.clone();
+        revoked["trusted_decisions"] = json!(["decision.delivery"]);
+        assert!(
+            !run_status(&model, &run, Some(&Value::from(&revoked)))
+                .unwrap()
+                .acceptance_current
+        );
+    }
+    records["records"]["decision.delivery"]["code_revision"] = json!("old");
+    write(&ledger, &records);
+    assert!(!replay());
+}

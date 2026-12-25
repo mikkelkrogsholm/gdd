@@ -50,6 +50,7 @@ impl Viewer {
                             "active" if p.startup.as_ref().is_some_and(|s| s.blocked()) => ("Startup blocked", State::Blocked),
                             "active" if p.acceptance_pending => ("Awaiting acceptance", State::Review),
                             "active" => ("Active", State::Assigned),
+                            "accepted" if self.work.updates.is_none() => ("Accepted at capture", State::Unplanned),
                             "accepted" if work.acceptance_current => ("Accepted", State::Verified),
                             "accepted" => ("Acceptance recorded", State::Unplanned),
                             "cancelled" => ("Cancelled", State::Blocked),
@@ -60,7 +61,7 @@ impl Viewer {
                     ui.label(RichText::new(&p.objective).color(muted(ui)));
                     activity::startup(ui, p);
                     ui.add_space(gap);
-                    totals(ui, p, work);
+                    totals(ui, p, work, self.work.updates.is_none());
                     ui.add_space(gap);
                     if wide {
                         let width = ui.available_width();
@@ -91,7 +92,7 @@ impl Viewer {
     }
 }
 
-fn totals(ui: &mut Ui, p: &Progress, work: &WorkOverview) {
+fn totals(ui: &mut Ui, p: &Progress, work: &WorkOverview, saved: bool) {
     let compact = ui.available_width() < 780.0;
     panel(ui).inner_margin(if compact { 13 } else { 22 }).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -105,7 +106,9 @@ fn totals(ui: &mut Ui, p: &Progress, work: &WorkOverview) {
             return;
         }
         let packages = format!("{} of {} packages integrated", p.packages.integrated, p.packages.total);
-        let evidence = if work.acceptance_current {
+        let evidence = if saved {
+            "At report capture"
+        } else if work.acceptance_current {
             "Acceptance current"
         } else if work.run_phase == "accepted" {
             "Evidence unconfirmed"

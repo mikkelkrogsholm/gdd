@@ -253,6 +253,76 @@ fn cli_exit_codes_and_exclusive_output_follow_report_verdict() {
 }
 
 #[test]
+fn advertised_python_observer_matches_help_and_runtime_selection() {
+    let project = Project::new("direct");
+    let capabilities = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .arg("capabilities")
+        .output()
+        .unwrap();
+    let info: Value = serde_json::from_slice(&capabilities.stdout).unwrap();
+    let observers = info["code_observers"].as_array().unwrap();
+    let observer = observers
+        .iter()
+        .find(|o| o["profile"] == "python-imports/0.1")
+        .unwrap();
+    assert_eq!(observer["command"], "check-code");
+    assert_eq!(observer["language"], "python");
+    assert_eq!(observer["scope"], "rule");
+    assert_eq!(observer["executes_project_code"], false);
+    assert_eq!(observer["runtime_option"], "--python-runtime");
+    let output = project.cli().arg("--help").output().unwrap();
+    let help = String::from_utf8(output.stdout).unwrap();
+    for phrase in [
+        "python-imports/0.1",
+        "--python-runtime",
+        "CPython 3.11.15 Linux aarch64",
+        "gdd pdd",
+        "cargo test",
+    ] {
+        assert!(help.contains(phrase), "{phrase}");
+    }
+
+    let default: Value = serde_json::from_slice(&project.cli().output().unwrap().stdout).unwrap();
+    assert_eq!(default["profile"], observer["profile"]);
+    let target = &observer["default_runtime"];
+    assert_eq!(target["impl"], "cpython");
+    assert_eq!(target["version"], default["runtime"]["python"]);
+    assert_eq!(target["platform"], default["advisory"][0]["platform"]);
+    assert_eq!(target["architecture"], "aarch64");
+    assert_eq!(
+        observer["supported_grammars"],
+        json!(["3.11", "3.12", "3.13", "3.14"])
+    );
+    let descriptor = project.dir.path().join("target.json");
+    for grammar in observer["supported_grammars"].as_array().unwrap() {
+        let version = format!("{}.0", grammar.as_str().unwrap());
+        fs::write(&descriptor, RUNTIME.replace("3.11.15", &version)).unwrap();
+        let output = project
+            .cli()
+            .arg(observer["runtime_option"].as_str().unwrap())
+            .arg(&descriptor)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{version}: {output:?}");
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(report["runtime"]["python"], version);
+    }
+
+    let unsupported = project
+        .cli()
+        .args(["--profile", "rust-imports/0.1"])
+        .output()
+        .unwrap();
+    assert_eq!(unsupported.status.code(), Some(2));
+    let report: Value = serde_json::from_slice(&unsupported.stdout).unwrap();
+    assert_eq!(report["result"], "UNKNOWN");
+    assert_eq!(
+        report["checks"][0]["diagnostics"][0]["code"],
+        "CODE_PROFILE_UNSUPPORTED"
+    );
+}
+
+#[test]
 fn omitted_runtime_selects_the_shipped_reference_build() {
     let project = Project::new("direct");
     fs::write(project.source.join("api.py"), "import math").unwrap();
@@ -319,7 +389,10 @@ fn omitted_runtime_selects_the_shipped_reference_build() {
         info["descriptor_revision"]
     );
     fs::write(&descriptor, "{}").unwrap();
-    assert!(!run().status.success());
+    let malformed = run();
+    assert_eq!(malformed.status.code(), Some(1));
+    assert!(malformed.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&malformed.stderr).contains("missing field"));
 }
 
 #[test]

@@ -26,9 +26,41 @@ checks in the graph. **Open graph** shows the map with status stripes on
 individual targets. Hover over a target to read its state. **Progress**
 returns to the dashboard. The selected node and camera survive refreshes.
 
+**Verify** derives the selected action's strict PDD gate and individual
+method results. A live run uses the captured ledger and the host bound
+to the integrated revision. A method can pass while missing mappings
+keep the action UNKNOWN. **Coordinate** shows package assessments.
+With `--work` these are historical, even when the graph revision still
+matches. A check revision can change independently of the graph. A saved
+report supplies no trust for a new check. Open the source model with
+`--run` and current `--host-context` to reassess it.
+
 Use `--watch` with the default JSON format to stream one compact JSON
 object per change. Stop with Ctrl+C. Watching excludes `--output` and
 `--refresh-issues`. Capture a one-time report for a colleague instead.
+
+## Send progress to a log collector
+
+For a collector that accepts newline-delimited JSON, pipe the watched stream
+through this optional `jq` projection. It retains the project, revision, ID
+of each attempt and observed state. It leaves out briefs, issue titles, paths,
+diagnostics and free text. Inspect the remaining identifiers before forwarding
+anything outside the project.
+
+```sh
+gdd work examples/agent-native/model.gdd.json --run examples/agent-native/native-run --watch |
+  jq --unbuffered -c '{project_id, run_revision, plan_current, acceptance_current,
+    packages: [.packages[] | {id, attempt, phase, verification}]}'
+```
+
+Treat each line as a snapshot. Replace the previous state for this project
+and run, keeping the latest attempt ID even after a retry. The watcher can
+skip intermediate events between polls. Reconnect with the same run directory
+and compare `run_revision` to the journal head. Read the journal for a full
+event history. Logging grants no authority to accept a result. In this example
+the recorded work is integrated and the observer has no current acceptance.
+The [restart test](../tests/rust_workflow_block.rs) reconnects at a block,
+after a new attempt and after integration.
 
 ## What the counts mean
 

@@ -292,17 +292,61 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
     let info: Value = serde_json::from_slice(&invoke(&["capabilities"])).unwrap();
     let schema: Value =
         serde_json::from_str(include_str!("../schemas/capabilities.schema.json")).unwrap();
-    jsonschema::draft202012::options()
+    let validator = jsonschema::draft202012::options()
         .offline()
         .build(&schema)
-        .unwrap()
-        .validate(&info)
         .unwrap();
+    validator.validate(&info).unwrap();
+    let mut previous = info.clone();
+    previous.as_object_mut().unwrap().remove("code_observers");
+    previous.as_object_mut().unwrap().remove("pdd");
+    for (field, name) in [
+        ("completion_field", "completion"),
+        ("snapshot_reads_field", "snapshot_reads"),
+        (
+            "acceptance_implementation_policy_field",
+            "implementation_policy",
+        ),
+    ] {
+        assert_eq!(info["focus"][field], name);
+        previous["focus"].as_object_mut().unwrap().remove(field);
+    }
+    validator.validate(&previous).unwrap();
     assert_eq!(info["tool"]["version"], env!("CARGO_PKG_VERSION"));
     let version = String::from_utf8(invoke(&["--version"])).unwrap();
     assert_eq!(version.trim(), concat!("gdd ", env!("CARGO_PKG_VERSION")));
+    let overview = String::from_utf8(invoke(&["--help"])).unwrap();
+    for (heading, example) in [
+        ("Model", "gdd impact MODEL --scope action.reserve"),
+        (
+            "Verify",
+            "gdd pdd MODEL --scope action.reserve --require-evidence",
+        ),
+        (
+            "Coordinate",
+            "gdd work MODEL --run RUN --scope action.reserve",
+        ),
+    ] {
+        assert!(overview.lines().any(|line| line.starts_with(heading)));
+        assert!(overview.contains(example));
+    }
     for command in info["commands"].as_array().unwrap() {
-        invoke(&[command.as_str().unwrap(), "--help"]);
+        let name = command.as_str().unwrap();
+        assert!(
+            overview
+                .lines()
+                .any(|line| line.split_whitespace().next() == Some(name)),
+            "{name}"
+        );
+        invoke(&[name, "--help"]);
+    }
+    let pdd = &info["pdd"];
+    assert_eq!(pdd["language_independent"], true);
+    assert_eq!(pdd["check_execution"], "host");
+    assert_eq!(pdd["rust_test_example"], "cargo test");
+    let help = String::from_utf8(invoke(&["pdd", "--help"])).unwrap();
+    for phrase in ["language-independent", "host", "cargo test", "UNKNOWN"] {
+        assert!(help.contains(phrase), "{phrase}");
     }
     let routes = info["focus"]["routes"].as_array().unwrap();
     let harness = routes.iter().find(|r| r["id"] == "docker-codex").unwrap();

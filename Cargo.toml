@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "2.4.0"
+version = "2.5.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -23,7 +23,7 @@ include = [
     "/docs/coverage.md", "/src/coverage/*.json", "/examples/coverage/**",
     "/docs/guard.md", "/templates/guard/wt.toml", "/examples/guard/*.json",
     "/docs/workspaces.md", "/examples/workspaces/workspace.json", "/verification/cli/**", "/verification/pdd-output/**", "/verification/workspaces/**",
-    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**",
+    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**", "/verification/adoption/**",
     "/examples/*.gdd.yaml", "/examples/note.fragment.yaml", "/examples/*.gddview",
     "/examples/concert*.records.yaml", "/examples/concert.snapshot.json",
     "/examples/illustrative.report.json", "/examples/sources/legacy-concert.gdd.yaml",

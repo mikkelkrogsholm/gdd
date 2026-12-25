@@ -1,6 +1,8 @@
 //! Exercise the host boundary through separate processes. The quote fixture
 //! supplies reviewed inputs, integration receipts and a stable dependency DAG.
 use serde_json::{Value as Json, json};
+use std::io::{BufRead, BufReader};
+use std::process::Stdio;
 use std::{fs, path::Path, process::Command};
 
 const FIXTURE: &str = "examples/agent-native";
@@ -97,6 +99,37 @@ fn block() -> Json {
         "attempt":"native.discount.1","check":"check.demo.all","reason":"policy"})
 }
 
+// A log collector can reconnect at any point. Each line is a complete snapshot.
+fn watch_once(host: &Host) -> gdd::work_overview::WorkOverview {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .current_dir(FIXTURE)
+        .args(["work", "model.gdd.json", "--watch", "--run"])
+        .arg(host.root.path().join("run"))
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let out = child.stdout.take().unwrap();
+    let (send, receive) = std::sync::mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let _ = send.send(BufReader::new(out).lines().next());
+    });
+    let result = receive.recv_timeout(std::time::Duration::from_secs(10));
+    let _ = child.kill();
+    child.wait().unwrap();
+    reader.join().unwrap();
+    let line = result.unwrap().expect("expected a work snapshot").unwrap();
+    let snapshot: gdd::work_overview::WorkOverview = serde_json::from_str(&line).unwrap();
+    assert_eq!(snapshot.run_revision, host.revision);
+    let head = fs::read_dir(host.root.path().join("run/events"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|s| s == "json"))
+        .max()
+        .unwrap();
+    assert_eq!(snapshot.run_revision, read(head)["revision"]);
+    snapshot
+}
+
 #[test]
 fn blocked_attempt_survives_restart_and_only_holds_its_successors() {
     let mut host = Host::new();
@@ -148,6 +181,9 @@ fn blocked_attempt_survives_restart_and_only_holds_its_successors() {
     let discount = &overview["packages"][0];
     assert_eq!(discount["phase"], "blocked");
     assert_eq!(discount["verification"], "UNKNOWN");
+    let interrupted = watch_once(&host);
+    assert_eq!(interrupted.packages[0].phase, "blocked");
+    assert!(!interrupted.acceptance_current);
     assert!(discount["blockers"][0].as_str().unwrap().contains("policy"));
     assert_eq!(overview["packages"][1]["available"], false);
     assert_eq!(overview["packages"][2]["available"], true);
@@ -182,6 +218,9 @@ fn blocked_attempt_survives_restart_and_only_holds_its_successors() {
     dispatch["attempt"] = json!("replacement");
     let next = host.send(dispatch, true);
     assert_eq!(next["artifact"]["base_code_revision"], "tax-first");
+    let resumed = watch_once(&host);
+    assert_eq!(resumed.packages[0].attempt.as_deref(), Some("replacement"));
+    assert!(!resumed.acceptance_current);
     let mut late = block();
     late["idempotency_key"] = json!("late-block");
     host.send(late, false);
@@ -206,6 +245,10 @@ fn blocked_attempt_survives_restart_and_only_holds_its_successors() {
         true,
     );
     assert_eq!(final_status["acceptance_current"], true);
+    // Replaying the same journal without trusted context must not inherit a PASS.
+    let untrusted = watch_once(&host);
+    assert!(!untrusted.acceptance_current);
+    assert!(untrusted.packages.iter().all(|p| p.phase == "integrated"));
     assert_eq!(read(host.root.path().join("run/events/000002.json")), saved);
 }
 

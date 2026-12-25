@@ -1,4 +1,4 @@
-//! Logical write resources and declared workspace locations.
+//! Logical read and write resources and declared workspace locations.
 
 use super::{Model, blank_text};
 use std::collections::BTreeMap;
@@ -9,12 +9,12 @@ fn unsupported_path(value: &str) -> bool {
 }
 
 #[derive(Debug)]
-pub(super) struct WriteResource {
+pub(super) struct Resource {
     pub(super) path: String,
     pub(super) directory: bool,
 }
 
-impl WriteResource {
+impl Resource {
     pub(super) fn parse(value: &str) -> Option<Self> {
         if unsupported_path(value) || value.starts_with('/') {
             return None;

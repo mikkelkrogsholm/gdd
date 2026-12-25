@@ -5,6 +5,50 @@
     "gdd": {"path": "..", "revision": "worktree"}
   },
   "graphs": {
+    "adoption": {
+      "repository": "gdd",
+      "model": "verification/adoption/gdd.json",
+      "bindings": {
+        "scenario.phases": {"path": "tests/rust_workflow_run.rs", "symbol": "implementation_and_acceptance_require_their_own_current_policies"},
+        "scenario.context": {"path": "tests/rust_vision.rs", "symbol": "shared_rule_is_not_a_sibling_dependency"},
+        "rule.model": {"path": "src/model/readiness/decisions.rs", "symbol": "accepted"},
+        "scenario.normal.model": {"path": "src/model/authorization.rs", "symbol": "approval_matches"},
+        "scenario.boundary.model": {"path": "tests/rust_workflow_run.rs", "symbol": "acceptance_commit_and_replay_require_the_exact_delivery_approval"},
+        "scenario.receipts": {"path": "tests/rust_adoption.rs", "symbol": "historical_receipts_cannot_mask_a_current_failure"},
+        "rule.verify": {"path": "src/model/pdd.rs", "symbol": "only_unavailable_history"},
+        "scenario.normal.verify": {"path": "src/model/implementation.rs", "symbol": "required"},
+        "scenario.boundary.verify": {"path": "tests/rust_adoption.rs", "symbol": "unavailable_history_keeps_current_obligations_and_failures_visible"},
+        "rule.commands": {"path": "src/cli/workflow.rs", "symbol": "Delivery::reserve"},
+        "scenario.boundary.commands": {"path": "tests/rust_workflow_publication.rs", "symbol": "committed_dispatch_reports_its_revision_on_delivery_error"},
+        "scenario.availability": {"path": "tests/rust_vision.rs", "symbol": "withdrawal_only_holds_dependent_packages"},
+        "scenario.capacity": {"path": "tests/rust_focus.rs", "symbol": "preview_distinguishes_start_from_completion"},
+        "rule.coordinate": {"path": "src/focus/mod.rs", "symbol": "preview_with_context"},
+        "scenario.normal.coordinate": {"path": "src/model/workflow/run.rs", "symbol": "status_with_report"},
+        "scenario.boundary.coordinate": {"path": "tests/rust_focus_local_host.rs", "symbol": "trusted_question_survives_focus_batches_and_withdrawal_stops_resume"},
+        "rule.viewer": {"path": "crates/viewer/src/viewer/action.rs", "symbol": "show_verification"},
+        "scenario.boundary.viewer": {"path": "crates/viewer/src/viewer/frame_tests/action.rs", "symbol": "saved_package_pass_cannot_certify_a_replaced_check_on_the_same_graph"},
+        "scenario.ordering": {"path": "tests/rust_workflow.rs", "symbol": "readers_and_writers_need_an_explicit_order"},
+        "rule.packages": {"path": "src/model/planning.rs", "symbol": "assess_ownership"},
+        "scenario.normal.packages": {"path": "src/model/planning.rs", "symbol": "ownership_conflicts"},
+        "scenario.boundary.packages": {"path": "tests/rust_workflow.rs", "symbol": "parallel_and_generated_assignments_agree_on_ownership"},
+        "action.model": {"path": "src/lib.rs", "symbol": "init_project_with_profile"},
+        "check.model": {"path": "tests/rust_init.rs", "symbol": "wiki_starter_is_navigable_before_the_first_build"},
+        "action.verify": {"path": "src/cli/pdd.rs", "symbol": "show"},
+        "check.verify": {"path": "tests/rust_adoption.rs", "symbol": "verification_keeps_action_policy"},
+        "action.coordinate": {"path": "src/work_overview.rs", "symbol": "work_overview"},
+        "check.coordinate": {"path": "tests/rust_workflow_block.rs", "symbol": "blocked_attempt_survives_restart_and_only_holds_its_successors"},
+        "action.commands": {"path": "src/main.rs", "symbol": "run"},
+        "check.commands": {"path": "tests/code_check.rs", "symbol": "malformed_runtime_descriptors_have_no_fallback"},
+        "action.bundle": {"path": "src/bundle/capture.rs", "symbol": "load"},
+        "check.bundle": {"path": "tests/rust_bundle.rs", "symbol": "fragment_collisions_keep_the_first_location_and_the_declared_paths"},
+        "action.viewer": {"path": "crates/viewer/src/model/load.rs", "symbol": "Graph::load"},
+        "check.viewer": {"path": "crates/viewer/src/model/tests.rs", "symbol": "keeps_parallel_reverse_and_self_edges"},
+        "action.packages": {"path": "src/model/workflow.rs", "symbol": "parallel_envelope"},
+        "check.packages": {"path": "tests/rust_workflow.rs", "symbol": "workflow_preserves_ownership_and_serialization"},
+        "action.scale": {"path": "src/workspace/query.rs", "symbol": "impact"},
+        "check.scale": {"path": "tests/rust_workspace_scale.rs", "symbol": "five_hundred_repositories"}
+      }
+    },
     "decisions": {
       "repository": "gdd",
       "model": "verification/gdd.json",
@@ -89,6 +133,14 @@
     }
   },
   "links": [
+    {"id":"link.approval","from":"adoption::action.model","relation":"depends_on","to":"decisions::action.authority","basis":"declared","source":"verification/adoption/claims.md, Keep approvals separate"},
+    {"id":"link.receipts","from":"adoption::action.verify","relation":"depends_on","to":"decisions::action.evidence","basis":"declared","source":"verification/adoption/claims.md, Preserve current failures"},
+    {"id":"link.scheduling","from":"adoption::action.packages","relation":"depends_on","to":"decisions::action.conflict","basis":"declared","source":"verification/adoption/claims.md, Resolve overlapping readers and writers"},
+    {"id":"link.policy","from":"adoption::action.verify","relation":"depends_on","to":"cli::action.pdd","basis":"declared","source":"verification/adoption/claims.md, Inspect a scoped decision"},
+    {"id":"link.follow","from":"adoption::action.coordinate","relation":"depends_on","to":"execution::action.observe","basis":"declared","source":"verification/adoption/claims.md, Follow a reviewed plan"},
+    {"id":"link.package","from":"adoption::action.coordinate","relation":"depends_on","to":"adoption::action.packages","basis":"declared","source":"verification/adoption/claims.md, Check parallel work"},
+    {"id":"link.load","from":"adoption::action.viewer","relation":"depends_on","to":"adoption::action.bundle","basis":"declared","source":"crates/viewer/src/model/load.rs, Graph::load reads captured bundles"},
+    {"id":"link.trace","from":"adoption::action.scale","relation":"depends_on","to":"workspace::action.impact","basis":"declared","source":"verification/adoption/claims.md, Trace 500 repositories"},
     {"id":"link.mandate","from":"execution::action.mandate","relation":"depends_on","to":"decisions::action.authority","basis":"declared","source":"verification/execution/claims.md, Mandate requires current host authority"},
     {"id":"link.isolation","from":"execution::action.next","relation":"depends_on","to":"decisions::action.conflict","basis":"declared","source":"verification/execution/claims.md, Selection excludes conflicting writers"},
     {"id":"link.progress","from":"execution::action.advance","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"verification/execution/claims.md, Progress requires current PDD evidence"},
@@ -98,6 +150,7 @@
     {"id":"link.consumers","from":"workspace::action.impact","relation":"depends_on","to":"decisions::action.impact","basis":"declared","source":"src/model/impact.rs, dependency orientations shared by both projections"}
   ],
   "products": {
+    "product.adoption": {"title":"One graph from intent to verification and coordinated work","roots":["adoption::action.model","adoption::action.verify","adoption::action.coordinate","adoption::action.commands","adoption::action.viewer","adoption::action.scale"]},
     "product.execution": {"title":"Focused execution with reviewed continuation","roots":["execution::action.advance","execution::action.observe"]},
     "product.cli": {"title":"GDD terminal reports","roots":["cli::action.pdd"]},
     "product.library": {"title":"GDD Rust reporting API","roots":["reports::action.render"]},

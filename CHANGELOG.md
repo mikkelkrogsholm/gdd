@@ -5,6 +5,52 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.5.0 — December 25, 2026
+
+The CLI, library, viewer, conformance runner and portable skill ship
+together. The graph standard remains draft 0.3 with explicit 0.2 support.
+Before resuming an existing run, [verify its frozen plan](INSTALL.md).
+Preserve the journal and review a new plan if the scoped packet changes.
+
+### Added
+
+- Follow one action through **Model**, **Verify** and **Coordinate** from
+  the CLI, portable skill and native viewer. Inspect the effective profile,
+  current evidence and existing work without starting a worker.
+- Discover the built-in Python import observer and host-run checks via
+  optional `code_observers` and `pdd` fields in `gdd capabilities`.
+- Report [whole-plan completion risks](docs/focus.md#read-the-work-state)
+  alongside the next Focus batch, including remaining attempts, reservation
+  shortfalls and oversized briefs. The estimates use the current revision.
+- Declare [isolated file snapshots](WORKFLOW.md) with `snapshot_reads`
+  and provide a separate [implementation mandate](HOST.md#plan-dispatch-and-integrate)
+  when checking approval-backed implementation questions during acceptance.
+
+### Fixed
+
+- Keep scoped questions and 0.3 check plans focused on the selected
+  contracts. Retain trusted current failures alongside ambiguous historical
+  receipts or missing historical snapshots.
+- Continue independent workflow packages when a local prerequisite is
+  withdrawn. Require ordering or explicit isolated file snapshots when
+  a parallel reader overlaps a writer.
+- Check delivery and policy bindings on approvals that resolve questions.
+- Reserve workflow output before publication and identify committed
+  revisions on delivery errors. Apply the same path and integration
+  ownership checks to workflow and parallel plans.
+- Carry trusted readiness decisions into Focus preview, preflight and
+  execution. Separate captured package results from the action's strict
+  PDD gate in the viewer.
+- Report incomplete record anchors on the local graph page as broken
+  during `gdd wiki --check`.
+
+### Maintainer checks
+
+- Separate CLI commands, bundle capture and viewer projection. Use typed
+  workflow assignments and retain the existing plan and journal formats.
+- Exercise bounded reads and complete impact across 500 synthetic Git
+  repositories in the optional [workspace test](docs/workspaces.md#repeat-the-controls).
+
 ## 2.4.0 — December 20, 2026
 
 The CLI, library, viewer, conformance runner and skill ship together.

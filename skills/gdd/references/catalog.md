@@ -121,6 +121,10 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `standard/VALIDATION.md` | [standard/VALIDATION.md](gdd/standard/VALIDATION.md) |
 | `templates/guard/wt.toml` | [templates/guard/wt.toml](gdd/templates/guard/wt.toml) |
 | `verification/README.md` | [verification/README.md](gdd/verification/README.md) |
+| `verification/adoption/claims.md` | [verification/adoption/claims.md](gdd/verification/adoption/claims.md) |
+| `verification/adoption/gdd-graph.md` | [verification/adoption/gdd-graph.md](gdd/verification/adoption/gdd-graph.md) |
+| `verification/adoption/gdd.json` | [verification/adoption/gdd.json](gdd/verification/adoption/gdd.json) |
+| `verification/adoption/records.json` | [verification/adoption/records.json](gdd/verification/adoption/records.json) |
 | `verification/cli/claims.md` | [verification/cli/claims.md](gdd/verification/cli/claims.md) |
 | `verification/cli/gdd-graph.md` | [verification/cli/gdd-graph.md](gdd/verification/cli/gdd-graph.md) |
 | `verification/cli/gdd.json` | [verification/cli/gdd.json](gdd/verification/cli/gdd.json) |

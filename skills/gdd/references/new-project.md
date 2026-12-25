@@ -29,6 +29,10 @@ CLI or author a JSON/YAML manifest from [FORMAT](gdd/standard/FORMAT.md) and
 gdd/0.3`, `project` with id/title/goal, `nodes`, and `edges`; it may omit unresolved
 contracts and workflow. Do not mark it ready to bypass missing detail.
 
+When writing wiki links, copy each anchor from the published navigation page.
+Keep both the kind and full ID, as in `../gdd-graph.md#gdd-question-question.scope`.
+Refresh navigation and check the links after editing the model.
+
 Model the important component responsibilities and boundaries, actions, domain
 data, rules, and scenarios. Add screens, machines, or communities when the brief
 needs them. Use stable domain IDs and explicit edges. Show unknowns as scoped

@@ -38,6 +38,10 @@ impl Test {
     }
 
     fn setup(missing_dependency: bool) -> Self {
+        Self::configured(missing_dependency, false)
+    }
+
+    fn configured(missing_dependency: bool, decision: bool) -> Self {
         let t = Self {
             dir: tempfile::tempdir().unwrap(),
         };
@@ -80,10 +84,42 @@ impl Test {
             } else {
                 json!(["discount.rs"])
             };
+            if !first && missing_dependency {
+                // Initially approved against the dispatch snapshot. The independent
+                // review discovers that this particular change needs the new version.
+                packet["snapshot_reads"] = json!(["discount.rs"]);
+            }
             packet["write_resources"] = json!([path]);
             packet["deliverables"] = json!([path]);
         }
         write(t.path("request.json"), &request);
+        let mut context = read("examples/agent-native/host.implementation.json");
+        if decision {
+            let mut model = read(MODEL);
+            model["questions"] = json!({"question.change":{"statement":"Adopt the revised design?",
+                "status":"resolved","targets":["action.discount"],"blocks":["implementation"],
+                "resolution":{"decision":"decision.design"}}});
+            write(t.path("model.gdd.json"), &model);
+            fs::copy(
+                "examples/agent-native/REQUIREMENTS.md",
+                t.path("REQUIREMENTS.md"),
+            )
+            .unwrap();
+            let bundle = gdd::bundle::load_model_only(&t.model());
+            let spec = &bundle.snapshot().unwrap().revision;
+            let mut records = read("examples/agent-native/model.records.json");
+            let mut check = records["records"]["check.demo.all"].clone();
+            check["spec_revision"] = json!(spec);
+            records["records"] = json!({"check.demo.all":check,"decision.design":{
+                "kind":"decision","topic":"model_change","scope":["action.discount"],"spec_revision":spec,
+                "policy_revision":"demo-policy-v1","actor":{"kind":"human","id":"actor.demo_lead"},
+                "outcome":"accepted","rationale":"Reviewed the synthetic change."}});
+            write(t.path("model.records.json"), &records);
+            context["policy"]["spec_revision"] = json!(spec);
+            context["trusted_decisions"] = json!(["decision.design"]);
+            context["code_revision"] = snapshot["revision"].clone();
+            write(t.path("context.json"), &context);
+        }
         checked(
             t.workflow("plan")
                 .arg("--request")
@@ -129,7 +165,7 @@ impl Test {
                 "format":"gdd-focus-local-host/0.1",
                 "contract_revision":gdd::canonical_digest(&contract),
                 "source":"source","workspace_root":"workers","files":["discount.rs","quote.rs"],
-                "implementation_context":read("examples/agent-native/host.implementation.json"),
+                "implementation_context":context,
                 "startup":[{"id":"toolchain","argv":["/bin/sh",t.path("check.sh"),"startup"],"timeout_seconds":10}],
                 "retry_review":{"id":"writer-stopped","argv":["/bin/sh",t.path("check.sh"),"retry"],"timeout_seconds":10},
                 "review":{
@@ -389,9 +425,17 @@ esac
         )
     }
 
+    fn model(&self) -> PathBuf {
+        let local = self.path("model.gdd.json");
+        if local.exists() { local } else { MODEL.into() }
+    }
+
     fn workflow(&self, stage: &str) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_gdd"));
-        command.args(["workflow", stage, MODEL]);
+        command.args(["workflow", stage]).arg(self.model());
+        if self.path("context.json").exists() {
+            command.arg("--host-context").arg(self.path("context.json"));
+        }
         command
     }
 
@@ -430,7 +474,9 @@ esac
             .env("GDD_TEST_RUN", self.path("run"))
             .env("GDD_TEST_CALLS", self.path("calls"))
             .env("GDD_TEST_LEAD_CALLS", self.path("lead-calls"))
-            .args(["focus", stage, MODEL, "--run"])
+            .args(["focus", stage])
+            .arg(self.model())
+            .arg("--run")
             .arg(self.path("run"))
             .arg("--contract")
             .arg(self.path("contract.json"))
@@ -915,6 +961,87 @@ fn resuming_reuses_only_an_unchanged_unreserved_workspace() {
 }
 
 #[test]
+fn trusted_question_survives_focus_batches_and_withdrawal_stops_resume() {
+    let t = Test::configured(false, true);
+    let preview = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_gdd"));
+        cmd.args(["focus", "preview"])
+            .arg(t.model())
+            .arg("--run")
+            .arg(t.path("run"))
+            .arg("--contract")
+            .arg(t.path("contract.json"));
+        cmd
+    };
+    assert!(!preview().output().unwrap().status.success());
+    let context = t.path("context.json");
+    let report = checked(
+        preview()
+            .arg("--host-context")
+            .arg(&context)
+            .output()
+            .unwrap(),
+        0,
+    );
+    assert_eq!(report["batch"][0]["brief"]["package"], "package.discount");
+    assert_eq!(t.focus("preflight", "normal", 0)["status"], "ready");
+    let policy = read(t.path("host.json"));
+    let mut withdrawn = policy.clone();
+    withdrawn["implementation_context"]["trusted_decisions"] = json!([]);
+    write(t.path("host.json"), &withdrawn);
+    for stage in ["preflight", "run"] {
+        assert!(
+            !t.focus_command(stage, "normal", false)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+    assert!(!t.path("calls").exists());
+    assert!(!t.path("run/focus.json").exists());
+    write(t.path("host.json"), &policy);
+    let result = t.focus("run", "extra", 2);
+    assert_eq!(result["packages"]["package.discount"]["state"], "blocked");
+    write(
+        t.path("retry.json"),
+        &json!({"type":"retry","package":"package.discount",
+        "expected_revision":result["workflow_revision"], "idempotency_key":"operator.retry",
+        "reason":"The original worker has stopped."}),
+    );
+    checked(
+        t.workflow("event")
+            .arg("--run")
+            .arg(t.path("run"))
+            .arg("--event")
+            .arg(t.path("retry.json"))
+            .output()
+            .unwrap(),
+        0,
+    );
+    let records = read(t.path("model.records.json"));
+    let mut revoked = records.clone();
+    revoked["records"]["decision.design"]["outcome"] = json!("rejected");
+    write(t.path("model.records.json"), &revoked);
+    assert!(
+        !t.focus_command("run", "manual", false)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert_eq!(fs::read_to_string(t.path("calls")).unwrap(), "discount\n");
+    write(t.path("model.records.json"), &records);
+    let resumed = t.focus("run", "manual", 2);
+    assert_eq!(resumed["status"], "needs_acceptance");
+    assert_eq!(resumed["spent_tokens"], 135);
+    assert_eq!(
+        fs::read_to_string(t.path("calls")).unwrap(),
+        "discount\ndiscount\nquote\n"
+    );
+}
+
+#[test]
 fn a_manual_retry_requires_and_uses_the_local_host_review() {
     let t = Test::new();
     let result = t.focus("run", "extra", 2);
@@ -996,7 +1123,10 @@ fn an_unavailable_lead_does_not_hold_tokens_or_independent_packages() {
 #[test]
 fn preflight_failure_never_reserves_or_launches_and_success_releases_the_next_package() {
     let t = Test::new();
-    assert_eq!(t.focus("preflight", "normal", 0)["status"], "ready");
+    let preflight = t.focus("preflight", "normal", 0);
+    assert_eq!(preflight["status"], "ready");
+    assert_eq!(preflight["completion"]["minimum_attempts"], 2);
+    assert_eq!(preflight["completion"]["status"], "no_known_blocker");
     assert!(!t.path("run/local-host").exists());
     let missing = t.path("missing");
     fs::rename(t.path("source/discount.rs"), &missing).unwrap();
@@ -1019,6 +1149,7 @@ fn preflight_failure_never_reserves_or_launches_and_success_releases_the_next_pa
 
     let result = t.focus("run", "normal", 2);
     assert_eq!(result["status"], "needs_acceptance");
+    assert_eq!(result["completion"]["minimum_attempts"], 0);
     assert_eq!(result["spent_tokens"], 90);
     assert_eq!(
         result["packages"]["package.discount"]["state"],

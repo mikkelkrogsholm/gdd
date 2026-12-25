@@ -66,6 +66,11 @@ exit 0 means PASS, 1 means FAIL and 2 means UNKNOWN for an assessed gate.
 Retain both reports. If a promise changed, review the change independently
 and issue fresh plans and evidence for the new revision.
 
+Keep the old model and ledger together in an immutable revision bundle.
+For `REVISION_UNRESOLVED` inspect current obligations before resolving the
+missing history. A current FAIL still blocks delivery. See
+[preserving history](gdd/HOST.md#preserve-history-and-reading-artifacts).
+
 Refine and validate the chosen slice. A work request follows
 [workflow.schema.json](gdd/schemas/workflow.schema.json), with concrete scope,
 implementation identity, actual base code revision, read/write resources,
@@ -92,6 +97,8 @@ the authorized patch, review the real changed files, and integrate against the
 latest combined code base. Register submit as worker claims; register integrate
 only after verified actual integration and review. Reconcile status after an
 interruption; a recovered event dispatches no replacement automatically.
+If result delivery fails, inspect the reported revision with `gdd workflow
+status`. Replaying the same key returns the receipt without a second packet.
 If the host confirms that a worker stopped, record the exact attempt with
 `gdd workflow block`. Review the saved head and `gdd work` for available
 independent packages. Preserve unresolved checks for a reviewed retry.

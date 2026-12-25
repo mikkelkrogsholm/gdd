@@ -311,6 +311,18 @@ pub(super) fn brief(
         .iter()
         .find(|p| p["id"] == package)
         .unwrap();
+    let value = payload(plan, packet, base, id)?;
+    let size = serde_json::to_vec(&value)?.len();
+    if size > limit {
+        return Err(invalid(format!(
+            "{package} needs {size} brief bytes, above {limit}. Split the package or review its limit."
+        )));
+    }
+    Ok(value)
+}
+
+pub(super) fn payload(plan: &Json, packet: &Json, base: &str, id: &str) -> io::Result<Json> {
+    let package = &packet["id"];
     let mut targets = serde_json::Map::new();
     for target in packet["implementation_targets"].as_array().unwrap() {
         let key = target.as_str().unwrap();
@@ -380,6 +392,7 @@ pub(super) fn brief(
         "deliverables",
         "integration_plan",
         "read_resources",
+        "snapshot_reads",
         "write_resources",
         "locked_contracts",
         "required_checks",
@@ -388,12 +401,6 @@ pub(super) fn brief(
         if let Some(v) = packet.get(field) {
             value[field] = v.clone()
         }
-    }
-    let size = serde_json::to_vec(&value)?.len();
-    if size > limit {
-        return Err(invalid(format!(
-            "{package} needs {size} brief bytes, above {limit}. Split the package or review its limit."
-        )));
     }
     Ok(value)
 }

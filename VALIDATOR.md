@@ -154,7 +154,19 @@ Declared imports edges are checked against architecture constraints in the model
 
 Readiness scopes are implementation targets: component, entity, action, screen, or machine. Rule/scenario/community cannot alone constitute an implementation-ready scope. An empty ordinary readiness scope assesses all targets, including custom nodes with unknown readiness semantics. A child includes ancestors and necessary contracts; a parent scope includes its decomposed children. Distant rules can expand read context. Communities or hop counts do not limit obligations.
 
+An action's owner or a common targeted rule alone does not pull sibling
+actions into the question gate. Direct dependencies, global rules and
+scenarios shared with the selected action still apply. See the
+[context rules](standard/AGENT-PROTOCOL.md).
+
 ## Observe actual Python import relationships
+
+Contracts and PDD work across languages. Use `gdd capabilities` to discover
+the optional `pdd` and `code_observers` fields. The latter lists built-in
+observers, their applicable language, supported grammars and target options.
+For a Rust project use `gdd pdd MODEL --scope ID` to locate the required
+checks and ask the trusted host to run the approved Rust tests. A successful
+test run still needs current evidence for a strict assessment.
 
 ```sh
 gdd check-code model.gdd.yaml --root src --implementation implementation.main --profile python-imports/0.1 --records current.records.json --scope rule.api_boundary --output new-observation.json
@@ -217,6 +229,13 @@ Authorization requires a `policy` with `revision`, `actor`, `activity`, `spec_re
 For evidence evaluation, the host supplies `implementation`, `code_revision`, `supported_methods`, `trusted_evidence`, `verified_bindings`, `environment`, and `negative_controls`. These are attestations of performed checks, including raw output/provenance and the actual environment. They are not instructions to execute checks. Environment names from the check plan must appear in the evidence with the same host-verified values. A frontend binding does not satisfy a backend check's mapping requirements. A binding directly to a rule ID can specify explicit test mapping; otherwise, rule targets and constraint endpoints must be covered.
 
 Multiple active plans/evidence receipts are ambiguous without selection. `check_selection` is `{rule_id: {method: check_id}}`; `evidence_selection` is `{check_id: evidence_id}`. Trusted evidence supersession must match check, implementation, spec/code revision, and cover the previous scope. Verified binding supersession requires the same implementation and revisions, with covering targets. Current evidence scope must reference existing model IDs; extra scope provides no extra verification. Exceptions never change FAIL/UNKNOWN into PASS; the tool does not interpret a policy-defined exception as automatic acceptance.
+
+When the selected plan has several active receipts and no explicit
+selection, `EVIDENCE_SELECTION_REQUIRED` prevents a pass. A trusted current
+failure still yields FAIL if it independently meets the observation
+requirements. An old failure on its own cannot fail the current revision.
+For approval-backed implementation questions during acceptance, provide
+the [separate implementation policy](HOST.md#plan-dispatch-and-integrate).
 
 A separate record file can be assessed with `gdd validate records.yaml --model model.yaml --profile records`. A file already listed in the manifest's `record_files` is loaded once.
 

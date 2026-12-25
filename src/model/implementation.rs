@@ -107,7 +107,7 @@ pub(super) fn evaluate<'a>(
             ambiguous_request.into_iter().map(str::to_owned).collect();
         result.other.push(check);
     }
-    let closure = (!scope.is_empty()).then(|| graph.scope(scope.iter().copied()));
+    let closure = (!scope.is_empty()).then(|| graph.obligations(scope.iter().copied()));
     let requirements: Vec<_> = model
         .nodes
         .iter()
@@ -249,7 +249,6 @@ impl<'a> Assessment<'_, 'a> {
             );
         }
         let implementation = get(self.host, "implementation").and_then(text);
-        let code_revision = get(self.host, "code_revision").and_then(text);
         let choice = ["evidence_selection", check_id]
             .into_iter()
             .try_fold(self.host, get)
@@ -260,22 +259,52 @@ impl<'a> Assessment<'_, 'a> {
                 && string(r, "check") == check_id
                 && implementation.is_none_or(|s| s == string(r, "implementation"))
         });
-        let (&evidence_id, &evidence) = match (observations.next(), observations.next()) {
-            (Some(observation), None) => observation,
-            (None, _) => {
-                unknown(
-                    "EVIDENCE_MISSING",
-                    format!("No matching evidence for {check_id}."),
-                );
-                return check;
+        let Some((&id, &receipt)) = observations.next() else {
+            unknown(
+                "EVIDENCE_MISSING",
+                format!("No matching evidence for {check_id}."),
+            );
+            return check;
+        };
+        let mut remaining = observations.peekable();
+        if remaining.peek().is_none() {
+            return self.observation(check, rule, plan, id, receipt);
+        }
+        unknown(
+            "EVIDENCE_SELECTION_REQUIRED",
+            format!("Select one of the recorded observations for {check_id}."),
+        );
+        // Ambiguity precludes a pass. A failure still needs every ordinary
+        // attestation, including the current binding and the immutable plan.
+        for (id, receipt) in std::iter::once((id, receipt)).chain(remaining.map(|(&k, &v)| (k, v)))
+        {
+            if string(receipt, "result") == "FAIL" {
+                let assessed = self.observation(check.clone(), rule, plan, id, receipt);
+                if assessed.result == CheckResult::Fail {
+                    return assessed;
+                }
             }
-            _ => {
-                unknown(
-                    "EVIDENCE_SELECTION_REQUIRED",
-                    format!("Select one of the recorded observations for {check_id}."),
-                );
-                return check;
-            }
+        }
+        check
+    }
+
+    fn observation(
+        &self,
+        mut check: Check,
+        rule: &str,
+        plan: &Value,
+        evidence_id: &str,
+        evidence: &Value,
+    ) -> Check {
+        let valid_plan = !self.invalid.contains(string(evidence, "check"));
+        let method = string(plan, "method");
+        let implementation = get(self.host, "implementation").and_then(text);
+        let code_revision = get(self.host, "code_revision").and_then(text);
+        let mut unknown = |code, message: String| {
+            check.diagnostics.push(
+                Diagnostic::new(code, CheckResult::Unknown, message, None, "")
+                    .with_related_ids([rule]),
+            )
         };
         let valid_record = !self.invalid.contains(evidence_id);
         if !valid_record {

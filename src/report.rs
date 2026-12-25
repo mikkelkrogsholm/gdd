@@ -1,6 +1,6 @@
 //! Schema-shaped validation checks and dimension-specific verdicts.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
@@ -192,6 +192,10 @@ pub struct Report {
     pub profiles: Vec<Profile>,
     pub scope: Vec<String>,
     pub checks: Vec<Check>,
+    // Only the workplan derivation assigns local blockers. Every other
+    // readiness failure is shared, including packet integrity and ownership.
+    #[serde(skip)]
+    pub(crate) local_blockers: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl Report {
@@ -206,6 +210,7 @@ impl Report {
             profiles,
             scope,
             checks: Vec::new(),
+            local_blockers: BTreeMap::new(),
         }
     }
 

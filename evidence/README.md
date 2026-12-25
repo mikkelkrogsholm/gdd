@@ -1,5 +1,15 @@
 # Verification evidence and English presentation
 
+The [December 25 critical review](critical-review/README.md) records
+independent code and product findings, an acceptance counterexample and
+18 paired implementation trials. Its [protocol](critical-review/protocol.md)
+and [measurements](critical-review/measurements.csv) separate observed
+costs from claims about larger projects. The [six repair checks](critical-review/repairs.md)
+link the original failures to regression tests and their limits.
+The [vision review follow-up](critical-review/vision.md) covers the next
+six checks across Model, Verify and Coordinate, including an executable
+PDD host and a comparison of scoped context on 30 actions.
+
 The [decision checks](gdd-self/README.md) apply GDD and PDD to GDD's own
 Rust code. They combine a formal proof, independent tests and isolated
 changes to both the implementation and its contract.

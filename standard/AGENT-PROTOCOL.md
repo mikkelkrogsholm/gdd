@@ -31,7 +31,13 @@ Closure is computed to a fixed point from the semantics of the relations:
 5. Scenarios that exercise the implementation scope or verify applicable rules, plus risk/error_cases references. The scenario's other actions are included as contract context, not automatically as write area.
 6. Questions, sources, design references and extension semantics on which these parts depend.
 
-A shared rule scope can therefore include distant nodes. Community boundaries and a fixed hop count must not omit critical obligations. Component membership does not require every internal detail of other actions; their necessary public contracts are included.
+Keep an action's owner, applicable rules and scenarios. Reaching an owner
+through membership does not pull in every other interface. A shared
+targeted rule alone does not add its other consumers or their private
+scenarios. Include scenarios that exercise the selected action, including
+those spanning several actions. Follow explicit dependencies even if a
+shorter path reached the same node first. Global rules remain in scope.
+Community boundaries and a fixed hop count must not omit obligations.
 
 When implementing a parent, its decomposed obligations MUST be covered. Implementing a child requires ancestors and relevant sibling boundaries, not automatically the implementation of every sibling. Unknown extension traversal makes dependent closure UNKNOWN. A reduced package MUST show omissions and must not be called complete.
 

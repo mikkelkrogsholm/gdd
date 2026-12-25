@@ -5,6 +5,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(clap::Args)]
+#[command(after_help = "\
+PDD contracts are language-independent. The host chooses and runs project checks
+such as cargo test for Rust, then verifies their results for the current revision.
+Supply the trusted host context with --host-context FILE. A missing required check
+stays UNKNOWN. With --require-evidence, UNKNOWN exits 2 and a known failure exits 1.")]
 pub struct Args {
     path: PathBuf,
     #[arg(long, required = true)]

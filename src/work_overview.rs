@@ -369,13 +369,6 @@ fn capture(
                 .push(format!("Waiting for {before} to be integrated."));
         }
     }
-    let gates: Vec<_> = status
-        .report
-        .checks
-        .iter()
-        .filter(|c| c.dimension == "readiness" && c.result != CheckResult::Pass)
-        .map(|c| format!("{}: {}", c.check_id, describe(c)))
-        .collect();
     let checks = match &evidence_context {
         Some((context, false)) if plan_current && bound_host => {
             assess_work_checks(&bundle, &scope, context)?
@@ -401,7 +394,10 @@ fn capture(
                 blockers.push("The run is cancelled.".into());
             }
             blockers.extend(waiting.remove(id).unwrap_or_default());
-            blockers.extend(gates.iter().cloned());
+            blockers.extend(
+                workflow_run::blockers(&status.report, id)
+                    .map(|c| format!("{}: {}", c.check_id, describe(c))),
+            );
         }
         let scope: Vec<_> = strings(packet, "scope").map(str::to_owned).collect();
         let verification_levels = crate::model::entries(packet, "verification_levels")

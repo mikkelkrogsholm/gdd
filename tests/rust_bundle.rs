@@ -201,6 +201,60 @@ fn rejects_fragment_version_and_duplicate_model_ids() {
 }
 
 #[test]
+fn fragment_collisions_keep_the_first_location_and_the_declared_paths() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("gdd.json");
+    let parts = root.path().join("parts");
+    fs::create_dir(&parts).unwrap();
+    let mut manifest = model();
+    // Declare the lexically later path first. Snapshot sorting must not
+    // change the winning node or the diagnostic for its duplicate.
+    manifest["includes"] = json!(["./parts//z.json", "./parts/a.json"]);
+    write_json(&path, &manifest);
+    for name in ["z.json", "a.json"] {
+        write_json(
+            &parts.join(name),
+            &json!({
+                "format": "gdd-fragment/0.3",
+                "nodes": {"entity.shared": {"kind":"entity","description":name}},
+                "edges": []
+            }),
+        );
+    }
+
+    let bundle = load(&path);
+    let first = bundle.location("entity.shared").unwrap();
+    assert_eq!(first.file, "parts/z.json");
+    assert_eq!(first.pointer, "/nodes/entity.shared");
+    assert_eq!(
+        bundle.declared_fragment_path(&first.file),
+        "./parts//z.json"
+    );
+    let node = bundle.nodes().next().unwrap();
+    assert_eq!(node.location, first);
+    assert_eq!(
+        gdd::validation::to_json(node.value).unwrap()["description"],
+        "z.json"
+    );
+
+    let [collision] = bundle.diagnostics() else {
+        panic!("Expected one collision: {:?}", bundle.diagnostics());
+    };
+    assert_eq!(collision.code, "ID_COLLISION");
+    assert_eq!(collision.location.file, "parts/a.json");
+    assert_eq!(collision.location.pointer, first.pointer);
+    assert_eq!(
+        bundle.declared_fragment_path(&collision.location.file),
+        "./parts/a.json"
+    );
+    let assets = &bundle.snapshot().unwrap().assets;
+    assert_eq!(
+        assets.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(),
+        ["gdd.json", "parts/a.json", "parts/z.json"]
+    );
+}
+
+#[test]
 fn rejects_wrong_extension_digest_or_identity() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("gdd.json");

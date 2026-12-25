@@ -19,6 +19,41 @@
     "default_model_format": { "$ref": "#/$defs/text" },
     "graphify_profiles": { "$ref": "#/$defs/names" },
     "verification_profiles": { "$ref": "#/$defs/names" },
+    "pdd": {
+      "type": "object",
+      "required": ["language_independent", "check_execution"],
+      "properties": {
+        "language_independent": { "type": "boolean" },
+        "check_execution": { "$ref": "#/$defs/text" },
+        "rust_test_example": { "$ref": "#/$defs/text" }
+      }
+    },
+    "code_observers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "profile", "language", "scope", "executes_project_code"],
+        "properties": {
+          "command": { "$ref": "#/$defs/text" },
+          "profile": { "$ref": "#/$defs/text" },
+          "language": { "$ref": "#/$defs/text" },
+          "scope": { "$ref": "#/$defs/text" },
+          "executes_project_code": { "type": "boolean" },
+          "default_runtime": {
+            "type": "object",
+            "required": ["impl", "version", "platform", "architecture"],
+            "properties": {
+              "impl": { "$ref": "#/$defs/text" },
+              "version": { "$ref": "#/$defs/text" },
+              "platform": { "$ref": "#/$defs/text" },
+              "architecture": { "$ref": "#/$defs/text" }
+            }
+          },
+          "runtime_option": { "$ref": "#/$defs/text" },
+          "supported_grammars": { "$ref": "#/$defs/names" }
+        }
+      }
+    },
     "focus": {
       "type": "object",
       "required": ["contract_format", "doctor_command", "routes"],
@@ -28,6 +63,19 @@
         "codex_transport_field": { "const": "codex_transport" },
         "codex_transports": { "$ref": "#/$defs/names" },
         "checkpoint_policy_field": { "const": "checkpoint_review" },
+        "completion_field": { "const": "completion" },
+        "snapshot_reads_field": { "const": "snapshot_reads" },
+        "acceptance_implementation_policy_field": { "const": "implementation_policy" },
+        "readiness_context": {
+          "type": "object",
+          "required": ["preview", "external_host", "local_host_policy", "grants_dispatch"],
+          "properties": {
+            "preview": { "const": "--host-context" },
+            "external_host": { "const": "--host-context" },
+            "local_host_policy": { "const": "implementation_context" },
+            "grants_dispatch": { "const": false }
+          }
+        },
         "routes": {
           "type": "array",
           "minItems": 1,

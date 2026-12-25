@@ -33,6 +33,7 @@ meaning. Prefer Markdown, JSON, YAML, JSONL, CSV or HTML for new deliverables.
 | Focus, progress and cross-repository work | [Focus controller and adapters](src/focus), [work reports](src/work_overview.rs), [workspace index](src/workspace), and [native viewer](crates/viewer) |
 | File formats and conformance | [Specification](SPEC.md), [schemas](schemas/README.md), [named fixtures](conformance/README.md), and [integration tests](tests) |
 | GDD's own design and evidence | [Self-models and PDD plans](verification/README.md), the [workspace registry](verification/workspace.json) and [retained evidence](evidence/README.md) |
+| Getting started and organizing the Rust code | [Worklist, results and repeatable checks](docs/proposals/gdd-worklist.md) |
 | Portable agent skill | [Skill instructions](skills/gdd/SKILL.md) and [generated references](skills/gdd/references/catalog.md). Change the source documents and regenerate these copies. |
 | Earlier designs and releases | [Design history](docs/history/README.md), [experimental branches and archives](archive/experiments/README.md), and the [changelog](CHANGELOG.md). Retained redirects preserve citations. |
 
@@ -122,7 +123,7 @@ Run native tests with `cargo test --locked --workspace`. To execute the
 full Rust validation reports in a new file, run
 `cargo run --offline --locked -p gdd-conformance -- standard --output standard-run.json`.
 
-To run the 18 named
+To run the 20 named
 Graphify adapter cases and keep their full Rust import reports, use
 `cargo run --locked -p gdd-conformance -- graphify --output graphify-run.json`.
 The suite and its precision expectation are documented in

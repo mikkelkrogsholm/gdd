@@ -17,6 +17,11 @@ pub fn capabilities() -> Json {
             "checks":"The host runs the approved independent checks."
         },
         "checkpoint_policy_field":"checkpoint_review",
+        "completion_field":"completion",
+        "snapshot_reads_field":"snapshot_reads",
+        "acceptance_implementation_policy_field":"implementation_policy",
+        "readiness_context":{"preview":"--host-context","external_host":"--host-context",
+            "local_host_policy":"implementation_context","grants_dispatch":false},
         "routes":[
             {"id":"docker-native","runner":"docker","authentication":"Docker Agent model provider",
                 "model_field":"agents.<name>.model","model_syntax":"provider/model",

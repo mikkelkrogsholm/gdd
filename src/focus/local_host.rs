@@ -34,6 +34,14 @@ struct Policy {
     checkpoint_review: Option<Check>,
 }
 
+impl Policy {
+    fn context(&self, revision: &str) -> Json {
+        let mut context = self.implementation_context.clone();
+        context["code_revision"] = json!(revision);
+        context
+    }
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Check {
@@ -162,10 +170,21 @@ fn exact_files(root: &Path, files: &BTreeSet<String>) -> io::Result<()> {
 }
 
 impl LocalHost {
-    pub(super) fn open(path: &Path, job: &Job<'_>) -> io::Result<Self> {
+    pub(super) fn open<'a>(
+        path: &Path,
+        model: &'a Path,
+        run: &'a Path,
+        contract: &Path,
+    ) -> io::Result<(Self, Job<'a>)> {
         let path = path.canonicalize()?;
         let data = read(&path)?;
         let policy: Policy = serde_json::from_value(data.clone())?;
+        if !policy.implementation_context.is_object() {
+            return Err(invalid("Supply the local host implementation context."));
+        }
+        let job = Job::open(model, run, contract, |revision| {
+            Some(crate::input::Value::from(&policy.context(revision)))
+        })?;
         let parent = path.parent().expect("policy has parent");
         let source = parent.join(&policy.source).canonicalize()?;
         let workspace_root = parent.join(&policy.workspace_root).canonicalize()?;
@@ -188,7 +207,6 @@ impl LocalHost {
             || !workspace_root.is_dir()
             || policy.files.is_empty()
             || policy.files.iter().any(|name| !safe_resource(name))
-            || !policy.implementation_context.is_object()
         {
             return Err(invalid(
                 "Supply existing directories, an explicit source inventory and implementation authority.",
@@ -232,13 +250,14 @@ impl LocalHost {
                 ));
             }
         }
-        Ok(Self {
+        let host = Self {
             policy,
             source,
             workspace_root,
             state: job.run.join("local-host"),
             identity: format!("local:{}", crate::canonical_digest(&data)),
-        })
+        };
+        Ok((host, job))
     }
 
     fn snapshot_path(&self, revision: &str) -> io::Result<PathBuf> {
@@ -418,6 +437,7 @@ impl LocalHost {
         Ok(json!({"format":"gdd-focus-preflight/0.1",
             "status":if checks.iter().all(|check| check["status"] == "pass") { "ready" } else { "preflight_blocked" },
             "execution":job.contract.execution(),
+            "completion":job.completion(job.ledger.spent()?.map(|n|job.contract.limits.total_tokens.saturating_sub(n)),now_ms()?)?,
             "workflow_revision":job.status.revision,"code_revision":revision,"checks":checks}))
     }
 
@@ -528,7 +548,7 @@ impl LocalHost {
                 info.workspace
             };
             return Ok(json!({"attempt":attempt,"workspace":workspace,
-                "reviewed_attempt":previous.map(|a| &a.id),"host_context":self.context(revision)}));
+                "reviewed_attempt":previous.map(|a| &a.id),"host_context":self.policy.context(revision)}));
         }
         let info: Prepared = serde_json::from_value(read(&prepared)?)?;
         if workspace != Some(info.workspace.as_path())
@@ -543,12 +563,6 @@ impl LocalHost {
             "integrate" => self.integrate(job, attempt, package, &state, &info),
             _ => Err(invalid("Unknown local host stage.")),
         }
-    }
-
-    fn context(&self, revision: &str) -> Json {
-        let mut context = self.policy.implementation_context.clone();
-        context["code_revision"] = json!(revision);
-        context
     }
 
     pub(super) fn check_lead(&self, job: &Job<'_>, lead: &Path) -> io::Result<()> {
@@ -711,7 +725,7 @@ impl LocalHost {
         Ok(json!({"attempt":attempt,"verified_resources":changed,
             "review":{"reviewer":reviewer,"verdict":if pass { "PASS" } else { "FAIL" },
             "evidence_uri":format!("local-host/{attempt}/review.json")},
-            "host_context":self.context(&pin.revision)}))
+            "host_context":self.policy.context(&pin.revision)}))
     }
 
     fn accept(&self, job: &Job<'_>, revision: &str) -> io::Result<Json> {

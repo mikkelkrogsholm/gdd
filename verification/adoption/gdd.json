@@ -1,0 +1,475 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.adoption",
+    "title": "Using one graph throughout development",
+    "goal": "Start small and keep every required check through implementation.",
+    "scope": "Entry points, observable compatibility and bounded reads.",
+    "verification_profile": {"format":"gdd-verification/0.1","default":"defensive"}
+  },
+  "nodes": {
+    "component.model": {
+      "kind": "component",
+      "description": "Model a small change.",
+      "maturity": "specified",
+      "interfaces": ["action.model"],
+      "boundary": {
+        "responsibility": "A first-time user can find the affected action and rule or turn a short brief into a valid graph, without configuring a runner.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.verify": {
+      "kind": "component",
+      "description": "Inspect a scoped decision.",
+      "maturity": "specified",
+      "interfaces": ["action.verify"],
+      "boundary": {
+        "responsibility": "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.coordinate": {
+      "kind": "component",
+      "description": "Follow a reviewed plan.",
+      "maturity": "specified",
+      "interfaces": ["action.coordinate"],
+      "boundary": {
+        "responsibility": "Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.commands": {
+      "kind": "component",
+      "description": "Discover and run a command.",
+      "maturity": "specified",
+      "interfaces": ["action.commands"],
+      "boundary": {
+        "responsibility": "CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.bundle": {
+      "kind": "component",
+      "description": "Load a fragmented graph.",
+      "maturity": "specified",
+      "interfaces": ["action.bundle"],
+      "boundary": {
+        "responsibility": "Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.viewer": {
+      "kind": "component",
+      "description": "Explore the current selection.",
+      "maturity": "specified",
+      "interfaces": ["action.viewer"],
+      "boundary": {
+        "responsibility": "Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.packages": {
+      "kind": "component",
+      "description": "Check parallel work.",
+      "maturity": "specified",
+      "interfaces": ["action.packages"],
+      "boundary": {
+        "responsibility": "Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "component.scale": {
+      "kind": "component",
+      "description": "Trace 500 repositories.",
+      "maturity": "specified",
+      "interfaces": ["action.scale"],
+      "boundary": {
+        "responsibility": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
+        "rationale": "Review this decision independently of unrelated tools and their inputs.",
+        "excludes": ["Issuing trusted receipts or changing release policy."]
+      }
+    },
+    "action.model": {
+      "kind": "action",
+      "description": "Model a small change.",
+      "maturity": "specified",
+      "behavior": "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":true,"rationale":"A trusted decision may only resolve a question for the intended delivery.","scenarios":["scenario.boundary.model","scenario.context","scenario.phases"]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.","scenarios":["scenario.boundary.model","scenario.context","scenario.phases"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Model a small change"}}]
+    },
+    "rule.model": {"kind":"rule","description":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.model":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.model": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Model a small change.","then":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."}},
+    "scenario.boundary.model": {"kind":"scenario","description":"A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.","scenario":{"category":"boundary","given":"A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.","when":"Model a small change.","then":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."}},
+    "action.verify": {
+      "kind": "action",
+      "description": "Inspect a scoped decision.",
+      "maturity": "specified",
+      "behavior": "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":false,"rationale":"The inspection creates no new authority.","scenarios":[]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"A stricter action override disappears in a short view. An old plan hides a current failure.","scenarios":["scenario.boundary.verify","scenario.receipts"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Inspect a scoped decision"}}]
+    },
+    "rule.verify": {"kind":"rule","description":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.verify":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.verify": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Inspect a scoped decision.","then":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass."}},
+    "scenario.boundary.verify": {"kind":"scenario","description":"A stricter action override disappears in a short view. An old plan hides a current failure.","scenario":{"category":"boundary","given":"A stricter action override disappears in a short view. An old plan hides a current failure.","when":"Inspect a scoped decision.","then":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass."}},
+    "action.coordinate": {
+      "kind": "action",
+      "description": "Follow a reviewed plan.",
+      "maturity": "specified",
+      "behavior": "Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work."
+        ],
+        "external_effects": ["Approved execution records attempts and dispatches eligible workers. Preview only reads state."],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":true,"rationale":"A host decision must survive readiness checks without delegating authority to a worker.","scenarios":["scenario.boundary.coordinate","scenario.capacity","scenario.availability"]},
+          "idempotency": {"relevant":true,"rationale":"Restarts must preserve attempts and approvals.","scenarios":["scenario.boundary.coordinate","scenario.capacity","scenario.availability"]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":true,"rationale":"An unready plan must stop before reserving work.","scenarios":["scenario.boundary.coordinate","scenario.capacity","scenario.availability"]},
+          "boundaries": {"relevant":true,"rationale":"A consumer reports a blocked package as integrated after restart. A package disappears with valid authority or starts after withdrawal.","scenarios":["scenario.boundary.coordinate","scenario.capacity","scenario.availability"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Follow a reviewed plan"}}]
+    },
+    "rule.coordinate": {"kind":"rule","description":"Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.coordinate":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.coordinate": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Follow a reviewed plan.","then":"Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work."}},
+    "scenario.boundary.coordinate": {"kind":"scenario","description":"A consumer reports a blocked package as integrated after restart. A package disappears with valid authority or starts after withdrawal.","scenario":{"category":"boundary","given":"A consumer reports a blocked package as integrated after restart. A package disappears with valid authority or starts after withdrawal.","when":"Follow a reviewed plan.","then":"Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work."}},
+    "action.commands": {
+      "kind": "action",
+      "description": "Discover and run a command.",
+      "maturity": "specified",
+      "behavior": "CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step."
+        ],
+        "external_effects": ["Publish a workflow journal or append one event and deliver the command result."],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":true,"rationale":"Host authority gates dispatch and acceptance.","scenarios":["scenario.boundary.commands"]},
+          "idempotency": {"relevant":true,"rationale":"A replay cannot issue a second worker packet.","scenarios":["scenario.boundary.commands"]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":true,"rationale":"An output reservation can fail before publication or delivery can fail afterwards.","scenarios":["scenario.boundary.commands"]},
+          "boundaries": {"relevant":true,"rationale":"A Rust project is promised static import checks or a malformed descriptor silently falls back. An output error hides a committed dispatch.","scenarios":["scenario.boundary.commands"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Discover and run a command"}}]
+    },
+    "rule.commands": {"kind":"rule","description":"CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.commands":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.commands": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Discover and run a command.","then":"CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step."}},
+    "scenario.boundary.commands": {"kind":"scenario","description":"A Rust project is promised static import checks or a malformed descriptor silently falls back. An output error hides a committed dispatch.","scenario":{"category":"boundary","given":"A Rust project is promised static import checks or a malformed descriptor silently falls back. An output error hides a committed dispatch.","when":"Discover and run a command.","then":"CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step."}},
+    "action.bundle": {
+      "kind": "action",
+      "description": "Load a fragmented graph.",
+      "maturity": "specified",
+      "behavior": "Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":false,"rationale":"The inspection creates no new authority.","scenarios":[]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"A duplicate node resolves to the wrong file or a path escapes the model directory.","scenarios":["scenario.boundary.bundle"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Load a fragmented graph"}}]
+    },
+    "rule.bundle": {"kind":"rule","description":"Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.bundle":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.bundle": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Load a fragmented graph.","then":"Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes."}},
+    "scenario.boundary.bundle": {"kind":"scenario","description":"A duplicate node resolves to the wrong file or a path escapes the model directory.","scenario":{"category":"boundary","given":"A duplicate node resolves to the wrong file or a path escapes the model directory.","when":"Load a fragmented graph.","then":"Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes."}},
+    "action.viewer": {
+      "kind": "action",
+      "description": "Explore the current selection.",
+      "maturity": "specified",
+      "behavior": "Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":false,"rationale":"The inspection creates no new authority.","scenarios":[]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"A folded self-loop disappears or an unrelated action replaces the selected one. A saved package pass is presented as proof of a new control.","scenarios":["scenario.boundary.viewer"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Explore the current selection"}}]
+    },
+    "rule.viewer": {"kind":"rule","description":"Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.viewer":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.viewer": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Explore the current selection.","then":"Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change."}},
+    "scenario.boundary.viewer": {"kind":"scenario","description":"A folded self-loop disappears or an unrelated action replaces the selected one. A saved package pass is presented as proof of a new control.","scenario":{"category":"boundary","given":"A folded self-loop disappears or an unrelated action replaces the selected one. A saved package pass is presented as proof of a new control.","when":"Explore the current selection.","then":"Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change."}},
+    "action.packages": {
+      "kind": "action",
+      "description": "Check parallel work.",
+      "maturity": "specified",
+      "behavior": "Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":false,"rationale":"The inspection creates no new authority.","scenarios":[]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"Missing write ownership is silently converted to an empty list. A wildcard read or a whitespace owner passes one entry point.","scenarios":["scenario.boundary.packages","scenario.ordering"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Check parallel work"}}]
+    },
+    "rule.packages": {"kind":"rule","description":"Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.packages":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.packages": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Check parallel work.","then":"Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners."}},
+    "scenario.boundary.packages": {"kind":"scenario","description":"Missing write ownership is silently converted to an empty list. A wildcard read or a whitespace owner passes one entry point.","scenario":{"category":"boundary","given":"Missing write ownership is silently converted to an empty list. A wildcard read or a whitespace owner passes one entry point.","when":"Check parallel work.","then":"Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners."}},
+    "action.scale": {
+      "kind": "action",
+      "description": "Trace 500 repositories.",
+      "maturity": "specified",
+      "behavior": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
+      "contract": {
+        "input": {
+          "selection": {
+            "type": "string"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant":false,"rationale":"The inspection creates no new authority.","scenarios":[]},
+          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
+          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
+          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
+          "boundaries": {"relevant":true,"rationale":"A shallow request loads the full chain or a dependency is silently omitted.","scenarios":["scenario.boundary.scale"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Trace 500 repositories"}}]
+    },
+    "rule.scale": {"kind":"rule","description":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.scale":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.scale": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Trace 500 repositories.","then":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."}},
+    "scenario.boundary.scale": {"kind":"scenario","description":"A shallow request loads the full chain or a dependency is silently omitted.","scenario":{"category":"boundary","given":"A shallow request loads the full chain or a dependency is silently omitted.","when":"Trace 500 repositories.","then":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."}},
+    "scenario.phases": {"kind":"scenario","description":"Keep approvals separate.","scenario":{"category":"boundary","given":"The host supplies separate trusted implementation and acceptance approvals for the integrated revision.","when":"Switch from implementation to acceptance and reopen the run.","then":"Each question uses the policy for its activity. Both approvals survive the transition. A missing, denied or stale implementation mandate cannot be replaced by an acceptance grant."}},
+    "scenario.context": {"kind":"scenario","description":"Keep shared rules local.","scenario":{"category":"boundary","given":"Two independent actions share an input rule. A question blocks the second action.","when":"Inspect the first action and then add an actual call to the second.","then":"Sharing a rule alone does not pull in a sibling action. The shared rule, direct scenarios, explicit dependencies and global obligations remain required."}},
+    "scenario.availability": {"kind":"scenario","description":"Continue independent work.","scenario":{"category":"boundary","given":"Two packages start with trusted decisions. The host withdraws one decision.","when":"Reopen the frozen run, inspect Focus and try both dispatches.","then":"Only the independent package can proceed. Unmet prerequisites and invalid shared plan inputs still block affected work. Acceptance requires the complete plan."}},
+    "scenario.receipts": {"kind":"scenario","description":"Preserve current failures.","scenario":{"category":"boundary","given":"A trusted current failure and an unrelated historical receipt name the same plan.","when":"Add the historical pass without changing trust or selecting a receipt.","then":"A current verified failure remains visible under ambiguity. An ambiguous success cannot pass."}},
+    "scenario.ordering": {"kind":"scenario","description":"Resolve overlapping readers and writers.","scenario":{"category":"boundary","given":"A reader and writer declare overlapping paths in separate workspaces.","when":"Remove their ordering declaration and compare both planning APIs.","then":"Order the packages or explicitly allow an isolated snapshot of the exact file at dispatch. A reader scheduled first sees its base. A reader scheduled second waits for integration."}},
+    "scenario.capacity": {"kind":"scenario","description":"Expose predictable completion limits.","scenario":{"category":"boundary","given":"More pending packages remain than the attempt or token allowance can cover.","when":"Preview a runnable first batch and inspect later package sizes.","then":"Focus distinguishes a ready batch from known barriers to finishing the plan. Inspection neither starts workers nor consumes budget."}}
+  },
+  "edges": [
+    {"id":"edge.exercise.scenario.normal.model","from":"scenario.normal.model","to":"action.model","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.model","from":"scenario.normal.model","to":"rule.model","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.model","from":"scenario.boundary.model","to":"action.model","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.model","from":"scenario.boundary.model","to":"rule.model","relation":"verifies"},
+    {"id":"edge.owner.model","from":"action.model","to":"component.model","relation":"owned_by"},
+    {"id":"edge.constrain.model","from":"rule.model","to":"action.model","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.verify","from":"scenario.normal.verify","to":"action.verify","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.verify","from":"scenario.normal.verify","to":"rule.verify","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.verify","from":"scenario.boundary.verify","to":"action.verify","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.verify","from":"scenario.boundary.verify","to":"rule.verify","relation":"verifies"},
+    {"id":"edge.owner.verify","from":"action.verify","to":"component.verify","relation":"owned_by"},
+    {"id":"edge.constrain.verify","from":"rule.verify","to":"action.verify","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.coordinate","from":"scenario.normal.coordinate","to":"action.coordinate","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.coordinate","from":"scenario.normal.coordinate","to":"rule.coordinate","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.coordinate","from":"scenario.boundary.coordinate","to":"action.coordinate","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.coordinate","from":"scenario.boundary.coordinate","to":"rule.coordinate","relation":"verifies"},
+    {"id":"edge.owner.coordinate","from":"action.coordinate","to":"component.coordinate","relation":"owned_by"},
+    {"id":"edge.constrain.coordinate","from":"rule.coordinate","to":"action.coordinate","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.commands","from":"scenario.normal.commands","to":"action.commands","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.commands","from":"scenario.normal.commands","to":"rule.commands","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.commands","from":"scenario.boundary.commands","to":"action.commands","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.commands","from":"scenario.boundary.commands","to":"rule.commands","relation":"verifies"},
+    {"id":"edge.owner.commands","from":"action.commands","to":"component.commands","relation":"owned_by"},
+    {"id":"edge.constrain.commands","from":"rule.commands","to":"action.commands","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.bundle","from":"scenario.normal.bundle","to":"action.bundle","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.bundle","from":"scenario.normal.bundle","to":"rule.bundle","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.bundle","from":"scenario.boundary.bundle","to":"action.bundle","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.bundle","from":"scenario.boundary.bundle","to":"rule.bundle","relation":"verifies"},
+    {"id":"edge.owner.bundle","from":"action.bundle","to":"component.bundle","relation":"owned_by"},
+    {"id":"edge.constrain.bundle","from":"rule.bundle","to":"action.bundle","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.viewer","from":"scenario.normal.viewer","to":"action.viewer","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.viewer","from":"scenario.normal.viewer","to":"rule.viewer","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.viewer","from":"scenario.boundary.viewer","to":"action.viewer","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.viewer","from":"scenario.boundary.viewer","to":"rule.viewer","relation":"verifies"},
+    {"id":"edge.owner.viewer","from":"action.viewer","to":"component.viewer","relation":"owned_by"},
+    {"id":"edge.constrain.viewer","from":"rule.viewer","to":"action.viewer","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.packages","from":"scenario.normal.packages","to":"action.packages","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.packages","from":"scenario.normal.packages","to":"rule.packages","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.packages","from":"scenario.boundary.packages","to":"action.packages","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.packages","from":"scenario.boundary.packages","to":"rule.packages","relation":"verifies"},
+    {"id":"edge.owner.packages","from":"action.packages","to":"component.packages","relation":"owned_by"},
+    {"id":"edge.constrain.packages","from":"rule.packages","to":"action.packages","relation":"constrains"},
+    {"id":"edge.exercise.scenario.normal.scale","from":"scenario.normal.scale","to":"action.scale","relation":"exercises"},
+    {"id":"edge.verify.scenario.normal.scale","from":"scenario.normal.scale","to":"rule.scale","relation":"verifies"},
+    {"id":"edge.exercise.scenario.boundary.scale","from":"scenario.boundary.scale","to":"action.scale","relation":"exercises"},
+    {"id":"edge.verify.scenario.boundary.scale","from":"scenario.boundary.scale","to":"rule.scale","relation":"verifies"},
+    {"id":"edge.owner.scale","from":"action.scale","to":"component.scale","relation":"owned_by"},
+    {"id":"edge.constrain.scale","from":"rule.scale","to":"action.scale","relation":"constrains"},
+    {"id":"edge.exercises.scenario.phases","from":"scenario.phases","to":"action.model","relation":"exercises"},
+    {"id":"edge.verifies.scenario.phases","from":"scenario.phases","to":"rule.model","relation":"verifies"},
+    {"id":"edge.exercises.scenario.context","from":"scenario.context","to":"action.model","relation":"exercises"},
+    {"id":"edge.verifies.scenario.context","from":"scenario.context","to":"rule.model","relation":"verifies"},
+    {"id":"edge.exercises.scenario.availability","from":"scenario.availability","to":"action.coordinate","relation":"exercises"},
+    {"id":"edge.verifies.scenario.availability","from":"scenario.availability","to":"rule.coordinate","relation":"verifies"},
+    {"id":"edge.exercises.scenario.receipts","from":"scenario.receipts","to":"action.verify","relation":"exercises"},
+    {"id":"edge.verifies.scenario.receipts","from":"scenario.receipts","to":"rule.verify","relation":"verifies"},
+    {"id":"edge.exercises.scenario.ordering","from":"scenario.ordering","to":"action.packages","relation":"exercises"},
+    {"id":"edge.verifies.scenario.ordering","from":"scenario.ordering","to":"rule.packages","relation":"verifies"},
+    {"id":"edge.exercises.scenario.capacity","from":"scenario.capacity","to":"action.coordinate","relation":"exercises"},
+    {"id":"edge.verifies.scenario.capacity","from":"scenario.capacity","to":"rule.coordinate","relation":"verifies"}
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "Using one graph throughout development",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {"sha256":"9f27652aa1cfbe62b233deec4c03bc0ea9a580c01e9fdb4312c855f531f8b732"}
+    }
+  },
+  "record_files": ["records.json"]
+}

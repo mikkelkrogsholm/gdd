@@ -1,0 +1,172 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.adoption",
+  "records": {
+    "check.model": {
+      "kind": "check",
+      "description": "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.model",
+        "scenario.normal.model",
+        "scenario.boundary.model",
+        "scenario.phases",
+        "scenario.context"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "missing-behavior",
+        "incomplete-graph-anchor",
+        "different-decision-code",
+        "different-decision-implementation",
+        "phases",
+        "context"
+      ]
+    },
+    "check.verify": {
+      "kind": "check",
+      "description": "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.verify",
+        "scenario.normal.verify",
+        "scenario.boundary.verify",
+        "scenario.receipts"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "override-without-evidence",
+        "unresolved-history-with-current-failure",
+        "receipts"
+      ]
+    },
+    "check.coordinate": {
+      "kind": "check",
+      "description": "Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.coordinate",
+        "scenario.normal.coordinate",
+        "scenario.boundary.coordinate",
+        "scenario.availability",
+        "scenario.capacity"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "stopped-run",
+        "host-decision-withdrawn",
+        "availability",
+        "capacity"
+      ]
+    },
+    "check.commands": {
+      "kind": "check",
+      "description": "CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.commands",
+        "scenario.normal.commands",
+        "scenario.boundary.commands"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "bad-runtime",
+        "missing-output-parent",
+        "delivery-after-commit"
+      ]
+    },
+    "check.bundle": {
+      "kind": "check",
+      "description": "Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.bundle",
+        "scenario.normal.bundle",
+        "scenario.boundary.bundle"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "duplicate-id"
+      ]
+    },
+    "check.viewer": {
+      "kind": "check",
+      "description": "Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.viewer",
+        "scenario.normal.viewer",
+        "scenario.boundary.viewer"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "lost-loop",
+        "check-changed-since-capture"
+      ]
+    },
+    "check.packages": {
+      "kind": "check",
+      "description": "Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.packages",
+        "scenario.normal.packages",
+        "scenario.boundary.packages",
+        "scenario.ordering"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "missing-ownership",
+        "invalid-read-resource",
+        "blank-integration-owner",
+        "ordering"
+      ]
+    },
+    "check.scale": {
+      "kind": "check",
+      "description": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
+      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "scope": [
+        "rule.scale",
+        "scenario.normal.scale",
+        "scenario.boundary.scale"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests"
+      ],
+      "negative_controls": [
+        "detached-chain"
+      ]
+    }
+  }
+}

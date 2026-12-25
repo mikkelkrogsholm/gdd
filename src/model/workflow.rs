@@ -1,15 +1,15 @@
 //! Derive revision-bound work packets and verify their complete payloads.
 
 use super::{
-    Model, assess_readiness, boundaries, context, entries, flag, get, items, planning, semantics,
-    string, strings,
+    Model, assess_readiness, boundaries, context, entries, flag, get, planning, semantics, string,
+    strings, verification,
 };
 use crate::bundle::{self, Bundle, DocumentKind};
 use crate::input::Value;
 use crate::knowledge::KnowledgeIndex;
 use crate::report::{Check, CheckResult, Report};
 use crate::validation::{self, Profile, ValidationOptions, to_json};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -32,7 +32,7 @@ fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
 
-fn require(value: &Value, kind: &'static str, label: &str) -> io::Result<()> {
+fn require(value: &Value, kind: &'static str, label: &str) -> io::Result<Json> {
     static REQUEST: OnceLock<jsonschema::Validator> = OnceLock::new();
     static PLAN: OnceLock<jsonschema::Validator> = OnceLock::new();
     static EVENT: OnceLock<jsonschema::Validator> = OnceLock::new();
@@ -48,9 +48,11 @@ fn require(value: &Value, kind: &'static str, label: &str) -> io::Result<()> {
         let definition = json!({"$ref":format!("#/$defs/{kind}"),"$defs":schema["$defs"]});
         validation::build_schema(&definition).expect("workflow schema compiles offline")
     });
+    let json = to_json(value)?;
     validator
-        .validate(&to_json(value)?)
-        .map_err(|error| invalid(format!("Invalid {label}: {error}")))
+        .validate(&json)
+        .map_err(|error| invalid(format!("Invalid {label}: {error}")))?;
+    Ok(json)
 }
 
 const LEGACY_PLAN: &str = "gdd-workplan/0.1";
@@ -138,19 +140,59 @@ fn verify_valid_plan(source: Source<'_>, plan: &Value, host: Option<&Value>) -> 
     Ok(report)
 }
 
+// Only borrow the fields needed for planning. Keep the validated request itself
+// in the artifact, including the original order of every declared scope.
+#[derive(Deserialize)]
+struct Request<'a> {
+    #[serde(borrow)]
+    packages: Vec<Package<'a>>,
+    serialized: Vec<[&'a str; 2]>,
+    integration: Integration<'a>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Integration<'a> {
+    owner: &'a str,
+    checks: Vec<&'a str>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Package<'a> {
+    deliverables: Vec<&'a str>,
+    #[serde(flatten, borrow)]
+    assignment: Assignment<'a>,
+}
+
+// Packet and parallel checks share these declarations. Schema validation
+// rejects duplicate scope entries before they are put in canonical order.
+#[derive(Deserialize, Serialize)]
+struct Assignment<'a> {
+    id: &'a str,
+    integration_plan: &'a str,
+    read_resources: Vec<&'a str>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    snapshot_reads: Vec<&'a str>,
+    scope: BTreeSet<&'a str>,
+    workspace: &'a str,
+    write_resources: Vec<&'a str>,
+}
+
 fn prepare(
     source: Source<'_>,
     request: &Value,
     host: Option<&Value>,
     include_knowledge: bool,
 ) -> io::Result<WorkflowResult> {
-    require(request, "request", "workflow request")?;
+    let original = require(request, "request", "workflow request")?;
+    let request = Request::deserialize(&original)
+        .map_err(|error| invalid(format!("Invalid workflow request: {error}")))?;
     if let Some(host) = validation::present(host) {
         validation::validate_input("host", host)?;
     }
-    let scope: Vec<_> = items(request, "packages")
+    let scope: Vec<_> = request
+        .packages
         .iter()
-        .flat_map(|p| strings(p, "scope"))
+        .flat_map(|p| p.assignment.scope.iter().copied())
         .collect::<BTreeSet<_>>()
         .into_iter()
         .map(str::to_owned)
@@ -198,8 +240,7 @@ fn prepare(
         return Err(invalid("Unknown context scope."));
     }
     let graph = context::ContextGraph::new(bundle);
-    let integration = get(request, "integration").expect("validated request");
-    let selected: BTreeSet<_> = strings(integration, "checks").collect();
+    let selected = request.integration.checks.iter().copied().collect();
     let active = selected_checks(&model, &selected, available);
     let knowledge = if include_knowledge
         && entries(&manifest.value, "sources")
@@ -209,13 +250,14 @@ fn prepare(
     } else {
         None
     };
-    let packages = items(request, "packages")
+    let packages = request
+        .packages
         .iter()
         .map(|p| packet(&model, &graph, p, &active, knowledge.as_ref()))
         .collect::<io::Result<Vec<_>>>()?;
     let required = requirements(
         &model,
-        graph.scope(scope.iter().map(String::as_str)).nodes(),
+        graph.obligations(scope.iter().map(String::as_str)).nodes(),
         &active,
     );
     let used: BTreeSet<_> = required.iter().flat_map(|r| &r.checks).copied().collect();
@@ -242,7 +284,14 @@ fn prepare(
             )])
         }
     };
-    assess_packages(&model, request, &packages, complete, readiness, &mut report)?;
+    assess_packages(
+        &model,
+        &request,
+        &packages,
+        complete,
+        readiness,
+        &mut report,
+    )?;
     // Preserve the wiki-aware profile even while no packet links to a page.
     // A later backlink can be the first reference connecting a page to work.
     let plan_format = if knowledge.is_some() {
@@ -251,7 +300,7 @@ fn prepare(
         LEGACY_PLAN
     };
     let mut artifact = json!({
-        "format":plan_format, "request":to_json(request)?,
+        "format":plan_format, "request":original,
         "project_id": string(get(&manifest.value, "project").expect("validated manifest"), "id"),
         "spec_revision":snapshot.revision, "snapshot":snapshot, "scope":scope, "packages":packages,
         "notice":"Derived product data; not authorization, executed evidence or an instruction to launch tools."
@@ -309,34 +358,72 @@ fn scoped_check(id: impl Into<String>, passes: bool, reason: &str, scope: &[Stri
     check
 }
 
+fn dependents<'a>(successors: &super::Graph<&'a str>, id: &'a str) -> BTreeSet<String> {
+    let mut work = vec![id];
+    let mut result = BTreeSet::new();
+    while let Some(package) = work.pop() {
+        if result.insert(package.to_owned())
+            && let Some(next) = successors.get(package)
+        {
+            work.extend(next);
+        }
+    }
+    result
+}
+
 fn assess_packages(
     model: &Model<'_>,
-    request: &Value,
-    packages: &[Json],
+    request: &Request<'_>,
+    packages: &[Packet<'_>],
     complete: bool,
     readiness: impl Fn(Option<&Value>, Option<&Value>) -> io::Result<Vec<Check>>,
     report: &mut Report,
 ) -> io::Result<()> {
     let mut ids = BTreeSet::new();
-    if items(request, "packages")
+    if packages
         .iter()
-        .any(|p| !ids.insert(string(p, "id")))
+        .any(|p| !ids.insert(p.package.assignment.id))
     {
         return Err(invalid("Package IDs must be unique."));
     }
-    for (p, packet) in items(request, "packages").iter().zip(packages) {
-        let id = string(p, "id");
-        let envelope = Value::from(&packet["context"]);
+    let mut successors = super::Graph::new();
+    for &[before, after] in &request.serialized {
+        successors.entry(before).or_default().push(after);
+    }
+    for packet in packages {
+        let assignment = &packet.package.assignment;
+        let id = assignment.id;
+        let envelope = Value::from(&serde_json::to_value(&packet.context)?);
         for mut check in readiness(Some(&envelope), None)? {
+            // The structural checks are already scoped to a re-derived
+            // packet. Keep the full verdict for acceptance and propagate a
+            // local failure through declared work order, even after integration.
+            let local = check.result != CheckResult::Pass && check.check_id.starts_with("check.");
             check.check_id = format!("{id}.{}", check.check_id);
+            if local {
+                report
+                    .local_blockers
+                    .insert(check.check_id.clone(), dependents(&successors, id));
+            }
             report.checks.push(check);
         }
-        let scope = strings(&envelope, "scope")
+        let scope = assignment
+            .scope
+            .iter()
+            .copied()
             .map(str::to_owned)
             .collect::<Vec<_>>();
+        let access = planning::assess_ownership(
+            model,
+            id,
+            assignment.write_resources.iter().copied(),
+            assignment.read_resources.iter().copied(),
+            assignment.snapshot_reads.iter().copied(),
+            Some(assignment.workspace),
+        );
         report.checks.push(scoped_check(
             format!("{id}.ownership"),
-            planning::valid_ownership(model, p),
+            access.complete,
             "Explicit logical file ownership and workspace declarations; actual isolation must be verified by the host.",
             &scope,
         ));
@@ -348,56 +435,55 @@ fn assess_packages(
         &report.scope,
     ));
     if packages.len() > 1 {
-        let envelope = parallel_envelope(request, packages);
+        let envelope = parallel_envelope(request, packages)?;
         report.checks.extend(readiness(None, Some(&envelope))?);
-    } else if !items(request, "serialized").is_empty() {
+    } else if !request.serialized.is_empty() {
         return Err(invalid("A singleton plan cannot contain serialized pairs."));
+    } else if super::blank_text(request.integration.owner)
+        || super::blank_text(packages[0].package.assignment.integration_plan)
+    {
+        report.checks.push(scoped_check(
+            "workflow.integration",
+            false,
+            "A named integration owner and plan are required.",
+            &report.scope,
+        ));
     }
 
     Ok(())
 }
 
-fn parallel_envelope(request: &Value, packets: &[Json]) -> Value {
-    let packages = packets
-        .iter()
-        .map(|p| {
-            let fields = [
-                "id",
-                "scope",
-                "write_resources",
-                "read_resources",
-                "locked_contracts",
-                "workspace",
-                "base_revision",
-                "integration_plan",
-            ];
-            Value::Object(
-                fields
-                    .into_iter()
-                    .map(|field| (field.to_owned(), Value::from(&p[field])))
-                    .collect(),
-            )
-        })
-        .collect();
-    Value::Object(BTreeMap::from([
-        (
-            "format".into(),
-            Value::String("gdd-parallel-plan/0.2".into()),
-        ),
-        ("packages".into(), Value::Array(packages)),
-        (
-            "serialized".into(),
-            get(request, "serialized")
-                .expect("validated request")
-                .clone(),
-        ),
-        (
-            "integration".into(),
-            get(request, "integration")
-                .expect("validated request")
-                .clone(),
-        ),
-    ]))
+fn parallel_envelope(request: &Request<'_>, packets: &[Packet<'_>]) -> io::Result<Value> {
+    #[derive(Serialize)]
+    struct ParallelPackage<'a> {
+        #[serde(flatten)]
+        assignment: &'a Assignment<'a>,
+        locked_contracts: &'a [&'a str],
+        base_revision: &'a str,
+    }
+
+    #[derive(Serialize)]
+    struct ParallelPlan<'a> {
+        format: &'static str,
+        packages: Vec<ParallelPackage<'a>>,
+        serialized: &'a [[&'a str; 2]],
+        integration: &'a Integration<'a>,
+    }
+
+    let plan = ParallelPlan {
+        format: "gdd-parallel-plan/0.2",
+        packages: packets
+            .iter()
+            .map(|p| ParallelPackage {
+                assignment: &p.package.assignment,
+                locked_contracts: &p.locked_contracts,
+                base_revision: p.base_revision,
+            })
+            .collect(),
+        serialized: &request.serialized,
+        integration: &request.integration,
+    };
+    Ok(Value::from(&serde_json::to_value(plan)?))
 }
 
 #[derive(Serialize)]
@@ -463,15 +549,40 @@ fn package_knowledge(scoped: KnowledgeIndex) -> io::Result<Json> {
     }))
 }
 
+// Values in the model slice, checks and extension documents keep their
+// original JSON number lexemes. Only the enclosing packet has a fixed shape.
+#[derive(Serialize)]
+struct Packet<'a> {
+    #[serde(flatten)]
+    package: &'a Package<'a>,
+    implementation_targets: BTreeSet<&'a str>,
+    context: context::ContextManifest<'a>,
+    model_slice: Json,
+    locations: Map<String, Json>,
+    locked_contracts: Vec<&'a str>,
+    required_checks: Vec<RequiredCheck<'a>>,
+    check_plans: Map<String, Json>,
+    extension_semantics: Map<String, Json>,
+    base_revision: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    verification_levels: Option<BTreeMap<&'a str, Option<verification::Level>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    knowledge: Option<Json>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    boundaries: Option<Json>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    design_review: Option<Vec<Json>>,
+}
+
 fn packet<'a>(
     model: &Model<'a>,
     graph: &context::ContextGraph<'a>,
-    package: &'a Value,
+    package: &'a Package<'a>,
     active: &BTreeMap<&'a str, &'a Value>,
     knowledge: Option<&KnowledgeIndex>,
-) -> io::Result<Json> {
-    let scope: BTreeSet<_> = strings(package, "scope").collect();
-    let selected = graph.scope(scope.iter().copied());
+) -> io::Result<Packet<'a>> {
+    let scope = package.assignment.scope.clone();
+    let selected = graph.obligations(scope.iter().copied());
     let context = context::project(model.bundle, model.manifest, scope, &selected);
     let is_03 = model.manifest.kind == DocumentKind::Manifest03;
     let mut slice = json!({});
@@ -536,26 +647,15 @@ fn packet<'a>(
         .extensions()
         .map(|(id, doc)| Ok((id.to_owned(), to_json(&doc.value)?)))
         .collect::<io::Result<Map<_, _>>>()?;
-    let mut packet = to_json(package)?;
-    let out = packet.as_object_mut().expect("validated package");
-    let Json::Object(fields) = json!({
-        "scope":context.scope, "implementation_targets":selected.implementation_targets,
-        "context":context, "model_slice":slice,"locations":locations,"locked_contracts":locked,
-        "required_checks":required,"check_plans":checks,"extension_semantics":extensions,"base_revision":context.spec_revision,
-    }) else {
-        unreachable!()
-    };
-    out.extend(fields);
-    if super::verification::profile(&model.manifest.value).is_some() {
-        let levels: BTreeMap<_, _> = selected
+    let verification_levels = verification::profile(&model.manifest.value).map(|_| {
+        selected
             .implementation_targets
             .iter()
             .filter(|id| model.kind(id) == Some("action"))
-            .map(|&id| (id, super::verification::level(&model.manifest.value, id)))
-            .collect();
-        out.insert("verification_levels".into(), json!(levels));
-    }
-    if let Some(index) = knowledge {
+            .map(|&id| (id, verification::level(&model.manifest.value, id)))
+            .collect()
+    });
+    let knowledge = if let Some(index) = knowledge {
         let targets = context
             .nodes
             .iter()
@@ -564,14 +664,35 @@ fn packet<'a>(
             .map(|id| (*id).to_owned())
             .collect::<Vec<_>>();
         let scoped = index.select(&targets, None)?;
-        if !scoped.links.is_empty() {
-            packet["knowledge"] = package_knowledge(scoped)?;
-        }
-    }
-    if is_03 {
+        (!scoped.links.is_empty())
+            .then(|| package_knowledge(scoped))
+            .transpose()?
+    } else {
+        None
+    };
+    let (boundaries, design_review) = if is_03 {
         let nodes: Vec<_> = context.nodes.iter().copied().map(str::to_owned).collect();
-        packet["boundaries"] = boundaries::boundary_view(model.bundle, Some(&nodes))?;
-        packet["design_review"] = boundaries::design_checklist(model.bundle, &nodes)?.into();
-    }
-    Ok(packet)
+        (
+            Some(boundaries::boundary_view(model.bundle, Some(&nodes))?),
+            Some(boundaries::design_checklist(model.bundle, &nodes)?),
+        )
+    } else {
+        (None, None)
+    };
+    Ok(Packet {
+        package,
+        implementation_targets: selected.implementation_targets,
+        base_revision: context.spec_revision.expect("validated workflow snapshot"),
+        context,
+        model_slice: slice,
+        locations,
+        locked_contracts: locked,
+        required_checks: required,
+        check_plans: checks,
+        extension_semantics: extensions,
+        verification_levels,
+        knowledge,
+        boundaries,
+        design_review,
+    })
 }

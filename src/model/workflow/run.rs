@@ -311,6 +311,30 @@ fn accepted(report: &Report) -> bool {
         && report.result("integration") == CheckResult::Pass
 }
 
+/// All gates are shared unless the planner established their package scope.
+/// Never infer ownership from a user-controlled package ID prefix.
+pub(crate) fn blockers<'a>(
+    report: &'a Report,
+    package: &'a str,
+) -> impl Iterator<Item = &'a Check> {
+    report.checks.iter().filter(move |c| {
+        c.dimension == "readiness"
+            && c.result != CheckResult::Pass
+            && report
+                .local_blockers
+                .get(&c.check_id)
+                .is_none_or(|affected| affected.contains(package))
+    })
+}
+
+pub(crate) fn package_ready(report: &Report, package: &str) -> bool {
+    report
+        .checks
+        .iter()
+        .any(|c| c.check_id == "workflow.packet_integrity" && c.result == CheckResult::Pass)
+        && blockers(report, package).next().is_none()
+}
+
 fn status_with_report(
     plan: &Value,
     state: RunState,
@@ -318,12 +342,17 @@ fn status_with_report(
     event_count: usize,
     report: Report,
 ) -> Result<RunStatus, JournalError> {
-    let available_packages =
-        if state.status == RunPhase::Active && report.result("readiness") == CheckResult::Pass {
-            state.available(plan)?
-        } else {
-            Vec::new()
-        };
+    let available_packages = if state.status == RunPhase::Active
+        && state.packages.keys().any(|id| package_ready(&report, id))
+    {
+        state
+            .available(plan)?
+            .into_iter()
+            .filter(|id| package_ready(&report, id))
+            .collect()
+    } else {
+        Vec::new()
+    };
     let acceptance_current = state.status == RunPhase::Accepted && accepted(&report);
     Ok(RunStatus {
         format: "gdd-run-status/0.1",
@@ -445,9 +474,10 @@ fn assess_acceptance(
         .peekable();
     if questions.peek().is_some() {
         let model = semantics(bundle, manifest, &[]);
-        let accepted = decisions::accepted(&model, Some(host));
+        let accepted = decisions::accepted(&model, Some(host), Activity::Acceptance);
         for (id, q) in questions {
-            let resolved = string(q, "status") != "open" && decisions::resolves(q, &accepted);
+            let resolved = string(q, "status") != "open"
+                && decisions::resolves(&model, Some(host), Activity::Acceptance, q, &accepted);
             report.checks.push(gate(
                 &format!("workflow.question.{id}"),
                 if resolved {

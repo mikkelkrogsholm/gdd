@@ -93,7 +93,7 @@ fn run(inputs: Inputs<'_>) -> Result<(), String> {
         graph.load_work_report(report)?;
     }
     if let Some(dir) = inputs.run {
-        let report = gdd::work_overview::WorkReport::read(path, dir, inputs.host)
+        let report = gdd::work_overview::WorkReport::read_for_inspection(path, dir, inputs.host)
             .map_err(|e| e.to_string())?;
         graph.check_work_report(&report)?;
         graph.work = Some(report);

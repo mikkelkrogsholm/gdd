@@ -38,11 +38,13 @@ impl Tracker {
         self.report.as_ref().is_some_and(|r| r.progress.is_some()) || self.error.is_some()
     }
 
-    pub(super) fn poll(&mut self, graph: &Graph) {
-        let Some(rx) = &self.updates else { return };
+    pub(super) fn poll(&mut self, graph: &Graph) -> bool {
+        let Some(rx) = &self.updates else {
+            return false;
+        };
         let update = match rx.try_recv() {
             Ok(update) => update,
-            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Empty) => return false,
             Err(mpsc::TryRecvError::Disconnected) => {
                 self.updates = None;
                 Err("The monitor stopped. Reopen this run to resume.".into())
@@ -58,6 +60,7 @@ impl Tracker {
                 self.error = Some(error);
             }
         }
+        true
     }
 
     pub(super) fn source(&self) -> &'static str {
@@ -124,8 +127,8 @@ impl Viewer {
             .spawn(move || {
                 loop {
                     std::thread::sleep(Duration::from_secs(2));
-                    let report =
-                        WorkReport::read(&model, &run, host.as_deref()).map_err(|e| e.to_string());
+                    let report = WorkReport::read_for_inspection(&model, &run, host.as_deref())
+                        .map_err(|e| e.to_string());
                     if send.send(report).is_err() {
                         break;
                     }

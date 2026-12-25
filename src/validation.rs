@@ -367,7 +367,9 @@ fn validate_json_input(kind: &str, input: &JsonValue) -> io::Result<()> {
         let schema: JsonValue =
             serde_json::from_str(include_str!("../schemas/validator-inputs.schema.json"))
                 .expect("embedded tool schemas are JSON");
-        build_schema(&schema["$defs"][kind]).expect("embedded tool schema compiles offline")
+        let envelope =
+            serde_json::json!({"$ref": format!("#/$defs/{kind}"), "$defs": schema["$defs"]});
+        build_schema(&envelope).expect("embedded tool schema compiles offline")
     });
     validator.validate(input).map_err(|error| {
         io::Error::new(

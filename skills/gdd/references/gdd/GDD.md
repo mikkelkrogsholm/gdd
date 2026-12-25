@@ -10,11 +10,23 @@ follows [the contributor instructions](AGENTS.md).
 1. Identify the requested outcome, project root and permitted actions. Read the
    local instructions. Look for a manifest, records and wiki before creating
    anything. Reuse an existing model even if its filename differs from `gdd.json`.
-2. Run `gdd --version` and `gdd capabilities` if available. The [2.4.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.4.0/INSTALL.md)
+2. Run `gdd --version` and `gdd capabilities` if available. The [2.5.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.5.0/INSTALL.md)
    includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
    without installing the tools. Report which checks you could actually run.
-3. Choose the starting point below. If you have the portable skill, use its
-   matching task guide. A link to this page is sufficient to begin.
+3. Pick the question you need to answer. Use the same model, action ID and
+   captured revision throughout. Open additional guides when the work or
+   project policy calls for them.
+
+| Task | Start with | What to keep |
+| --- | --- | --- |
+| **Model** | `gdd impact MODEL --scope ID --format text` | Rule, affected callers, sources and unresolved decisions. For a new graph use the brief route below. |
+| **Verify** | `gdd pdd MODEL --scope ID --format text` | Effective verification level, claim, counterexample, current result and what is missing. |
+| **Coordinate** | `gdd work MODEL --run RUN --scope ID --format text` | Current run, eligible work, independent checks and blockers. For a new run use the [workflow](#agent-workflow). |
+
+These queries start no workers. Supply the actual run directory for `RUN`.
+When the revision changes, recheck which claims and plans still apply.
+
+### Find the model
 
 | Starting point | First useful result |
 | --- | --- |
@@ -64,8 +76,11 @@ as open evidence. If a dispatched worker stops, the host can use
 `gdd workflow block` and continue with independent available packages.
 Reconcile any partial changes and the actual worker state before retrying.
 Preserve the distinction between formal proof, testing, analysis and review.
-A project can use any language or checker. Verus is optional. Only a trusted
-host executes selected checks and supplies current evidence.
+A project can use any language or checker. Only a trusted host executes
+selected checks and supplies current evidence. For Rust use the project's
+approved Cargo tests. The built-in `check-code` observer covers static Python
+imports. Inspect `code_observers` in capabilities for supported profiles and
+target options. Verus is optional.
 See [how GDD checks its own decisions](verification/README.md) for a
 worked example of combining proof, regression tests and independent controls.
 
@@ -82,6 +97,13 @@ support `--xml FILE` for offline comparison or lookup. Review changes in
 context before updating a profile or carrying decisions forward.
 
 ## Agent workflow
+
+For a single change, apply the selected action's checks directly. When a
+lead coordinates packages, use the [work overview](docs/work-overview.md)
+to read the existing journal. A request to monitor work needs no runner.
+When execution is authorized, follow [Focus](docs/focus.md) to verify the
+plan, inspect available runners and existing login, preview, preflight and
+continue with independent checks after each integration.
 
 Use [WORKFLOW.md](WORKFLOW.md) for concrete development plans and run events, and the [lead](agents/gdd-lead.md)/[worker](agents/gdd-worker.md) instructions in existing agents. The graph's context closure is the reading basis; the plan's scope and explicit file areas determine the work. Workflow 0.1 is a tool layer above GDD 0.2/0.3 and grants no independent authorization or evidence.
 

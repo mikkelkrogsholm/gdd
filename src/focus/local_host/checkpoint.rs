@@ -79,7 +79,8 @@ impl LocalHost {
 
     fn checkpoint_candidate(job: &Job<'_>, attempt: &Attempt) -> bool {
         let package = &job.status.state.packages[&attempt.package];
-        package.status == PackagePhase::Blocked
+        crate::focus::continuation::ready(job, &attempt.package)
+            && package.status == PackagePhase::Blocked
             && package.attempt.as_deref() == Some(&attempt.id)
             && matches!(attempt.outcome.as_str(), "budget" | "deadline")
             && (attempt.checkpoint.is_some()
@@ -154,7 +155,8 @@ impl LocalHost {
             "reason":format!("Continue from reviewed checkpoint {}.", checkpoint.revision)
         });
         let event = crate::input::parse_json(&event.to_string()).map_err(invalid)?;
-        let result = workflow_run::advance_run(job.model, job.run, &event, None)?;
+        let result =
+            workflow_run::advance_run(job.model, job.run, &event, job.readiness_context.as_ref())?;
         Ok(result.applied && !result.replayed)
     }
 

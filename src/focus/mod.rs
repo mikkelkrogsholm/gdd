@@ -1,6 +1,7 @@
 //! Optional, host-controlled execution of one approved workplan.
 //! Workflow events still own authority, file ownership and final acceptance.
 mod codex;
+mod completion;
 mod continuation;
 mod contract;
 mod discovery;
@@ -23,7 +24,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub use discovery::{capabilities, doctor, doctor_text};
 #[doc(hidden)]
 pub use docker::codex_entrypoint;
-pub use runner::{preflight, run, run_local, run_local_with_lead};
+pub use runner::{preflight, run, run_local, run_local_with_lead, run_with_context};
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.to_string())
@@ -222,8 +223,17 @@ impl Ledger {
 
 /// Read-only prediction. It does not invoke Docker, a model or the host.
 pub fn preview(model: &Path, run: &Path, contract: &Path) -> io::Result<Json> {
-    let job = Job::open(model, run, contract)?;
-    job.report()
+    preview_with_context(model, run, contract, None)
+}
+
+/// Reconcile the frozen plan with the same trusted context as workflow status.
+pub fn preview_with_context(
+    model: &Path,
+    run: &Path,
+    contract: &Path,
+    context: Option<&input::Value>,
+) -> io::Result<Json> {
+    Job::open(model, run, contract, |_| context.cloned())?.report()
 }
 
 struct Job<'a> {
@@ -233,21 +243,32 @@ struct Job<'a> {
     contract: Contract,
     ledger: Ledger,
     status: workflow_run::RunStatus,
+    readiness_context: Option<input::Value>,
 }
 
 impl<'a> Job<'a> {
-    fn open(model: &'a Path, run: &'a Path, path: &Path) -> io::Result<Self> {
+    fn open(
+        model: &'a Path,
+        run: &'a Path,
+        path: &Path,
+        context: impl FnOnce(&str) -> Option<input::Value>,
+    ) -> io::Result<Self> {
         let journal = workflow_run::load_journal(run)?;
         let plan = validation::to_json(journal.plan())?;
         let data = parse(&fs::read(path)?)?;
         let contract = Contract::read(&data, &plan)?;
         let ledger = Ledger::open(run, &contract, crate::canonical_digest(&data), &journal)?;
-        let status = workflow_run::run_status(model, run, None)?;
+        let readiness_context = context(&journal.state().code_revision);
+        let status = workflow_run::run_status(model, run, readiness_context.as_ref())?;
         if status.revision != journal.revision()
-            || status.report.result("readiness") != crate::report::CheckResult::Pass
+            || !status
+                .state
+                .packages
+                .keys()
+                .any(|id| workflow_run::package_ready(&status.report, id))
         {
             return Err(invalid(
-                "The workflow changed or its frozen plan is no longer ready.",
+                "The workflow changed or its frozen plan is no longer ready. Check workflow status with the current trusted host context.",
             ));
         }
         Ok(Self {
@@ -257,6 +278,7 @@ impl<'a> Job<'a> {
             contract,
             ledger,
             status,
+            readiness_context,
         })
     }
 
@@ -279,6 +301,7 @@ impl<'a> Job<'a> {
             .packages
             .values()
             .all(|p| p.status == PackagePhase::Integrated)
+            && self.status.report.result("readiness") == crate::report::CheckResult::Pass
         {
             "needs_acceptance"
         } else {
@@ -298,6 +321,7 @@ impl<'a> Job<'a> {
                     break;
                 }
                 if self.status.available_packages.contains(&item.package)
+                    && continuation::ready(self, &item.package)
                     && continuation::waiting_for(&self.ledger, &state.packages, &item.package)
                         .is_empty()
                 {
@@ -323,13 +347,22 @@ impl<'a> Job<'a> {
         let packages: serde_json::Map<_, _> = state
             .packages
             .iter()
-            .map(|(id, p)| (id.clone(), json!({"state":p.status,"block":p.block})))
+            .map(|(id, p)| {
+                let gates: Vec<_> = workflow_run::blockers(&self.status.report, id)
+                    .map(|c| &c.check_id)
+                    .collect();
+                (
+                    id.clone(),
+                    json!({"state":p.status,"block":p.block,"readiness_blockers":gates}),
+                )
+            })
             .collect();
         let mut report = json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,"execution":self.contract.execution(),
             "contract_revision":self.ledger.contract_revision,"plan_revision":self.plan["revision"],
             "workflow_revision":self.status.revision,"code_revision":state.code_revision,
             "deadline_ms":self.ledger.deadline_ms,"spent_tokens":spent,"remaining_tokens":remaining,
             "overrun_tokens":spent.map(|n|n.saturating_sub(limits.total_tokens)),
+            "completion":self.completion(remaining, now)?,
             "attempts":self.ledger.attempts,"batch":batch});
         if let Some(continuation) = &self.ledger.continuation {
             if status == "waiting"
