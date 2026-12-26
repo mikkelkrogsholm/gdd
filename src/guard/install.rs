@@ -76,8 +76,11 @@ pub fn install(path: &Path, worktrunk: bool, git_hooks: bool, replace: bool) -> 
             fs::set_permissions(file, fs::Permissions::from_mode(0o755))?;
         }
     }
-    Ok(
-        json!({"format":"gdd-guard-install/0.1","policy":config,"policy_revision":crate::sha256(&bytes),
-        "spec_revision":installed.spec_revision, "reviewed":head, "hooks":files.iter().map(|(p,_,_)|p).collect::<Vec<_>>()}),
-    )
+    let mut result = json!({"format":"gdd-guard-install/0.1","policy":config,"policy_revision":crate::sha256(&bytes),
+        "spec_revision":installed.spec_revision, "reviewed":head, "hooks":files.iter().map(|(p,_,_)|p).collect::<Vec<_>>()});
+    if let Some(packages) = &installed.policy.packages {
+        result["implementation"] = json!(packages.implementation);
+        result["binding_revision"] = json!(installed.binding_revision);
+    }
+    Ok(result)
 }

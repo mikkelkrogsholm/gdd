@@ -489,6 +489,7 @@ fn run_with(
                     && job.apply(json!({"type":"accept"}), Some(&reply["host_context"]))?
                 {
                     report["status"] = json!("accepted");
+                    report["acceptance_current"] = json!(true);
                     report["workflow_revision"] = json!(job.status.revision);
                 }
                 return Ok(report);

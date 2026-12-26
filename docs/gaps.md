@@ -79,3 +79,57 @@ The checker displays the candidate as a review question with its source ID.
 It does not call an AI service or interpret the source text. Resolve the question
 by updating the model and removing the candidate, or record a review decision
 under `CANDIDATE/retry` in the same omission map.
+
+## Implementation coverage
+
+A complete design can still miss a code change. Declare which actions must
+be reconsidered when a particular file changes. Keep this review independent
+of the bindings in the workspace manifest. For example, a map can contain
+
+```json
+{
+  "format": "gdd-implementation-coverage/0.1",
+  "graph": "architecture",
+  "expectations": [
+    {"path":"src/guard/git.rs","actions":["action.guard","action.accept"]}
+  ]
+}
+```
+
+Publish a fresh workspace for the candidate. From this source checkout,
+use an empty directory outside the captured inputs.
+
+```sh
+work=$(mktemp -d)
+gdd workspace build verification/workspace.json --output "$work/index"
+for member in architecture execution; do
+  gdd gaps "verification/$member/gdd.json" --check \
+    --implementation "verification/$member/coverage.json" --index "$work/index"
+done
+```
+
+Each expectation must be reachable from **every** listed action through the
+same dependency and review edges used by `workspace compare`. A path in
+another repository or a binding outside that action's comparison inputs
+cannot satisfy it. Repeat `--changed PATH` for relevant repository-relative
+files from a reviewed diff. A changed path with no expectation opens a gap.
+Run against the complete named member. Omit `--scope` in this mode.
+
+For example, after editing the architecture host and a mutation test,
+pass both paths from the review to the same check.
+
+```sh
+gdd gaps verification/architecture/gdd.json --check \
+  --implementation verification/architecture/coverage.json --index "$work/index" \
+  --changed src/model/host.rs --changed tests/rust_architecture_mutations.rs
+```
+
+Keep the diff independent of the expectation file. Deriving it from the
+map hides missing rows. The [strict architecture host](../verification/architecture/README.md)
+compares a supplied baseline with the candidate before issuing evidence.
+
+A zero result covers the declared map and supplied changes in that index.
+The command checks the published model and ledger and rejects incomplete
+publications. It does not rescan the working tree, infer undeclared rules,
+resolve Rust symbols or demonstrate that the code behaves correctly.
+Republish after edits and run behavioral checks separately.

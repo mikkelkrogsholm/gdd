@@ -11,6 +11,7 @@ pub mod input;
 pub mod issues;
 pub mod knowledge;
 mod model;
+pub mod observation;
 pub use model::canonical::digest as canonical_digest;
 pub use model::workflow::run as workflow_run;
 pub use model::{
@@ -20,6 +21,7 @@ pub use model::{
 pub mod projection;
 pub mod python_imports;
 pub mod report;
+pub mod rust_packages;
 pub mod status;
 pub mod validation;
 pub mod view;

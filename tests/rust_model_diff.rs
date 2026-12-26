@@ -116,6 +116,46 @@ fn relocations_and_extension_packaging_are_independent_of_metadata_and_fields() 
 }
 
 #[test]
+fn action_removal_requires_a_complete_successor() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("base.json");
+    let head = dir.path().join("head.json");
+    let mut m = json!({
+        "format":"gdd/0.3","project":{"id":"example.review","title":"Review","goal":"Review a removal."},
+        "nodes":{"action.keep":{"kind":"action","description":"Stay"},
+                 "action.retire":{"kind":"action","description":"Leave"}},"edges":[]
+    });
+    write(&base, &m);
+    m["nodes"].as_object_mut().unwrap().remove("action.retire");
+    write(&head, &m);
+    let revision = |path: &Path| {
+        let hash = Sha256::digest(fs::read(path).unwrap());
+        let pair = json!([[
+            path.file_name().unwrap().to_str().unwrap(),
+            format!("{hash:x}")
+        ]]);
+        format!("sha256:{:x}", Sha256::digest(pair.to_string()))
+    };
+    let complete = diff_models(&base, &head).unwrap();
+    assert_eq!(complete.comparison.coverage, "complete");
+    assert_eq!(complete.base.spec_revision, Some(revision(&base)));
+    assert_eq!(complete.head.spec_revision, Some(revision(&head)));
+    assert_eq!(complete.changes.len(), 1);
+    let lost = &complete.changes[0];
+    assert_eq!(
+        (lost.registry, lost.id.as_str(), lost.change),
+        ("nodes", "action.retire", "removed")
+    );
+
+    m["includes"] = json!(["missing.json"]);
+    write(&head, &m);
+    let partial = diff_models(&base, &head).unwrap();
+    assert_eq!(partial.comparison.coverage, "partial");
+    assert!(partial.head.spec_revision.is_none());
+    assert!(partial.changes.iter().all(|c| c.change != "removed"));
+}
+
+#[test]
 fn partial_graph_uses_accepted_siblings_and_suppresses_absence_claims() {
     let dir = tempfile::tempdir().unwrap();
     let base = dir.path().join("base.json");

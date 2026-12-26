@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=fbfa3f7579bc797fb6e43c4709fdcf31b583272d3c5668c6569ef7e32500b682 -->
+<!-- gdd-navigation/0.1 project=project.gdd.execution sha256=620dd31bbb8e184b0c2c5ee643ff20de5e880888fb7d54b87d8e9f05c6bb7162 -->
 # Focused execution with reviewed continuation
 
 Graph navigation for `project.gdd.execution`.
@@ -223,6 +223,12 @@ scenario · A reservation competes for the last available tokens, or the ledger 
 
 scenario · A process reports a budget stop after a stream starts without an updated counter, or its last complete turn crosses the allowance.
 
+<a name="gdd-node-scenario.cli.brief"></a>
+
+### `scenario.cli.brief`
+
+scenario · A client asks the CLI for an assigned brief.
+
 <a name="gdd-node-scenario.concurrent.dispatch"></a>
 
 ### `scenario.concurrent.dispatch`
@@ -240,6 +246,18 @@ scenario · Two schedulers read the same available package and journal revision.
 ### `scenario.concurrent.reserve`
 
 scenario · Two processes both read 100 remaining and request 60.
+
+<a name="gdd-node-scenario.empty.preflight"></a>
+
+### `scenario.empty.preflight`
+
+scenario · The host inventory includes an empty tree alongside selected files.
+
+<a name="gdd-node-scenario.isolation.advance"></a>
+
+### `scenario.isolation.advance`
+
+scenario · A review command changes the source and a later command restores it.
 
 <a name="gdd-node-scenario.normal.advance"></a>
 
@@ -312,6 +330,24 @@ scenario · The process stops after the repair is durable and before the retry e
 ### `scenario.resume.preflight`
 
 scenario · A waiting run has a failed package eligible for repair, and its startup check now fails.
+
+<a name="gdd-node-scenario.review.preflight"></a>
+
+### `scenario.review.preflight`
+
+scenario · An approved review uses inputs beyond the package.
+
+<a name="gdd-node-scenario.startup.preflight"></a>
+
+### `scenario.startup.preflight`
+
+scenario · A startup command changes a selected input before another probe.
+
+<a name="gdd-node-scenario.supervised.brief"></a>
+
+### `scenario.supervised.brief`
+
+scenario · A host dispatches an ordinary workflow attempt.
 
 ## Edges
 
@@ -836,5 +872,77 @@ scenario · A waiting run has a failed package eligible for repair, and its star
 ### `edge.repair.preflight`
 
 [`action.repair`](#gdd-node-action.repair) → [`action.preflight`](#gdd-node-action.preflight) · depends\_on
+
+<a name="gdd-edge-edge.exercises.scenario.supervised.brief"></a>
+
+### `edge.exercises.scenario.supervised.brief`
+
+[`scenario.supervised.brief`](#gdd-node-scenario.supervised.brief) → [`action.brief`](#gdd-node-action.brief) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.supervised.brief"></a>
+
+### `edge.verifies.scenario.supervised.brief`
+
+[`scenario.supervised.brief`](#gdd-node-scenario.supervised.brief) → [`rule.brief`](#gdd-node-rule.brief) · verifies
+
+<a name="gdd-edge-edge.exercises.scenario.cli.brief"></a>
+
+### `edge.exercises.scenario.cli.brief`
+
+[`scenario.cli.brief`](#gdd-node-scenario.cli.brief) → [`action.brief`](#gdd-node-action.brief) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.cli.brief"></a>
+
+### `edge.verifies.scenario.cli.brief`
+
+[`scenario.cli.brief`](#gdd-node-scenario.cli.brief) → [`rule.brief`](#gdd-node-rule.brief) · verifies
+
+<a name="gdd-edge-edge.exercises.scenario.review.preflight"></a>
+
+### `edge.exercises.scenario.review.preflight`
+
+[`scenario.review.preflight`](#gdd-node-scenario.review.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.review.preflight"></a>
+
+### `edge.verifies.scenario.review.preflight`
+
+[`scenario.review.preflight`](#gdd-node-scenario.review.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
+
+<a name="gdd-edge-edge.exercises.scenario.empty.preflight"></a>
+
+### `edge.exercises.scenario.empty.preflight`
+
+[`scenario.empty.preflight`](#gdd-node-scenario.empty.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.empty.preflight"></a>
+
+### `edge.verifies.scenario.empty.preflight`
+
+[`scenario.empty.preflight`](#gdd-node-scenario.empty.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
+
+<a name="gdd-edge-edge.exercises.scenario.isolation.advance"></a>
+
+### `edge.exercises.scenario.isolation.advance`
+
+[`scenario.isolation.advance`](#gdd-node-scenario.isolation.advance) → [`action.advance`](#gdd-node-action.advance) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.isolation.advance"></a>
+
+### `edge.verifies.scenario.isolation.advance`
+
+[`scenario.isolation.advance`](#gdd-node-scenario.isolation.advance) → [`rule.advance`](#gdd-node-rule.advance) · verifies
+
+<a name="gdd-edge-edge.exercises.scenario.startup.preflight"></a>
+
+### `edge.exercises.scenario.startup.preflight`
+
+[`scenario.startup.preflight`](#gdd-node-scenario.startup.preflight) → [`action.preflight`](#gdd-node-action.preflight) · exercises
+
+<a name="gdd-edge-edge.verifies.scenario.startup.preflight"></a>
+
+### `edge.verifies.scenario.startup.preflight`
+
+[`scenario.startup.preflight`](#gdd-node-scenario.startup.preflight) → [`rule.preflight`](#gdd-node-rule.preflight) · verifies
 
 ## Questions

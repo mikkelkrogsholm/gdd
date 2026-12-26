@@ -13,6 +13,8 @@ covers its stated inputs only.
 
 ## Model a small change
 
+Race multiple initializers on the same destination. Verify one complete draft remains. Edit all three files and retry the winning ID at the same path. Require AlreadyExists and an unchanged file list and bytes.
+
 A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.
 
 **Counterexample.** A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.
@@ -93,8 +95,42 @@ Package boundaries retain exact values and scope, and reject conflicting writers
 
 ## Trace 500 repositories
 
-The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.
+A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.
+
+**Regression fixture.** The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.
 
 **Counterexample.** A shallow request loads the full chain or a dependency is silently omitted.
 
 **Check.** Generate independent Git histories. Remove their directories after publication and compare with the known linear chain in reverse.
+
+## Trace a source
+
+[Source trace](gdd-graph.md#gdd-node-action.sources) must keep approved
+section references separate from navigation. Pin a page with two distinct
+headings. Resolve only the requested section and the reverse link.
+Edit one byte without refreshing the approval. No current excerpt or
+reverse reference may be supplied from that changed source.
+
+## Inspect graph gaps
+
+[Gap inspection](gdd-graph.md#gdd-node-action.gaps) identifies structural
+omissions in the selected graph. Delete one owning edge from a known
+fixture, require the affected ID and restore it. An unrelated open review
+must remain visible when widening the scope. A clean report alone says
+nothing about missing real-world requirements.
+
+## Compare proposed intent
+
+[Model comparison](gdd-graph.md#gdd-node-action.change) preserves stable
+identities and reports changes with their input revisions. Compare a
+known removal with the same comparison after making a fragment unreadable.
+Never infer deletion from an incomplete input or silently approve a new
+design.
+
+## Check requirement coverage
+
+[Coverage](gdd-graph.md#gdd-node-action.coverage) uses the selected catalog
+as its denominator. Compare item IDs to an independently enumerated list.
+Drop one applicable item from the assessment and attach a source link to
+another without test evidence. Neither action can establish verification.
+Report decisions, mappings and results separately.

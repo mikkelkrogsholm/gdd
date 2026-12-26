@@ -9,6 +9,18 @@
           "type": "string",
           "minLength": 1
         },
+        "verification_chain": {
+          "description": "Absolute trusted path to the execution chain for plans requiring chain_digest."
+        },
+        "verification_receipt": {
+          "description": "Absolute trusted path to the execution receipt for plans requiring receipt_digest."
+        },
+        "verification_review": {
+          "description": "Absolute trusted path to retained review bytes for plans requiring review_digest. Missing or invalid input leaves the result unknown."
+        },
+        "verification_inventory": {
+          "description": "Explicit trusted host input for plans requiring gdd_inventory. Supply an absolute root and a reviewed gdd-inventory/0.1 policy. The evaluator treats missing or invalid coverage as unknown."
+        },
         "code_revision": {
           "type": "string",
           "minLength": 1

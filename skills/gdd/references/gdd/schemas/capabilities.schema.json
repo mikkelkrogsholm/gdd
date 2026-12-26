@@ -28,6 +28,7 @@
         "rust_test_example": { "$ref": "#/$defs/text" }
       }
     },
+    "code_check_alternatives": { "$ref": "#/$defs/names" },
     "code_observers": {
       "type": "array",
       "items": {
@@ -38,7 +39,18 @@
           "profile": { "$ref": "#/$defs/text" },
           "language": { "$ref": "#/$defs/text" },
           "scope": { "$ref": "#/$defs/text" },
+          "relation": { "$ref": "#/$defs/text" },
+          "required_options": { "$ref": "#/$defs/names" },
+          "incompatible_options": { "$ref": "#/$defs/names" },
+          "inputs": { "$ref": "#/$defs/text" },
+          "limits": { "$ref": "#/$defs/text" },
           "executes_project_code": { "type": "boolean" },
+          "executes_cargo": { "type": "boolean" },
+          "capture_option": { "$ref": "#/$defs/text" },
+          "capture_command": { "$ref": "#/$defs/text" },
+          "capture_format": { "$ref": "#/$defs/text" },
+          "cargo_metadata_options": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+          "capture_workflow": { "$ref": "#/$defs/text" },
           "default_runtime": {
             "type": "object",
             "required": ["impl", "version", "platform", "architecture"],
@@ -60,6 +72,7 @@
       "properties": {
         "contract_format": { "const": "gdd-focus/0.1" },
         "doctor_command": { "$ref": "#/$defs/text" },
+        "supervised_brief": { "$ref": "#/$defs/text" },
         "codex_transport_field": { "const": "codex_transport" },
         "codex_transports": { "$ref": "#/$defs/names" },
         "checkpoint_policy_field": { "const": "checkpoint_review" },

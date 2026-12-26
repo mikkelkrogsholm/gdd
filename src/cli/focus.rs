@@ -29,8 +29,26 @@ pub enum Command {
     Snapshot {
         #[arg(long)]
         root: PathBuf,
-        #[arg(required = true)]
+        /// Read a host-approved gdd-inventory/0.1 policy and expand all selected trees.
+        #[arg(long, conflicts_with = "files")]
+        inventory: Option<PathBuf>,
+        #[arg(required_unless_present = "inventory")]
         files: Vec<String>,
+    },
+    /// Read one live host-supervised dispatch. No execution, token reservation or Focus ledger recovery.
+    Brief {
+        path: PathBuf,
+        #[arg(long)]
+        run: PathBuf,
+        #[arg(long)]
+        package: String,
+        #[arg(long)]
+        attempt: String,
+        /// Reject oversized briefs without dropping controls.
+        #[arg(long, default_value_t = 32000)]
+        brief_bytes: usize,
+        #[arg(long)]
+        host_context: Option<PathBuf>,
     },
     /// Inspect the worker route, model, budgets and next batch without starting agents.
     #[command(
@@ -90,9 +108,42 @@ pub fn run(command: Command) -> io::Result<ExitCode> {
             }
             return Ok(ExitCode::SUCCESS);
         }
-        Command::Snapshot { root, files } => {
-            let files = files.iter().map(String::as_str).collect::<Vec<_>>();
-            write_output(None, &gdd::host::snapshot_code(&root, &files)?)?;
+        Command::Snapshot {
+            root,
+            inventory,
+            files,
+        } => {
+            let snapshot = match inventory {
+                Some(path) => {
+                    let policy =
+                        gdd::host::VerificationInventory::try_from(&crate::read_input(path)?)?;
+                    policy.snapshot(&root)?
+                }
+                None => {
+                    let files = files.iter().map(String::as_str).collect::<Vec<_>>();
+                    gdd::host::snapshot_code(&root, &files)?
+                }
+            };
+            write_output(None, &snapshot)?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        Command::Brief {
+            path,
+            run,
+            package,
+            attempt,
+            brief_bytes,
+            host_context,
+        } => {
+            let brief = gdd::focus::supervised_brief(
+                &path,
+                &run,
+                &package,
+                &attempt,
+                brief_bytes,
+                crate::tool_input(host_context)?.as_ref(),
+            )?;
+            write_output(None, &brief)?;
             return Ok(ExitCode::SUCCESS);
         }
         Command::Preview {

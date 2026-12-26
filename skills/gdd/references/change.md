@@ -111,6 +111,11 @@ environment, check selection, bindings, and immutable evidence with exact model,
 implementation, resource, and current code revisions. Do not reuse pre-integration
 worker evidence as proof of a later combined revision.
 
+For Rust workspace boundaries, check `code_observers` first. Use the
+[Cargo capture example](gdd/verification/architecture/layers/README.md)
+with the reviewed policy, implementation and manifest bindings. Package
+declarations cannot establish imports, calls or runtime behavior.
+
 For Python import constraints, use `gdd check-code MODEL --root SOURCE_ROOT
 --implementation ID --profile python-imports/0.1`. Its default target is the
 shipped CPython 3.11.15 Linux aarch64 reference build. Add

@@ -46,12 +46,14 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `docs/alignment.md` | [docs/alignment.md](gdd/docs/alignment.md) |
 | `docs/coverage.md` | [docs/coverage.md](gdd/docs/coverage.md) |
 | `docs/focus.md` | [docs/focus.md](gdd/docs/focus.md) |
+| `docs/gaps.md` | [docs/gaps.md](gdd/docs/gaps.md) |
 | `docs/guard.md` | [docs/guard.md](gdd/docs/guard.md) |
 | `docs/inspection.md` | [docs/inspection.md](gdd/docs/inspection.md) |
 | `docs/issues.md` | [docs/issues.md](gdd/docs/issues.md) |
 | `docs/knowledge.md` | [docs/knowledge.md](gdd/docs/knowledge.md) |
 | `docs/model-diff.md` | [docs/model-diff.md](gdd/docs/model-diff.md) |
 | `docs/pdd.md` | [docs/pdd.md](gdd/docs/pdd.md) |
+| `docs/python-imports.md` | [docs/python-imports.md](gdd/docs/python-imports.md) |
 | `docs/verification-profiles.md` | [docs/verification-profiles.md](gdd/docs/verification-profiles.md) |
 | `docs/work-overview.md` | [docs/work-overview.md](gdd/docs/work-overview.md) |
 | `docs/workspaces.md` | [docs/workspaces.md](gdd/docs/workspaces.md) |
@@ -80,6 +82,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `extensions/product-0.1.json` | [extensions/product-0.1.json](gdd/extensions/product-0.1.json) |
 | `extensions/product-0.1.json` | [gdd_validator/extensions/product-0.1.json](gdd/gdd_validator/extensions/product-0.1.json) |
 | `schemas/README.md` | [schemas/README.md](gdd/schemas/README.md) |
+| `schemas/architecture-observation.schema.json` | [schemas/architecture-observation.schema.json](gdd/schemas/architecture-observation.schema.json) |
 | `schemas/boundaries.schema.json` | [schemas/boundaries.schema.json](gdd/schemas/boundaries.schema.json) |
 | `schemas/capabilities.schema.json` | [schemas/capabilities.schema.json](gdd/schemas/capabilities.schema.json) |
 | `schemas/code-observation.schema.json` | [schemas/code-observation.schema.json](gdd/schemas/code-observation.schema.json) |
@@ -96,6 +99,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `schemas/model-diff.schema.json` | [schemas/model-diff.schema.json](gdd/schemas/model-diff.schema.json) |
 | `schemas/native-view-state.schema.json` | [schemas/native-view-state.schema.json](gdd/schemas/native-view-state.schema.json) |
 | `schemas/observations.schema.json` | [schemas/observations.schema.json](gdd/schemas/observations.schema.json) |
+| `schemas/package-policy.schema.json` | [schemas/package-policy.schema.json](gdd/schemas/package-policy.schema.json) |
 | `schemas/pdd.schema.json` | [schemas/pdd.schema.json](gdd/schemas/pdd.schema.json) |
 | `schemas/perspectives.schema.json` | [schemas/perspectives.schema.json](gdd/schemas/perspectives.schema.json) |
 | `schemas/records.schema.json` | [schemas/records.schema.json](gdd/schemas/records.schema.json) |
@@ -125,6 +129,20 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/adoption/gdd-graph.md` | [verification/adoption/gdd-graph.md](gdd/verification/adoption/gdd-graph.md) |
 | `verification/adoption/gdd.json` | [verification/adoption/gdd.json](gdd/verification/adoption/gdd.json) |
 | `verification/adoption/records.json` | [verification/adoption/records.json](gdd/verification/adoption/records.json) |
+| `verification/architecture/README.md` | [verification/architecture/README.md](gdd/verification/architecture/README.md) |
+| `verification/architecture/audit.md` | [verification/architecture/audit.md](gdd/verification/architecture/audit.md) |
+| `verification/architecture/claims.md` | [verification/architecture/claims.md](gdd/verification/architecture/claims.md) |
+| `verification/architecture/coverage.json` | [verification/architecture/coverage.json](gdd/verification/architecture/coverage.json) |
+| `verification/architecture/experience.md` | [verification/architecture/experience.md](gdd/verification/architecture/experience.md) |
+| `verification/architecture/gdd-graph.md` | [verification/architecture/gdd-graph.md](gdd/verification/architecture/gdd-graph.md) |
+| `verification/architecture/gdd.json` | [verification/architecture/gdd.json](gdd/verification/architecture/gdd.json) |
+| `verification/architecture/inventory.json` | [verification/architecture/inventory.json](gdd/verification/architecture/inventory.json) |
+| `verification/architecture/layers/README.md` | [verification/architecture/layers/README.md](gdd/verification/architecture/layers/README.md) |
+| `verification/architecture/layers/boundary.json` | [verification/architecture/layers/boundary.json](gdd/verification/architecture/layers/boundary.json) |
+| `verification/architecture/layers/gdd.json` | [verification/architecture/layers/gdd.json](gdd/verification/architecture/layers/gdd.json) |
+| `verification/architecture/layers/records.json` | [verification/architecture/layers/records.json](gdd/verification/architecture/layers/records.json) |
+| `verification/architecture/records.json` | [verification/architecture/records.json](gdd/verification/architecture/records.json) |
+| `verification/architecture/request.json` | [verification/architecture/request.json](gdd/verification/architecture/request.json) |
 | `verification/cli/claims.md` | [verification/cli/claims.md](gdd/verification/cli/claims.md) |
 | `verification/cli/gdd-graph.md` | [verification/cli/gdd-graph.md](gdd/verification/cli/gdd-graph.md) |
 | `verification/cli/gdd.json` | [verification/cli/gdd.json](gdd/verification/cli/gdd.json) |
@@ -133,6 +151,7 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/execution/claims.md` | [verification/execution/claims.md](gdd/verification/execution/claims.md) |
 | `verification/execution/codex-budget.md` | [verification/execution/codex-budget.md](gdd/verification/execution/codex-budget.md) |
 | `verification/execution/codex-pilot.md` | [verification/execution/codex-pilot.md](gdd/verification/execution/codex-pilot.md) |
+| `verification/execution/coverage.json` | [verification/execution/coverage.json](gdd/verification/execution/coverage.json) |
 | `verification/execution/gdd-graph.md` | [verification/execution/gdd-graph.md](gdd/verification/execution/gdd-graph.md) |
 | `verification/execution/gdd.json` | [verification/execution/gdd.json](gdd/verification/execution/gdd.json) |
 | `verification/execution/harness-pilot.md` | [verification/execution/harness-pilot.md](gdd/verification/execution/harness-pilot.md) |
@@ -175,13 +194,12 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `archive/gdd-0.1/concert.gdd.yaml`
 - `archive/gdd-0.2/README.md`
 - `conformance/cases.yaml`
+- `conformance/code.diagnostics.csv`
 - `conformance/design.cases.json`
 - `conformance/diagnostics.csv`
 - `conformance/graphify-cases.yaml`
 - `crates/viewer/README.md`
 - `docs/consumer-input-limits.md`
-- `docs/gaps.md`
-- `docs/python-imports.md`
 - `docs/rust-migration.md`
 - `docs/tutorial.md`
 - `evidence/README.md`
@@ -221,6 +239,7 @@ The complete source/target list is in [source-index.json](source-index.json).
 - `src/model/pdd.rs`
 - `src/model/planning.rs`
 - `src/report.rs`
+- `tests/fixtures/architecture_suites.rs`
 - `tests/rust_decisions.rs`
 - `tests/rust_focus.rs`
 - `tests/rust_guard.rs`

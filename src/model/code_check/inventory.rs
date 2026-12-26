@@ -1,5 +1,6 @@
-use super::{diagnostic, glob};
-use serde_json::Value;
+use super::{CodeCheckOptions, diagnostic, glob};
+use crate::observation::{Context, Input, Producer, Source};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Read};
@@ -55,6 +56,38 @@ fn identity(_: &File) -> io::Result<(u64, u64)> {
 }
 
 impl Inventory {
+    pub(super) fn context(
+        &self,
+        root: &str,
+        options: &CodeCheckOptions<'_>,
+        exclusions: &[String],
+    ) -> Context {
+        let target = options.runtime.provenance();
+        Context {
+            source: Source {
+                id: "gdd.python_imports".into(),
+                producer: Producer::Python,
+                version: env!("CARGO_PKG_VERSION").into(),
+                profile: options.profile.into(),
+            },
+            implementation: options.implementation.into(),
+            source_root: root.into(),
+            configuration_revision: crate::canonical_digest(&json!({
+                "descriptor_revision": target["descriptor_revision"],
+                "parser": target["parser"],
+                "parser_version": target["parser_version"],
+                "exclude": exclusions,
+                "ignored_directories": IGNORED,
+                "omitted": self.omitted,
+            })),
+            inventory: self
+                .sources
+                .iter()
+                .map(|(file, bytes)| Input::from_bytes(file, bytes))
+                .collect(),
+        }
+    }
+
     fn unavailable(&mut self, name: Option<&str>, message: &str) {
         self.diagnostics
             .push(diagnostic("CODE_SOURCE_UNAVAILABLE", message, name, &[]));

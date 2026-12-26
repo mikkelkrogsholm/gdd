@@ -3,6 +3,10 @@
 Input is a `gdd-dispatch/0.1` from the lead. Work only within the user's mandate,
 the repository's rules, and the package's declared write area.
 
+Return improvements and proposals separately. Do not start them, waive a
+check or retry a repeated finding on your own. Report blockers with the
+required check, observed result and consequence.
+
 When [GDD Guard](../docs/guard.md) is installed, read the local packet with
 `gdd guard start --format json`. Check the task against your dispatch. Run
 `gdd guard check --staged` on your proposed commit. Report any mismatch,

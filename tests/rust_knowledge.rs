@@ -69,6 +69,38 @@ fn heading_resolution_is_bidirectional_scoped_and_frozen() {
 }
 
 #[test]
+fn one_byte_edit_invalidates_a_pinned_section_in_both_directions() {
+    let dir = tempdir().unwrap();
+    let page = "# Price\n## Rule\nRound [up](gdd:node/action.main).\n## History\nRetired.\n";
+    let guide = dir.path().join("guide.md");
+    fs::write(&guide, page).unwrap();
+    let selector = json!({"kind":"markdown-heading","value":"Price / Rule"});
+    let path = model(
+        dir.path(),
+        Some(&sha256(page.as_bytes())),
+        true,
+        vec![selector],
+    );
+    let current = knowledge::knowledge_index(&path).unwrap();
+    assert_eq!(current.links.len(), 2);
+    for kind in ["graph-reference", "wiki-link"] {
+        let link = current.links.iter().find(|l| l.kind == kind).unwrap();
+        assert_eq!(link.status, "pinned");
+        assert_eq!(link.target, "action.main");
+        assert_eq!(link.heading.as_deref(), Some("Price / Rule"));
+        let excerpt = link.excerpt.as_ref().unwrap();
+        assert!(excerpt.contains("Round [up](gdd:node/action.main)."));
+        assert!(!excerpt.contains("Retired"));
+    }
+    fs::write(guide, page.replace("Round", "round")).unwrap();
+    let stale = knowledge::knowledge_index(&path).unwrap();
+    assert_eq!(stale.links.len(), 1);
+    assert_eq!(stale.links[0].kind, "graph-reference");
+    assert_eq!(stale.links[0].status, "stale");
+    assert!(stale.links[0].excerpt.is_none());
+}
+
+#[test]
 fn checksum_drift_never_supplies_excerpts_or_reverse_links() {
     let temp = tempdir().unwrap();
     fs::write(temp.path().join("guide.md"), PAGE).unwrap();

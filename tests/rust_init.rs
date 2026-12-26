@@ -242,6 +242,23 @@ fn competing_initializations_publish_one_complete_bundle() {
         serde_json::from_slice(&fs::read(output.join("records.json")).unwrap()).unwrap();
     assert_eq!(model["project"]["id"], winners[0].project_id);
     assert_eq!(records["project_id"], winners[0].project_id);
+
+    // A retry with the winning ID must leave subsequent edits alone.
+    let files = ["SOURCES.md", "gdd.json", "records.json"];
+    let edited = files.map(|name| {
+        let path = output.join(name);
+        let mut bytes = fs::read(&path).unwrap();
+        bytes.extend_from_slice(b"\n\n");
+        fs::write(path, &bytes).unwrap();
+        bytes
+    });
+    let retry = init_project(&output, &winners[0].project_id, DEFAULT_TITLE).unwrap_err();
+    assert_eq!(retry.kind(), ErrorKind::AlreadyExists);
+    assert_eq!(files_in(root.path()), ["draft"]);
+    assert_eq!(files_in(&output), files);
+    for (name, expected) in files.into_iter().zip(edited) {
+        assert_eq!(fs::read(output.join(name)).unwrap(), expected);
+    }
 }
 
 #[test]
@@ -297,8 +314,22 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
         .build(&schema)
         .unwrap();
     validator.validate(&info).unwrap();
+    assert_eq!(
+        info["focus"]["supervised_brief"],
+        "gdd focus brief MODEL --run RUN --package PACKAGE --attempt ATTEMPT"
+    );
     let mut previous = info.clone();
+    previous["focus"]["supervised_brief"] = Value::Null;
+    assert!(!validator.is_valid(&previous));
+    previous["focus"]
+        .as_object_mut()
+        .unwrap()
+        .remove("supervised_brief");
     previous.as_object_mut().unwrap().remove("code_observers");
+    previous
+        .as_object_mut()
+        .unwrap()
+        .remove("code_check_alternatives");
     previous.as_object_mut().unwrap().remove("pdd");
     for (field, name) in [
         ("completion_field", "completion"),
@@ -339,6 +370,54 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
             "{name}"
         );
         invoke(&[name, "--help"]);
+    }
+    let observers = info["code_observers"].as_array().unwrap();
+    let profiles = observers
+        .iter()
+        .map(|o| o["profile"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        profiles,
+        ["python-imports/0.1", "rust-package-declarations/0.1"]
+    );
+    let check = String::from_utf8(invoke(&["check-code", "--help"])).unwrap();
+    for observer in observers {
+        assert_eq!(observer["command"], "check-code");
+        assert_eq!(observer["executes_project_code"], false);
+        for field in ["profile", "inputs", "limits"] {
+            assert!(check.contains(observer[field].as_str().unwrap()), "{field}");
+        }
+        for option in observer["required_options"].as_array().unwrap() {
+            assert!(check.contains(option.as_str().unwrap()), "{option}");
+        }
+    }
+    let routes = info["code_check_alternatives"].as_array().unwrap();
+    for command in [
+        "gdd graphify align",
+        "--mapping",
+        "gdd guard check",
+        "gdd pdd",
+        "cargo test",
+    ] {
+        assert!(
+            routes
+                .iter()
+                .any(|route| route.as_str().unwrap().contains(command)),
+            "{command}"
+        );
+        assert!(check.contains(command), "{command}");
+    }
+    assert!(check.contains("no approval"));
+    let capture = String::from_utf8(invoke(&["capture-cargo", "--help"])).unwrap();
+    let workflow = observers[1]["capture_workflow"].as_str().unwrap();
+    assert!(check.contains(workflow) && capture.contains(workflow));
+    for phrase in [
+        "cargo metadata --offline --locked --format-version 1 --no-deps",
+        "gdd capture-cargo --root . --metadata meta.json",
+        "--cargo-version \"$(cargo --version)\" --output capture.json",
+        "Review and pin",
+    ] {
+        assert!(workflow.contains(phrase), "{phrase}");
     }
     let pdd = &info["pdd"];
     assert_eq!(pdd["language_independent"], true);
@@ -388,4 +467,41 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
             .unwrap()
             .contains(&model["format"])
     );
+}
+
+#[test]
+#[cfg(unix)]
+fn discovery_does_not_launch_tools_or_workers() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("launched");
+    for tool in [
+        "codex", "docker", "cargo", "rustc", "graphify", "python", "python3",
+    ] {
+        let path = dir.path().join(tool);
+        fs::write(&path, "#!/bin/sh\necho \"$0\" >> \"$MARKER\"\nexit 1\n").unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    for args in [
+        &["--help"][..],
+        &["capabilities"],
+        &["check-code", "--help"],
+        &["capture-cargo", "--help"],
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_gdd"))
+            .current_dir(dir.path())
+            .env("PATH", dir.path())
+            .env("CARGO", dir.path().join("cargo"))
+            .env("MARKER", &marker)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?} {out:?}");
+        assert!(
+            !marker.exists(),
+            "{args:?} launched {:?}",
+            fs::read_to_string(&marker)
+        );
+    }
 }

@@ -2,35 +2,55 @@
   "format": "gdd-records/0.2",
   "project_id": "project.gdd.adoption",
   "records": {
+    "check.sources": {
+      "kind": "check",
+      "description": "Expose only the pinned section and its reviewed links from a current contract source.",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
+      "scope": ["rule.sources", "scenario.normal.sources", "scenario.boundary.sources"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests"],
+      "negative_controls": ["section-drift"]
+    },
+    "check.gaps": {
+      "kind": "check",
+      "description": "Show scoped structural omissions and open review questions without claiming real-world completeness.",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
+      "scope": ["rule.gaps", "scenario.normal.gaps", "scenario.boundary.gaps"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests"],
+      "negative_controls": ["owner-removed"]
+    },
+    "check.change": {
+      "kind": "check",
+      "description": "Report declaration changes by stable identity and preserve incomplete input diagnostics.",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
+      "scope": ["rule.change", "scenario.normal.change", "scenario.boundary.change"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests"],
+      "negative_controls": ["partial-input"]
+    },
+    "check.coverage": {
+      "kind": "check",
+      "description": "Preserve the selected catalog denominator and distinguish applicability, mapping and verification.",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
+      "scope": ["rule.coverage", "scenario.normal.coverage", "scenario.boundary.coverage"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests"],
+      "negative_controls": ["shrinking-catalog", "link-only", "mixed-evidence"]
+    },
     "check.model": {
       "kind": "check",
       "description": "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
-      "scope": [
-        "rule.model",
-        "scenario.normal.model",
-        "scenario.boundary.model",
-        "scenario.phases",
-        "scenario.context"
-      ],
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
+      "scope": ["rule.model", "scenario.normal.model", "scenario.boundary.model", "scenario.phases", "scenario.context", "scenario.concurrency.model", "scenario.retry.model"],
       "method": "rust-tests",
-      "required_environment": [
-        "rustc",
-        "tests"
-      ],
-      "negative_controls": [
-        "missing-behavior",
-        "incomplete-graph-anchor",
-        "different-decision-code",
-        "different-decision-implementation",
-        "phases",
-        "context"
-      ]
+      "required_environment": ["rustc", "tests"],
+      "negative_controls": ["missing-behavior", "incomplete-graph-anchor", "different-decision-code", "different-decision-implementation", "phases", "context", "competing-creators", "retry-edited-winner"]
     },
     "check.verify": {
       "kind": "check",
       "description": "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.verify",
         "scenario.normal.verify",
@@ -51,7 +71,7 @@
     "check.coordinate": {
       "kind": "check",
       "description": "Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.coordinate",
         "scenario.normal.coordinate",
@@ -74,7 +94,7 @@
     "check.commands": {
       "kind": "check",
       "description": "CLI help and capabilities distinguish contract checks from Python import observation. Existing invocations keep their diagnostics, outputs and exit semantics. A rejected destination leaves the journal unchanged. A delivery error after publication identifies the committed revision and recovery step.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.commands",
         "scenario.normal.commands",
@@ -94,7 +114,7 @@
     "check.bundle": {
       "kind": "check",
       "description": "Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.bundle",
         "scenario.normal.bundle",
@@ -112,7 +132,7 @@
     "check.viewer": {
       "kind": "check",
       "description": "Live and saved graphs preserve visible IDs and edges under filtering and folding. Changing views retains the selected action and distinguishes absent evidence. The viewer separates package results at capture from the current action gate when checks change.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.viewer",
         "scenario.normal.viewer",
@@ -131,7 +151,7 @@
     "check.packages": {
       "kind": "check",
       "description": "Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.packages",
         "scenario.normal.packages",
@@ -152,8 +172,8 @@
     },
     "check.scale": {
       "kind": "check",
-      "description": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
-      "spec_revision": "sha256:2f7d17113ecfb3f025dfb5192684a417eda5b22a4ed087db29033c7f1c0ccb49",
+      "description": "A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.",
+      "spec_revision": "sha256:020306f0eaabc79c4d27286a567234d2cc72e258ba74bd5cf04819c2716b763c",
       "scope": [
         "rule.scale",
         "scenario.normal.scale",

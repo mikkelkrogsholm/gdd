@@ -5,6 +5,62 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.6.0 — December 27, 2026
+
+The CLI, library, viewer, conformance runner and skill move to 2.6.0.
+The draft graph standard stays at 0.3. Existing 0.2 models remain supported.
+
+### Added
+
+- Enable [structured review](docs/focus.md#review-findings) per local Focus
+  review command. Keep improvements and proposals in the receipt. Hold risks,
+  malformed reviews and contract violations for resolution. Check
+  `acceptance_current` before relying on a recorded acceptance.
+- Trace architecture checks through fresh Cargo builds, exact test outcomes
+  and retained review, chain and execution artifacts.
+
+- Define a complete [verification inventory](HOST.md#verification-inventory)
+  separately from each Focus assignment. Require fresh inputs for PDD,
+  acceptance and subsequent status checks with the optional `gdd_inventory` key.
+- [Check implementation coverage](docs/gaps.md#implementation-coverage)
+  against the inputs used by workspace comparisons. GDD exercises the
+  observer, branch identity and Graphify regressions on compiled copies.
+- Check [Rust workspace boundaries](verification/architecture/layers/README.md)
+  with reviewed Cargo metadata, pinned declaration bans and continuous
+  package witnesses. The CLI can prepare a capture without running Cargo.
+- Share typed, revision-bound facts across Python imports, Rust package
+  declarations and reviewed Graphify observations. Keep existing import
+  and alignment reports available.
+- Select package bans in [Guard](docs/guard.md) with an approved external
+  capture and reviewed manifest bindings. Package-only policies require
+  no Graphify installation.
+- Use `gdd focus brief` for one authorized dispatch in a host-supervised
+  workflow. The command preserves the assigned base and required checks.
+- Add the [architecture graph and independent controls](verification/architecture/README.md)
+  to the verification workspace and portable skill.
+
+### Fixed
+
+- Stop Focus startup on changed verification inputs. Protect executable
+  status in Guard and compare Unix execute bits in workspace bindings.
+  Reinstall older policies with protected files after reviewing HEAD.
+- Track consumers of shared verification code and independently pin
+  mutation identities and their execution harness.
+- Recheck the complete verification selection on Guard's materialized HEAD
+  and bind Unix execute bits in code snapshots. Refresh inventory receipts
+  generated with the previous policy digest.
+- Verify private Focus copies before dispatch, retain empty selected roots
+  and stop review on the first change to selected inputs.
+- Check the reviewed Rust diff against both self-verification maps. Require
+  a separate failure and successful restoration for each real mutation
+  before writing architecture evidence.
+- Recheck Guard when the branch, resolved task base, integration target
+  or selected capture changes. A worker's pre-merge report no longer
+  appears current on the integration branch.
+- Pin the selected Git tree once for workspace reads. Staged Guard checks
+  respect the active index while named repository reads ignore foreign
+  Git settings.
+
 ## 2.5.0 — December 25, 2026
 
 The CLI, library, viewer, conformance runner and portable skill ship

@@ -1,0 +1,87 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.architecture",
+  "records": {
+    "check.capture": {
+      "kind": "check",
+      "description": "Only current, typed observations with explicit source, version, direction, coverage and inventory can support a verdict. Unresolved inputs stay UNKNOWN.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.buildinput.witness.capture", "scenario.buildinput.compiler.capture", "scenario.buildinput.inventory.capture", "scenario.buildinput.lock.capture", "scenario.buildinput.manifest.capture", "scenario.matrix.capture", "scenario.target.capture", "rule.capture", "scenario.normal.capture", "scenario.boundary.capture", "scenario.concurrency.capture", "scenario.coverage.capture", "scenario.map.capture", "scenario.mode.capture", "scenario.locator.capture", "scenario.metadata.capture", "scenario.suite.capture", "scenario.host.capture"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["build-input-drift", "incomplete-target-map", "test-target-drift", "inventory-drift", "foreign-source", "duplicate-endpoint", "unknown-relation", "unreachable-implementation", "unmapped-verifier", "binding-mode-change", "invalid-binding-mode", "mode-content-separation", "shared-suite-drift", "shared-host-drift"]
+    },
+    "check.python": {
+      "kind": "check",
+      "description": "Preserve python-imports/0.1 results and diagnostics on supported targets without executing Python or silently changing target.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["rule.python", "scenario.normal.python", "scenario.boundary.python"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["bad-runtime", "omitted-root", "side-effect-sentinel"]
+    },
+    "check.rust": {
+      "kind": "check",
+      "description": "Only a matching snapshot can identify normal unconditional non-optional path declarations between workspace packages. Preserve package identity and never infer calls or resolved build usage.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.target.rust", "rule.rust", "scenario.normal.rust", "scenario.boundary.rust"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["test-target-drift", "aliased-path", "reversed-edge", "dev-build-optional-target", "missing-member", "manifest-drift", "build-sentinel"]
+    },
+    "check.align": {
+      "kind": "check",
+      "description": "Only unambiguous reviewed matches in a valid project and source can explain directed relationships. Unmapped helpers stay review candidates.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["rule.align", "scenario.normal.align", "scenario.boundary.align", "scenario.provider.align", "scenario.fault.align"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["ambiguous-selector", "directionless-edge", "foreign-mapping", "altered-capture", "reject-valid-import", "wrong-import-mutation"]
+    },
+    "check.assess": {
+      "kind": "check",
+      "description": "Decide scoped bans with continuous directed witnesses of positive length. FAIL dominates unrelated uncertainty. Absence needs complete coverage or remains UNKNOWN.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.target.assess", "rule.assess", "scenario.normal.assess", "scenario.boundary.assess"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["test-target-drift", "reverse-path", "missing-binding", "cross-relation", "mixed-snapshot", "failure-plus-unknown", "disconnected-packages", "zero-length-path", "self-loop", "return-cycle", "same-component-members", "policy-scope", "policy-drift", "duplicate-policy", "unknown-component", "inline-constraint"]
+    },
+    "check.guard": {
+      "kind": "check",
+      "description": "Blocking architecture and behavior results must all pass for the selected candidate and current branch, base and policy. Keep uncertainty blocking and separate from authority and PDD evidence.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.redirect.guard", "scenario.namesake.guard", "scenario.assignment.guard", "scenario.target.guard", "rule.guard", "scenario.normal.guard", "scenario.boundary.guard", "scenario.concurrency.guard", "scenario.branch.guard", "scenario.installation.guard", "scenario.protect.guard", "scenario.fault.guard"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["cargo-target-redirect", "wrong-test-target", "suite-membership", "test-target-drift", "green-tests-bad-edge", "bad-behavior", "stale-candidate", "missing-capture", "advisory-only", "policy-drift", "capture-drift", "rebound-manifest", "implementation-drift", "unrelated-evidence", "interruption", "forbidden-plus-unknown", "inferred-confidence", "unexpected-edge", "branch-drift", "task-base-drift", "integration-target-drift", "wrong-branch-identity", "protected-mode-change", "wrong-mutation-identity"]
+    },
+    "check.discover": {
+      "kind": "check",
+      "description": "Help, machine-readable capabilities and skill guidance must agree on available profiles, inputs, alternative routes and limits without starting workers.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.limit.discover", "scenario.buildinput.schema.discover", "scenario.buildinput.agent.discover", "scenario.transcript.discover", "scenario.artifact.discover", "rule.discover", "scenario.normal.discover", "scenario.boundary.discover", "scenario.route.discover", "scenario.skill.discover", "scenario.cases.discover"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "independent_reviewer", "review_session", "skill_revision", "candidate_revision", "cli_digest", "review_digest", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["oversized-review", "review-content-drift", "review-artifact-drift", "unsupported-language", "invented-profile", "runtime-overclaim", "worker-launch", "missing-session", "skill-drift", "wrong-advertised-profile", "missing-mutation-case"]
+    },
+    "check.accept": {
+      "kind": "check",
+      "description": "Only rechecking the integrated HEAD and passing the ordinary revision-bound evidence and authorization gates can admit a guarded acceptance event.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.chain.accept", "scenario.target.accept", "rule.accept", "scenario.normal.accept", "scenario.boundary.accept", "scenario.concurrency.accept", "scenario.evidence.accept", "scenario.fresh.accept", "scenario.checks.accept", "scenario.head.accept", "scenario.permission.accept", "scenario.isolation.accept"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["chain-substitution", "test-target-drift", "missing-approval", "mismatched-host", "dirty-head", "replay-accept", "stale-journal", "missing-evidence", "unlisted-source-change", "missing-inventory", "added-verifier-input", "head-inventory-drift", "non-executable-input", "review-input-substitution"]
+    },
+    "check.snapshot": {
+      "kind": "check",
+      "description": "Materialize the requested Git tree using literal paths and raw blobs independently of policy and unrelated working files. An incomplete read cannot pass.",
+      "spec_revision": "sha256:4f5a8104cd4fcd89dc72cff615e44e612a4b508be15f9aa2e7eae5f8029cf342",
+      "scope": ["scenario.cache.snapshot", "scenario.buildinput.witness.snapshot", "scenario.buildinput.compiler.snapshot", "scenario.buildinput.inventory.snapshot", "scenario.buildinput.builder.snapshot", "scenario.buildinput.toolchain.snapshot", "scenario.buildinput.generator.snapshot", "scenario.buildinput.template.snapshot", "scenario.buildinput.lock.snapshot", "scenario.buildinput.manifest.snapshot", "scenario.rebuild.snapshot", "scenario.target.snapshot", "rule.snapshot", "scenario.normal.snapshot", "scenario.boundary.snapshot", "scenario.concurrency.snapshot", "scenario.inventory.snapshot", "scenario.mode.snapshot", "scenario.selection.snapshot", "scenario.suite.snapshot", "scenario.host.snapshot"],
+      "method": "rust-tests",
+      "required_environment": ["rustc", "tests", "gdd_inventory", "chain_digest", "receipt_digest"],
+      "negative_controls": ["preserved-mtime", "skill-build-input", "test-target-drift", "index-vs-head", "alternate-hook-index", "foreign-repository", "drift", "literal-path", "missing-blob", "narrow-worker-wide-check", "executable-mode-drift", "inventory-mode-control", "shared-suite-drift", "shared-host-drift"]
+    }
+  }
+}

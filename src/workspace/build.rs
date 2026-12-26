@@ -1,5 +1,5 @@
 use super::*;
-use crate::guard::{git::Candidate, relative};
+use crate::bundle::repository::{PinnedCommit, relative};
 use crate::{
     bundle::{self, DocumentKind},
     context::ContextGraph,
@@ -232,6 +232,7 @@ struct Capture {
 fn host_snapshot(
     root: &Path,
     trust: &Trust,
+    worktree: bool,
 ) -> io::Result<(input::Value, host::CodeSnapshot, String)> {
     if trust.files.is_empty() {
         return Err(invalid("A trusted assessment needs code files."));
@@ -245,6 +246,19 @@ fn host_snapshot(
     let input::Value::Object(fields) = &mut context else {
         return Err(invalid("Expected a host context."));
     };
+    if let Some(input::Value::Object(selection)) = fields.get_mut("verification_inventory") {
+        // A sparse Git projection cannot show absence of new files in a tree.
+        if !worktree {
+            return Err(invalid(
+                "A live verification inventory requires a complete worktree.",
+            ));
+        }
+        let fresh = std::path::absolute(root)?;
+        let path = fresh
+            .to_str()
+            .ok_or_else(|| invalid("Use a UTF-8 verification root."))?;
+        selection.insert("root".into(), input::Value::String(path.to_owned()));
+    }
     fields.insert(
         "code_revision".into(),
         input::Value::String(code.revision.clone()),
@@ -326,7 +340,7 @@ fn capture(
         missing_files: vec![],
     };
     let mut gaps = vec![];
-    let trusted = trust.and_then(|t| match host_snapshot(root, t) {
+    let trusted = trust.and_then(|t| match host_snapshot(root, t, revision == "worktree") {
         Ok(snapshot) => Some(snapshot),
         Err(e) => {
             gaps.push(format!("Host assessment unavailable for {alias}. {e}"));
@@ -335,10 +349,14 @@ fn capture(
     });
     let names: BTreeSet<_> = graph.bindings.values().map(|b| b.path.as_str()).collect();
     let mut files = BTreeMap::new();
+    let mut execute_bits = BTreeMap::new();
     for path in names {
         if let Some((_, snapshot, _)) = &trusted {
             if let Some(hash) = snapshot.files.get(path) {
                 files.insert(path.to_owned(), hash.clone());
+                if let Some(bits) = snapshot.execute_bits.get(path) {
+                    execute_bits.insert(path.to_owned(), *bits);
+                }
                 continue;
             }
             gaps.push(format!(
@@ -346,7 +364,10 @@ fn capture(
             ));
         }
         match host::snapshot_code(root, &[path]) {
-            Ok(code) => files.extend(code.files),
+            Ok(code) => {
+                files.extend(code.files);
+                execute_bits.extend(code.execute_bits);
+            }
             Err(_) => member.missing_files.push(path.to_owned()),
         }
     }
@@ -368,6 +389,8 @@ fn capture(
             path: b.path.clone(),
             symbol: b.symbol.clone(),
             sha256: files.get(&b.path).cloned(),
+            execute_bits: (cfg!(unix) && files.contains_key(&b.path))
+                .then(|| execute_bits.get(&b.path).copied().unwrap_or(0)),
         });
         let evidence = match &trusted {
             Some((ctx, code, hash)) if kind == "action" && gaps.is_empty() => {
@@ -538,19 +561,15 @@ pub fn build(manifest: &Path, output: &Path, trust: Option<&Path>) -> io::Result
         let git = if repo.revision == "worktree" {
             None
         } else {
-            let models = members
+            let mut paths = members
                 .iter()
                 .map(|(_, g)| g.model.clone())
                 .collect::<BTreeSet<_>>();
-            let snapshot = Candidate::from_repository(
-                &root,
-                &repo.revision,
-                &models.into_iter().collect::<Vec<_>>(),
-            )
-            .and_then(|(commit, manifests)| {
-                let mut paths = BTreeSet::new();
+            let snapshot = PinnedCommit::open(&root, &repo.revision).and_then(|pin| {
+                // The second selection includes every manifest, so report any
+                // absent files there while retaining unaffected members.
+                let manifests = pin.select(&paths)?.available;
                 for (alias, g) in &members {
-                    paths.insert(g.model.clone());
                     assets(
                         manifests.root(),
                         &g.model,
@@ -562,7 +581,14 @@ pub fn build(manifest: &Path, output: &Path, trust: Option<&Path>) -> io::Result
                         paths.extend(t.files.iter().cloned());
                     }
                 }
-                Candidate::from_repository(&root, &commit, &paths.into_iter().collect::<Vec<_>>())
+                let selected = pin.select(&paths)?;
+                for path in selected.missing {
+                    index.gaps.push(format!(
+                        "Missing Git file {repo_id} / {path} at {}.",
+                        pin.commit
+                    ));
+                }
+                Ok((pin.commit, selected.available))
             });
             match snapshot {
                 Ok(c) => Some(c),

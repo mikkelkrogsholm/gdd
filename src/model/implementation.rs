@@ -1,9 +1,12 @@
 use super::context::ContextGraph;
+use super::host::VerificationInventory;
 use super::records::{covers, record_digest};
 use super::{Model, Value, flag, get, string, strings, text};
 use crate::decision::{self, Evidence};
 use crate::report::{Check, CheckDetails, CheckResult, Diagnostic};
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 type Records<'a> = BTreeMap<&'a str, &'a Value>;
 
@@ -155,6 +158,7 @@ pub(super) fn evaluate<'a>(
         model,
         graph,
         host,
+        inventory_current: OnceCell::new(),
         active,
         invalid,
         ids,
@@ -185,12 +189,49 @@ struct Assessment<'m, 'a> {
     model: &'m Model<'a>,
     graph: &'m ContextGraph<'a>,
     host: &'m Value,
+    inventory_current: OnceCell<bool>,
     active: Records<'a>,
     invalid: BTreeSet<&'a str>,
     ids: BTreeMap<&'a str, usize>,
     ambiguous: BTreeSet<&'a str>,
     mapped: BTreeSet<&'a str>,
     revision: Option<&'a str>,
+}
+
+// Only the trusted host can select filesystem paths. Records bind the policy
+// digest and snapshot revision, and cannot supply either the root or policy.
+fn inventory_current(host: &Value) -> bool {
+    let Some(Value::Object(selection)) = get(host, "verification_inventory") else {
+        return false;
+    };
+    let (Some(root), Some(policy), Some(environment)) = (
+        selection.get("root").and_then(text),
+        selection.get("policy"),
+        get(host, "environment"),
+    ) else {
+        return false;
+    };
+    let root = Path::new(root);
+    if selection.len() != 2 || !root.is_absolute() {
+        return false;
+    }
+    let Ok(policy) = VerificationInventory::try_from(policy) else {
+        return false;
+    };
+    policy.identity() == string(environment, "gdd_inventory")
+        && policy
+            .snapshot(root)
+            .is_ok_and(|s| s.revision == string(host, "code_revision"))
+}
+
+// Only the trusted host selects the retained file. Ledger URIs are never followed.
+fn review_current(host: &Value, digest: &str) -> bool {
+    retained_current(host, "verification_review", digest)
+}
+
+fn retained_current(host: &Value, field: &str, digest: &str) -> bool {
+    super::host::retained_file(Path::new(string(host, field)))
+        .is_ok_and(|bytes| crate::sha256(&bytes) == digest)
 }
 
 impl<'a> Assessment<'_, 'a> {
@@ -363,6 +404,30 @@ impl<'a> Assessment<'_, 'a> {
                 unknown(
                     "REQUIRED_ENVIRONMENT_MISSING",
                     format!("Required actual environment not verified: {environment}."),
+                );
+            } else if !actual
+                .and_then(text)
+                .is_some_and(|digest| match environment {
+                    "review_digest" => review_current(self.host, digest),
+                    "chain_digest" => retained_current(self.host, "verification_chain", digest),
+                    "receipt_digest" => retained_current(self.host, "verification_receipt", digest),
+                    _ => true,
+                })
+            {
+                environment_matches = false;
+                unknown(
+                    "EVIDENCE_STALE",
+                    format!("Supply the retained file matching {environment}."),
+                );
+            } else if environment == "gdd_inventory"
+                && !*self
+                    .inventory_current
+                    .get_or_init(|| inventory_current(self.host))
+            {
+                environment_matches = false;
+                unknown(
+                    "EVIDENCE_STALE",
+                    "Supply a current host verification_inventory matching gdd_inventory and code_revision.".into(),
                 );
             }
         }

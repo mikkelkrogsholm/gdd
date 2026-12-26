@@ -1,0 +1,15 @@
+{
+  "format": "gdd-implementation-coverage/0.1",
+  "graph": "execution",
+  "expectations": [
+    {"path": "src/cli/focus.rs", "actions": ["action.brief"]},
+    {"path": "src/focus/mod.rs", "actions": ["action.brief", "action.next"]},
+    {"path": "src/focus/contract.rs", "actions": ["action.brief", "action.mandate"]},
+    {"path": "src/focus/local_host.rs", "actions": ["action.preflight", "action.advance"]},
+    {"path": "tests/rust_focus.rs", "actions": ["action.brief"]},
+    {"path": "src/focus/continuation.rs", "actions": ["action.repair"]},
+    {"path": "src/focus/runner.rs", "actions": ["action.advance", "action.dispatch", "action.settle", "action.reserve"]},
+    {"path": "tests/rust_focus_local_host.rs", "actions": ["action.preflight", "action.advance"]},
+    {"path": "src/focus/local_host/checkpoint.rs", "actions": ["action.advance"]}
+  ]
+}

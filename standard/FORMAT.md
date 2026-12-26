@@ -78,6 +78,44 @@ A declared source ID with an unreadable external target is not a dangling intern
 
 Question has statement, targets, blocks (`modeling|implementation|acceptance`), status (`open|resolved`) and, when resolved, a resolution with a decision-record ID. A resolution is insufficient if the decision is missing or does not apply to the current change.
 
+### Package declaration policies
+
+The optional `rust-package-declarations/0.1` profile uses a
+[companion JSON policy](../schemas/package-policy.schema.json). In a
+`gdd/0.3` model, select a blocking, targeted architecture rule that
+constrains an action and retains its verification methods. Omit
+`rule.constraint`. The core constraint relation remains `imports`.
+
+Declare the local policy as a normative source with role `input`, format
+`application/json` and the SHA-256 of its exact bytes. Give the rule one
+such contract reference with an explicit `whole-document` selector.
+The [layers example](../verification/architecture/layers/gdd.json) uses
+this policy.
+
+```json
+{
+  "format": "gdd-package-policy/0.1",
+  "project_id": "project.layers",
+  "rule_id": "rule.headless",
+  "profile": "rust-package-declarations/0.1",
+  "relation": "declares_package",
+  "policy": "forbid",
+  "reach": "transitive",
+  "from": "component.core",
+  "to": "component.viewer"
+}
+```
+
+Both endpoints must name components in the selected project. Use
+`direct` for exactly one declaration or `transitive` for one or more.
+For each workspace member, supply one current `code` binding for the
+selected implementation. Use the literal workspace-relative manifest
+resource, such as `crates/viewer/Cargo.toml`, a `whole-document` selector
+and one component ID in `targets`. Multiple members can belong to the
+same component. A virtual workspace root has no member binding.
+See [validation](VALIDATION.md#package-declaration-checks) for the
+evidence required by this profile.
+
 ## 5. Operational records
 
 `gdd-records/0.2` has project_id and a records map. It is separate from the authoritative model snapshot. Record kinds are:

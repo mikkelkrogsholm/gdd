@@ -2,6 +2,7 @@
 //! Only the publisher opens repositories. Readers follow pinned object hashes.
 mod build;
 mod compare;
+pub(crate) mod coverage;
 mod query;
 mod storage;
 mod validate;
@@ -171,6 +172,9 @@ pub struct Locator {
     pub path: String,
     pub symbol: String,
     pub sha256: Option<String>,
+    /// None denotes an older publication or a platform without Unix mode bits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub execute_bits: Option<u32>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]

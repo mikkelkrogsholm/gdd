@@ -107,6 +107,47 @@ Evidence MUST refer to an existing immutable check plan and matching check_revis
 
 Older evidence retains its historical result. Under 0.3's conservative profile, its applicability is UNKNOWN when the model, code or normative asset revision changes. There is no automatic semantic cache invalidation. Negative controls are declared in the check plan and must be executed before the combined check can claim to demonstrate defect detection.
 
+### Package declaration checks
+
+Ordinary projection, readiness and workflow planning check the core
+model and source pins. Only an explicit package check interprets a
+[package policy](FORMAT.md#package-declaration-policies). It requires
+one or more selected rule IDs and a host-approved Cargo capture. For
+each rule, verify a unique pinned contract, the companion schema, the
+exact project and rule IDs and both component endpoints. Missing,
+duplicate, stale or unsupported inputs give UNKNOWN for the affected
+check. Never substitute import or call observations.
+
+`rust-package-declarations/0.1` covers normal, unconditional,
+non-optional path declarations between workspace members. Verify the
+approved manifest and lock inventory against the candidate. Resolve
+each current member binding to one Cargo package ID by literal manifest
+path. Check any supplied resource revision against `sha256:` followed
+by the manifest byte hash. A planned binding can express the reviewed
+mapping. Only captured members and declarations can supply observations.
+
+Follow directed `declares_package` edges on package IDs. Each hop must
+begin at the preceding hop's destination, including when two packages
+share a component. Every member on a witness must have a unique current
+binding. Any positive-length path of the selected reach from a member of
+`from` to a member of `to` gives FAIL. This includes a self-loop, a
+return cycle for transitive reach and an edge between distinct members
+of a component with a self-ban. An isolated member clears a self-ban
+under complete coverage.
+
+A current violation takes precedence over unrelated uncertainty.
+PASS requires complete capture and binding coverage, at least one
+member at each endpoint and no forbidden path. Otherwise return UNKNOWN.
+The `gdd-package-observation/0.1` integration report preserves each rule's
+result, any source witness, Cargo inputs, implementation, selected scope,
+model revision and policy byte revisions. Its `capture_revision` identifies
+the exact host envelope bytes. Its `binding_revision` is the canonical
+digest of the selected implementation and bindings keyed by record ID,
+including each manifest resource, selector, component and canonical
+record revision. Changes to unrelated evidence leave that digest stable.
+The report grants no authority and leaves independent verification
+requirements in force.
+
 ## 7. Report and diagnostics
 
 The report follows [report.schema.json](../schemas/report.schema.json): format, tool(name/version), spec_revision, profiles, scope and checks. Each check has check_id, dimension, result, scope, reason and diagnostics. Implementation PASS/FAIL must also identify implementation, code_revision and evidence_refs; the report's spec_revision must be known. Authorization GRANTED requires activity, policy_revision and authority_basis, which can identify a receipt or a trusted standing mandate. Diagnostics have code, severity (`error|warning|info`), message, location and related_ids. Location is a project-relative file plus JSON Pointer; file can be null if the condition is not local.

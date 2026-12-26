@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development (GDD) to model an intended system or rewrite, verify changes with Proof-Driven Development (PDD), or coordinate approved work with GDD Focus, Docker Agent or Codex. Use for GDD impact analysis, Graphify imports, EU requirement profiles and resuming stopped work.
+description: Use Graph-Driven Development (GDD) to model an intended system or rewrite, verify changes with Proof-Driven Development (PDD), or coordinate approved work with GDD Focus, Docker Agent or Codex. Use for GDD impact analysis, Rust package boundaries, Python imports, Graphify imports and alignment, EU requirement profiles and resuming stopped work.
 ---
 
 # Graph-Driven Development
@@ -51,8 +51,31 @@ coding, state what must hold and a counterexample the check should catch. Run
 action overrides and every blocking method. Inspect [PDD](references/gdd/docs/pdd.md)
 for mappings and gaps. Only the trusted [host](references/gdd/HOST.md)
 runs approved checks on the actual revision. For Rust that can include
-`cargo test`. The built-in `check-code` profile observes static Python imports.
-Look for `code_observers` in capabilities before assuming language coverage.
+`cargo test`. Check [implementation coverage](references/gdd/docs/gaps.md#implementation-coverage)
+when a workspace map exists. For `gdd_inventory`, keep worker access small,
+pin the [full selection](references/gdd/HOST.md#verification-inventory) with
+`gdd focus snapshot --root SOURCE --inventory FILE` and recheck it at acceptance.
+
+For an [architecture question](references/existing-code.md#choose-an-architecture-check),
+inspect `code_observers` in `gdd capabilities` and `gdd check-code --help`.
+Discovery starts no workers. Use only a listed profile for the requested
+relation.
+
+- [Rust package declarations](references/gdd/verification/architecture/layers/README.md)
+  use `rust-package-declarations/0.1`. Select a pinned ban with `--scope`,
+  bind member manifests to components and supply the reviewed output of
+  `gdd capture-cargo` with `--capture`.
+  This covers normal, unconditional, non-optional workspace path dependencies.
+- [Static Python imports](references/gdd/docs/python-imports.md) use
+  `python-imports/0.1` with a Python root and reviewed source bindings.
+- For external observations use [`gdd graphify align`](references/gdd/docs/alignment.md)
+  with reviewed symbols and relations. If a profile or coverage is missing,
+  leave that claim UNKNOWN and continue with mapping and approved host checks.
+  Runtime calls and trait dispatch need separate execution evidence.
+
+[Guard](references/gdd/docs/guard.md) can require reviewed package or
+Graphify rules alongside behavior tests. A passing boundary check alone
+grants no approval.
 
 Use `gdd pdd MODEL --scope ID --require-evidence` with the reviewed host
 context for a strict assessment. Missing or stale evidence stays UNKNOWN.
@@ -74,6 +97,21 @@ Agent Codex harness, before suggesting credentials. Verify the plan, preview
 the next packages, inspect `completion` and run preflight. Continue eligible work within the approved
 limits. Reconcile stopped attempts through the host and preserve their journal.
 The lead coordinates recovery and keeps implementation assigned to workers.
+
+### When to stop
+
+Agree the objective, exclusions, required checks and verification level before
+dispatch. Review the agreed change. Tie blockers to a required check, an
+observation and its consequence. Escalate unresolved material risks. Record
+improvements and proposals for later prioritization without adding work.
+A repeated finding alone cannot justify a retry. Recheck the fix and affected
+dependencies while preserving all mandatory checks. Never weaken a requirement.
+
+Use [structured review](references/gdd/docs/focus.md#review-findings) for local
+host findings. Budget exhaustion leaves missing evidence UNKNOWN. Continue
+independent approved work. Check `gdd workflow status MODEL --run RUN` with
+current trusted host context. Stop when `acceptance_current` is true.
+Reassess changed inputs before relying on an old acceptance.
 
 ## Project-specific checks
 

@@ -39,16 +39,20 @@ fn capture(root: &Path) -> io::Result<CodeSnapshot> {
 }
 ```
 
-The result is `gdd-code-snapshot/0.1`: selected paths, actual SHA-256 file hashes
-and a deterministic revision. Paths are explicit, relative and normalized; globs,
+The result contains selected paths, SHA-256 content hashes and a
+deterministic revision. Paths are explicit, relative and normalized. Globs,
 duplicates, missing files and symlinks are rejected. An empty list represents an
 explicitly empty initial code base. Include all implementation and verification
-files relevant to the change; do not include the output receipt itself.
+files relevant to the change. Keep the output receipt outside the selection.
 
-The return shape is `{"format": "gdd-code-snapshot/0.1", "files":
-{"src/domain.py": "<64-character file SHA-256>"}, "revision": "sha256:<digest>"}`.
-`files` is a path-to-hash mapping, not a list of file objects; the selected code
-revision hashes that mapping. File hashes have no `sha256:` prefix.
+The `files` map holds hexadecimal content hashes without a prefix. A
+selection without executable inputs retains `gdd-code-snapshot/0.1` and
+its revision hashes the canonical file map. On Unix a selection with
+execute bits uses `gdd-code-snapshot/0.2`. Its revision hashes the canonical
+object with exactly `format`, `files` and `execute_bits`. The latter maps
+each executable path to its nonzero numeric `mode & 0o111` value. For
+example, a script with mode 0755 contributes 73. Always use the returned
+`revision`. This check does not capture ownership, ACLs or mount flags.
 
 Create immutable check plans in the model's separate records document after the
 normative model is finalized. A check names its actual current spec revision,
@@ -283,3 +287,71 @@ the run's `accept` event. Inspect `acceptance_current` with that same context.
 This API reduces record-writing mistakes; it does not authenticate a receipt,
 approve its own execution, choose a project policy, certify KISS/DRY, or bypass
 the standard's separate readiness, authority and evidence assessments.
+
+## Retained review
+
+A check that requires `review_digest` binds the lowercase hexadecimal
+SHA-256 of the exact review bytes. Provide the same digest in the host
+environment and the absolute path of a retained regular file in the
+trusted host field `verification_review`. The file must be at most 8 MiB.
+Missing, unreadable, substituted or symlinked files leave the check
+UNKNOWN. The host can relocate the file while preserving the original
+bytes. Never resolve a review path from a model or evidence record.
+A matching file does not establish who performed the review.
+
+## Retained execution evidence
+
+The architecture plans also require `chain_digest` and `receipt_digest`.
+Each binds the lowercase hexadecimal SHA-256 of one retained file.
+Use the absolute host fields `verification_chain` and `verification_receipt`
+to select them. The same 8 MiB bound and regular file requirement apply to
+all three inputs, including rejection of symlinks in path components.
+Replaying a missing or changed chain or receipt leaves every dependent
+plan UNKNOWN. These keys are reserved for this behavior in required
+environments. Other checks need no extra files. Use the
+[architecture procedure](verification/architecture/README.md) to trace
+GDD's own test cases. Retain the trusted host record separately.
+
+## Verification inventory
+
+A plan with `"required_environment":["gdd_inventory"]` requires a fresh
+snapshot on every assessment. Merge the key into any existing requirements.
+Approve the selection outside worker control. For example, save this as
+`inventory.json` in the trusted host configuration.
+
+```json
+{"format":"gdd-inventory/0.1","files":["Cargo.toml","Cargo.lock"],"trees":["src","tests"]}
+```
+
+Use relative POSIX paths, distinct non-overlapping selections, existing
+directories and regular files. Every file below a tree counts, including
+hidden and newly added files. Keep build outputs and mutable evidence outside.
+Use a frozen, isolated checkout. The host checks membership twice during
+capture. A filesystem scan cannot freeze concurrent writers.
+
+1. Parse the reviewed object as `gdd::host::VerificationInventory`. Capture
+   `inventory.snapshot(root)?` before and after the checks. Use its full file
+   set and revision for the journal, execution receipt and evidence. A narrow
+   packet defines worker access only.
+2. Pass `inventory.identity()` as the `gdd_inventory` environment value to
+   `host::verification_records`. It binds the policy independently of the files.
+   Preserve the same value in the trusted context. Set the top-level
+   `verification_inventory` in that context to
+   `{"root":"/absolute/integrated/copy","policy":INVENTORY_OBJECT}` with the
+   actual object substituted. Never take that path or policy from the ledger.
+3. At acceptance or reuse, select the candidate under review. An explicit
+   `--code-root` with repeated `--file` arguments also relocates the tree check.
+   Changed bytes, Unix execute bits, membership or a missing selection keep inventory
+   evidence UNKNOWN. Supplying the old digest alone cannot restore PASS.
+
+The inventory identity now hashes the canonical object
+`{"policy":INVENTORY_OBJECT,"snapshot":"gdd-code-snapshot/0.2","unix_execute_bits":true}`
+on Unix. Other platforms use `false`. Reissue inventory evidence created
+with the old policy-only digest, even for selections without scripts.
+Historical content-only receipts cannot establish earlier permissions.
+For explicit lists without a required inventory, recapture executable
+inputs before relying on old evidence.
+
+The host still owns selection completeness and the trustworthiness of tests.
+A dependency outside every selected path is outside this guarantee. Plans
+without the key keep their existing host behavior.

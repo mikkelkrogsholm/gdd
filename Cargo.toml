@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "2.5.0"
+version = "2.6.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -9,6 +9,7 @@ readme = "README.md"
 publish = false
 include = [
     "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md", "/INSTALL.md", "/CHANGELOG.md", "/RELEASING.md", "/SPEC.md", "/VALIDATOR.md",
+    "/skills/gdd/SKILL.md",
     "/evidence/gdd-self/review-2026-12-19.md",
     "/docs/gaps.md", "/docs/knowledge.md", "/examples/knowledge/*.json", "/examples/knowledge/*.md", "/examples/knowledge/wiki/*.md", "/docs/issues.md", "/docs/work-overview.md", "/docs/alignment.md", "/docs/rust-migration.md", "/docs/python-imports.md",
     "/GDD.md", "/AGENTS.md", "/HOST.md", "/WORKFLOW.md", "/GRAPHIFY.md", "/VIEWER.md", "/standard/*.md",
@@ -23,7 +24,7 @@ include = [
     "/docs/coverage.md", "/src/coverage/*.json", "/examples/coverage/**",
     "/docs/guard.md", "/templates/guard/wt.toml", "/examples/guard/*.json",
     "/docs/workspaces.md", "/examples/workspaces/workspace.json", "/verification/cli/**", "/verification/pdd-output/**", "/verification/workspaces/**",
-    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**", "/verification/adoption/**",
+    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**", "/verification/adoption/**", "/verification/architecture/**",
     "/examples/*.gdd.yaml", "/examples/note.fragment.yaml", "/examples/*.gddview",
     "/examples/concert*.records.yaml", "/examples/concert.snapshot.json",
     "/examples/illustrative.report.json", "/examples/sources/legacy-concert.gdd.yaml",

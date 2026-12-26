@@ -94,6 +94,15 @@ Return a writable thread policy and require a blocked result before dispatch.
 Resume an eligible checkpoint with a failed startup check. Require no
 new journal event, reviewer invocation or worker reservation until it passes.
 
+The host can require a verification inventory covering more than the
+packet resources. Reject a reduced selection before launch. A file used
+only by independent checks must stay outside the worker copy. Recheck
+the integrated inventory before final acceptance.
+
+Preserve explicitly selected empty trees in every private host copy.
+Recheck the pinned selection after every startup command. A changed input stops subsequent commands and prevents reservations, worker launches and lead calls. Missing trees block launch.
+An empty reviewed directory grants the worker no extra resources.
+
 ## Selection
 
 [Choose work](gdd-graph.md#gdd-node-action.next) by intersecting the approved
@@ -125,6 +134,10 @@ shortfall before starting a worker. Byte size and billed tokens are distinct.
 different sentinel in a mandatory control. The first must be absent and the
 second present. Measure serialized bytes independently. Reduce the limit by
 one and check that no worker starts.
+
+A supervised handoff requires the current ordinary journal dispatch and
+the assigned attempt. Check a stale attempt, a mismatched model and an
+existing Focus-owned journal. Keep the review inventory out of the brief.
 
 ## Reservation
 
@@ -254,6 +267,20 @@ the same unsuccessful check without new information. A fresh attempt
 requires a bounded allowance, a recorded reason and review of prior work.
 Independent ready packages continue until the assignment finishes or a blocker remains.
 
+Freeze the objective, scope, required checks and verification level at planning.
+For optional structured review, retain improvements and proposals in the
+review receipt for later prioritization. They grant no dispatch authority.
+A blocker identifies a required check, an observation and a consequence.
+Hold unresolved risks for a decision. A review cannot waive a failing check.
+
+**Independent checks.** Use a fixed dependency pair and observe dispatches,
+receipts and the journal independently of the reviewer. Five improvements
+must allow integration. A contract violation must prevent it. Replaying a
+finding adds no work. A proposed feature stays outside the queue. An
+attempt to drop a check must fail. Exhaustion without evidence leaves
+acceptance unknown. Current acceptance stops dispatch. Changing a required
+input reopens the assessment without authorizing another worker.
+
 A budget or time stop retains the local worker workspace for review. The lead
 can coordinate a safe continuation within the approved plan. A new worker
 requires a separate dispatch for the same package and a fresh reservation.
@@ -290,6 +317,11 @@ the host review, withhold usage, change a read input, add an unowned file,
 alter the checkpoint after approval and replay a crash before the retry event.
 Compare launch counts, ledger charges and journal order. The lead must receive
 no implementation work in these controls.
+
+Run each review on the pinned candidate. Recheck the selection between
+commands. If preparation changes a verifier input, block integration
+before a later command can mask the change. Never release a dependent
+package from that submission.
 
 ## Execution repair
 

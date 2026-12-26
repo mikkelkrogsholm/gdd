@@ -1,9 +1,9 @@
 # Check Python imports against the graph
 
-On the development checkout, `gdd check-code` observes Python source dependencies
-and compares them with explicit architecture constraints in a valid GDD model.
-It does not import or run the project's modules. No Graphify installation or LLM
-is required.
+Look for `python-imports/0.1` under `code_observers` in `gdd capabilities`.
+This `gdd check-code` profile compares static Python imports with explicit
+architecture constraints in a valid GDD model. It reads source without
+running Python, project modules or Graphify.
 
 ```sh
 gdd check-code path/to/gdd.yaml --root path/to/source \
@@ -16,11 +16,17 @@ gdd check-code path/to/gdd.yaml --root path/to/source \
 A declared file is loaded once even if also selected explicitly. Additional
 records must be schema-valid, project-matching and free of duplicate IDs.
 `--scope` can be repeated and selects **rule IDs**, not components. Omit it to
-assess every explicit architecture constraint. Source inventory remains complete
+assess every explicit import constraint. Source inventory remains complete
 within the selected root/exclusions, including intermediate components needed
-for transitive paths. `--profile` is required; an unknown profile returns UNKNOWN.
+for transitive paths. `--profile` is required. An unknown profile returns UNKNOWN.
 
-The model rule supplies `category: architecture` and a constraint such as:
+For [Rust package declarations](../verification/architecture/layers/README.md),
+look for `rust-package-declarations/0.1`. That profile requires an explicit
+rule scope and a trusted Cargo `--capture`. Only the Python profile accepts
+`--python-runtime` and `--exclude`. For external call observations, use
+[Graphify alignment](alignment.md). Check runtime behavior separately.
+
+For Python, use `category: architecture` and an explicit import constraint.
 
 ```yaml
 constraint:

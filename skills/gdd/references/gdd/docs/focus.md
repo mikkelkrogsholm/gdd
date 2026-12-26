@@ -25,6 +25,16 @@ eligible packages and their briefs. These commands read the model and
 journal locally and remain available while a worker runner is blocked.
 Use runtime discovery and preflight when preparing to dispatch a worker.
 
+For an ordinary host-supervised workflow, record the authorized dispatch
+first. Read only the assigned packet with
+`gdd focus brief MODEL --run RUN --package PACKAGE --attempt ATTEMPT`.
+Pass the same readiness context as workflow status when needed. The
+command retains the original dispatch base even after a sibling integrates.
+It refuses stale or closed assignments, runs with a Focus ledger and briefs
+over `--brief-bytes` (default 32000). The host supplies the workspace,
+tracks consumption and applies its own limits. This read starts no model,
+grants no authority and cannot settle or resume an interrupted Focus run.
+
 Read `status` for the next batch and `completion.status` for the remaining
 plan. For example, three pending packages and two attempts can give
 `status: ready` with `completion.status: blocked` and `attempt_shortfall: 1`.
@@ -327,6 +337,36 @@ Keep the ordered workplan packages and their read and write lists specific.
 The host copies only those files to each worker. New paths, missing paths
 and writes outside the package's declared set require operator review.
 
+For plans requiring `gdd_inventory`, put the reviewed
+[selection object](../HOST.md#verification-inventory) in the host policy's
+`verification_inventory` field. Generate the complete `files` list and base
+revision before planning. Keep this output outside the selection.
+
+```sh
+gdd focus snapshot --root SOURCE --inventory inventory.json > snapshot.json
+jq '{files: (.files | keys), base_code_revision: .revision}' snapshot.json
+```
+
+Require those same paths at startup and after review. Keep packet access
+narrow. The acceptance command must return a trusted context with the
+reviewed policy digest in `environment.gdd_inventory`. The local host binds
+the policy to its retained integrated snapshot. A reviewer adding a file
+inside a selected tree prevents integration.
+
+Startup verifies a private copy before any reservation. Explicitly selected
+tree roots survive even when empty, provided the inventory includes a file.
+Missing roots block startup. This grants no additional worker access.
+After each startup command, the host reopens the selection. A change to
+membership, bytes or Unix execute permissions fails that command and
+stops later probes before any reservation. Generate build artifacts
+outside the selection.
+Workers must preserve Unix execute bits. Each review command must leave
+the selected files and their execute bits unchanged. A mismatch records
+`input_unchanged: false`, stops the review and leaves the package submitted.
+Keep scratch outputs outside selected trees. Use trusted review commands.
+These checks observe command boundaries and cannot detect a change that
+one command restores before it exits.
+
 1. Use `gdd focus snapshot --root SOURCE PATH [PATH ...]` with the exact
    inventory. Use its `revision` as the work request's `base_code_revision`.
    Create the workplan and run as usual.
@@ -364,6 +404,35 @@ Before the first dispatch or lead call of a resumed or new invocation, the
 run repeats preflight and saves the result under `RUN/local-host/preflight.json`.
 A failed startup makes no new reservation, starts no worker or lead and shows its reason
 in the progress dashboard for that journal head.
+
+### Review findings
+
+Freeze the objective, exclusions, checks and verification level before dispatch.
+For a local host, optionally add a command to a package's `review` array
+with `"findings": true`. Keep mandatory test commands. The trusted reviewer
+writes one JSON array to stdout and sends diagnostics to stderr. For example,
+
+```json
+[
+  {"kind":"improvement","summary":"Simplify the rounding helper"},
+  {"kind":"proposal","summary":"Support a second currency"}
+]
+```
+
+An empty array clears this review. Improvements and proposals are retained
+in `RUN/local-host/<attempt>/review.json` as backlog for the lead. They never
+change the queue. A `risk` with a nonempty `summary` requires a decision.
+A blocker identifies a check from this packet's `check_plans`, for example
+`{"kind":"blocker","check":"check.demo.all","observation":"Expected 90, got 95","consequence":"Customer overcharged"}`.
+These holds and malformed reports prevent integration and automatic ordering
+repair. All commands still need exit zero and unchanged inputs. A trusted
+reviewer judges the observation. Focus validates its shape and check ID.
+
+After a fix review the affected paths and dependencies. Keep mandatory checks.
+A repeated finding alone never grants another attempt. Stop at current
+acceptance. A recorded acceptance with `acceptance_current: false` needs
+reassessment with the trusted context. Missing evidence stays UNKNOWN even
+when the budget expires. External hosts own their review policy.
 
 Inspect submissions and checker output under `RUN/local-host/<attempt>/`.
 Integrated bytes live under `RUN/local-host/snapshots/<hash>/`. The current

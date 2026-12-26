@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gdd.example/schemas/0.1/package-policy.schema.json",
+  "title": "GDD workspace package declaration policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format", "project_id", "rule_id", "profile", "relation",
+    "policy", "reach", "from", "to"
+  ],
+  "properties": {
+    "format": { "const": "gdd-package-policy/0.1" },
+    "project_id": { "$ref": "#/$defs/id" },
+    "rule_id": { "$ref": "#/$defs/id" },
+    "profile": { "const": "rust-package-declarations/0.1" },
+    "relation": { "const": "declares_package" },
+    "policy": { "const": "forbid" },
+    "reach": { "enum": ["direct", "transitive"] },
+    "from": { "$ref": "#/$defs/id" },
+    "to": { "$ref": "#/$defs/id" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*(?![\\s\\S])"
+    }
+  }
+}

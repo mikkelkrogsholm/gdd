@@ -52,6 +52,38 @@ fn removing_an_owner_explains_the_hole_and_restoring_it_clears_it() {
     );
     model["edges"].as_array_mut().unwrap().push(owner);
     assert_eq!(keys(&run(&model)), keys(&base));
+
+    // Isolate the owner rule from existing gaps and a sibling's open question.
+    model["nodes"]["action.book"]
+        .as_object_mut()
+        .unwrap()
+        .remove("annotations");
+    model["nodes"]["scenario.booking"] = json!({
+        "kind":"scenario","description":"Example booking.",
+        "scenario":{"category":"normal","given":"An open seat.","when":"Book.","then":"Booked."}
+    });
+    model["edges"].as_array_mut().unwrap().push(json!({
+        "id":"edge.example","from":"scenario.booking","to":"action.book","relation":"exercises"
+    }));
+    model["nodes"]["action.cancel"] = json!({"kind":"action","description":"Cancel"});
+    model["questions"] = json!({"question.refund":{
+        "statement":"When is a refund due?","targets":["action.cancel"],
+        "status":"open","blocks":["acceptance"]
+    }});
+    assert!(keys(&run(&model)).is_empty());
+    let owner = model["edges"].as_array_mut().unwrap().remove(0);
+    let missing = run(&model);
+    assert_eq!(keys(&missing), ["MISSING_ACTION_OWNER"]);
+    assert_eq!(missing["findings"][0]["target"], "action.book");
+    model["edges"].as_array_mut().unwrap().push(owner);
+    assert!(keys(&run(&model)).is_empty());
+    let wide = check(&path, &[]).unwrap();
+    assert!(
+        wide.findings
+            .iter()
+            .any(|f| f.key == "OPEN_QUESTION/question.refund" && f.target == "action.cancel")
+    );
+    assert!(!wide.findings.iter().any(|f| f.target == "action.book"));
     assert!(check(&path, &["absent".into()]).is_err());
 }
 

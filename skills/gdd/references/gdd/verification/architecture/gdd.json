@@ -1,0 +1,1062 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.architecture",
+    "title": "Architecture checks",
+    "goal": "Check a selected component boundary against the right code observations.",
+    "scope": "Optional architecture checks, from capability discovery to the integration decision.",
+    "verification_profile": {
+      "format": "gdd-verification/0.1",
+      "default": "defensive"
+    }
+  },
+  "nodes": {
+    "component.observation": {
+      "kind": "component",
+      "description": "Capture immutable facts from selected observers.",
+      "maturity": "specified",
+      "interfaces": ["action.capture", "action.python", "action.rust", "action.align"],
+      "boundary": {
+        "responsibility": "Capture immutable facts from selected observers.",
+        "rationale": "Languages have distinct relations and coverage limits.",
+        "excludes": ["Approving a model, inferring behavior or running project code."]
+      }
+    },
+    "component.policy": {
+      "kind": "component",
+      "description": "Decide explicit boundary rules and block unsafe integration.",
+      "maturity": "specified",
+      "interfaces": ["action.assess", "action.guard"],
+      "boundary": {
+        "responsibility": "Decide explicit boundary rules and block unsafe integration.",
+        "rationale": "Host trust and rule selection stay outside the observer.",
+        "excludes": ["Editing source, issuing evidence and granting authority."]
+      }
+    },
+    "component.discovery": {
+      "kind": "component",
+      "description": "Describe the routes available in this installation.",
+      "maturity": "specified",
+      "interfaces": ["action.discover"],
+      "boundary": {
+        "responsibility": "Describe the routes available in this installation.",
+        "rationale": "Planning should require neither a worker nor credentials.",
+        "excludes": ["Running tools or making an acceptance decision."]
+      }
+    },
+    "action.capture": {
+      "kind": "action",
+      "description": "Capture facts.",
+      "maturity": "specified",
+      "behavior": "Only current, typed observations with explicit source, version, direction, coverage and inventory can support a verdict. Unresolved inputs stay UNKNOWN.",
+      "contract": {
+        "input": {"capture": {"type": "object"}, "profile": {"type": "string"}, "inventory": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Only current, typed observations with explicit source, version, direction, coverage and inventory can support a verdict. Unresolved inputs stay UNKNOWN."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {
+            "relevant": true,
+            "rationale": "Source bytes can change while the host captures them.",
+            "scenarios": ["scenario.concurrency.capture"]
+          },
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A relation is unknown or its endpoint identity cannot be resolved.",
+            "scenarios": ["scenario.boundary.capture"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Capture facts"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "planned", "package": "package.capture"}}
+    },
+    "rule.capture": {
+      "kind": "rule",
+      "description": "Capture facts.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only current, typed observations with explicit source, version, direction, coverage and inventory can support a verdict. Unresolved inputs stay UNKNOWN.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.capture": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.capture": {
+      "kind": "scenario",
+      "description": "A pinned, complete fact has reviewed endpoints.",
+      "scenario": {
+        "category": "normal",
+        "given": "A pinned, complete fact has reviewed endpoints.",
+        "when": "Capture facts.",
+        "then": "Preserve identities, provenance, limits and locations."
+      }
+    },
+    "scenario.boundary.capture": {
+      "kind": "scenario",
+      "description": "The inventory changes during capture or a relation is unknown.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The inventory changes during capture or a relation is unknown.",
+        "when": "Capture facts.",
+        "then": "Mark the affected input UNKNOWN and grant no authority."
+      }
+    },
+    "scenario.concurrency.capture": {
+      "kind": "scenario",
+      "description": "An input changes between inventory reads.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "An input changes between inventory reads.",
+        "when": "Capture facts.",
+        "then": "Discard the mixed snapshot and report UNKNOWN."
+      }
+    },
+    "action.python": {
+      "kind": "action",
+      "description": "Preserve Python imports.",
+      "maturity": "specified",
+      "behavior": "Preserve python-imports/0.1 results and diagnostics on supported targets without executing Python or silently changing target.",
+      "contract": {
+        "input": {"sources": {"type": "object"}, "target": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Preserve python-imports/0.1 results and diagnostics on supported targets without executing Python or silently changing target."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A target descriptor is invalid or a local root is excluded.",
+            "scenarios": ["scenario.boundary.python"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Preserve Python imports"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "existing", "package": "package.python"}}
+    },
+    "rule.python": {
+      "kind": "rule",
+      "description": "Preserve Python imports.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Preserve python-imports/0.1 results and diagnostics on supported targets without executing Python or silently changing target.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.python": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.python": {
+      "kind": "scenario",
+      "description": "A reviewed module imports another through a third one.",
+      "scenario": {
+        "category": "normal",
+        "given": "A reviewed module imports another through a third one.",
+        "when": "Preserve Python imports.",
+        "then": "Preserve both import sites and the transitive witness."
+      }
+    },
+    "scenario.boundary.python": {
+      "kind": "scenario",
+      "description": "A target descriptor is invalid or a local root is excluded.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A target descriptor is invalid or a local root is excluded.",
+        "when": "Preserve Python imports.",
+        "then": "Reject an invalid descriptor and keep incomplete coverage visible."
+      }
+    },
+    "action.rust": {
+      "kind": "action",
+      "description": "Observe Rust packages.",
+      "maturity": "specified",
+      "behavior": "Only a matching snapshot can identify normal unconditional non-optional path declarations between workspace packages. Preserve package identity and never infer calls or resolved build usage.",
+      "contract": {
+        "input": {"metadata": {"type": "object"}, "inventory": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Only a matching snapshot can identify normal unconditional non-optional path declarations between workspace packages. Preserve package identity and never infer calls or resolved build usage."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A changed manifest, omitted member or unsupported target selection affects the query.",
+            "scenarios": ["scenario.boundary.rust"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Observe Rust packages"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "planned", "package": "package.rust"}}
+    },
+    "rule.rust": {
+      "kind": "rule",
+      "description": "Observe Rust packages.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only a matching snapshot can identify normal unconditional non-optional path declarations between workspace packages. Preserve package identity and never infer calls or resolved build usage.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.rust": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.rust": {
+      "kind": "scenario",
+      "description": "Member A renames its normal path dependency on B.",
+      "scenario": {
+        "category": "normal",
+        "given": "Member A renames its normal path dependency on B.",
+        "when": "Observe Rust packages.",
+        "then": "Record A to B once, with both package IDs and manifest provenance."
+      }
+    },
+    "scenario.boundary.rust": {
+      "kind": "scenario",
+      "description": "A changed manifest, omitted member or unsupported target selection affects the query.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A changed manifest, omitted member or unsupported target selection affects the query.",
+        "when": "Observe Rust packages.",
+        "then": "Return UNKNOWN for the affected query without invoking Cargo."
+      }
+    },
+    "action.align": {
+      "kind": "action",
+      "description": "Align external observations.",
+      "maturity": "specified",
+      "behavior": "Only unambiguous reviewed matches in a valid project and source can explain directed relationships. Unmapped helpers stay review candidates.",
+      "contract": {
+        "input": {"observations": {"type": "object"}, "mapping": {"type": "object"}, "model": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Only unambiguous reviewed matches in a valid project and source can explain directed relationships. Unmapped helpers stay review candidates."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The capture is altered, a selector matches twice or direction is absent.",
+            "scenarios": ["scenario.boundary.align"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Align external observations"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "existing", "package": "package.align"}}
+    },
+    "rule.align": {
+      "kind": "rule",
+      "description": "Align external observations.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only unambiguous reviewed matches in a valid project and source can explain directed relationships. Unmapped helpers stay review candidates.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.align": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.align": {
+      "kind": "scenario",
+      "description": "A moved symbol maps to a stable action ID.",
+      "scenario": {
+        "category": "normal",
+        "given": "A moved symbol maps to a stable action ID.",
+        "when": "Align external observations.",
+        "then": "Preserve identity, direction basis and producer confidence."
+      }
+    },
+    "scenario.boundary.align": {
+      "kind": "scenario",
+      "description": "The capture is altered, a selector matches twice or direction is absent.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The capture is altered, a selector matches twice or direction is absent.",
+        "when": "Align external observations.",
+        "then": "Reject tampering and expose ambiguous or unknown relations without inventing calls."
+      }
+    },
+    "action.assess": {
+      "kind": "action",
+      "description": "Assess a boundary.",
+      "maturity": "specified",
+      "behavior": "Decide scoped bans with continuous directed witnesses of positive length. FAIL dominates unrelated uncertainty. Absence needs complete coverage or remains UNKNOWN.",
+      "contract": {
+        "input": {"facts": {"type": "object"}, "rule": {"type": "object"}, "bindings": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Decide scoped bans with continuous directed witnesses of positive length. FAIL dominates unrelated uncertainty. Absence needs complete coverage or remains UNKNOWN."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The intermediate binding is unresolved or an import replaces a declaration.",
+            "scenarios": ["scenario.boundary.assess"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Assess a boundary"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "partial", "package": "package.assess"}}
+    },
+    "rule.assess": {
+      "kind": "rule",
+      "description": "Assess a boundary.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Decide scoped bans with continuous directed witnesses of positive length. FAIL dominates unrelated uncertainty. Absence needs complete coverage or remains UNKNOWN.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.assess": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.assess": {
+      "kind": "scenario",
+      "description": "A declares B and B declares C. The reviewed ban is transitive from A to C.",
+      "scenario": {
+        "category": "normal",
+        "given": "A declares B and B declares C. The reviewed ban is transitive from A to C.",
+        "when": "Assess a boundary.",
+        "then": "Fail with A to B to C and both source locations. A direct ban alone passes on this complete fixture."
+      }
+    },
+    "scenario.boundary.assess": {
+      "kind": "scenario",
+      "description": "The intermediate binding is unresolved or an import replaces a declaration.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The intermediate binding is unresolved or an import replaces a declaration.",
+        "when": "Assess a boundary.",
+        "then": "Retain UNKNOWN without an independent violating witness."
+      }
+    },
+    "action.guard": {
+      "kind": "action",
+      "description": "Gate integration.",
+      "maturity": "specified",
+      "behavior": "Blocking architecture and behavior results must all pass for the selected candidate and current branch, base and policy. Keep uncertainty blocking and separate from authority and PDD evidence.",
+      "contract": {
+        "input": {"candidate": {"type": "object"}, "policy": {"type": "object"}, "target": {"type": "string", "optional": true}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Blocking architecture and behavior results must all pass for the selected candidate and current branch, base and policy. Keep uncertainty blocking and separate from authority and PDD evidence."],
+        "external_effects": ["Run the approved extractor and tests on fresh materializations. Invalidate and replace the local commit report when checking a commit."],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": true, "rationale": "Use the installed policy and approved commands only.", "scenarios": ["scenario.boundary.guard"]},
+          "idempotency": {
+            "relevant": true,
+            "rationale": "A retry must not reuse stale success or duplicate acceptance.",
+            "scenarios": ["scenario.boundary.guard"]
+          },
+          "concurrency": {
+            "relevant": true,
+            "rationale": "Recheck mutable inputs before publishing the decision.",
+            "scenarios": ["scenario.concurrency.guard"]
+          },
+          "atomicity": {"relevant": true, "rationale": "An interruption must not preserve a false success.", "scenarios": ["scenario.boundary.guard"]},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Behavior passes with a banned edge, or a stale success is supplied.",
+            "scenarios": ["scenario.boundary.guard"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Gate integration"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "partial", "package": "package.guard"}}
+    },
+    "rule.guard": {
+      "kind": "rule",
+      "description": "Gate integration.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Blocking architecture and behavior results must all pass for the selected candidate and current branch, base and policy. Keep uncertainty blocking and separate from authority and PDD evidence.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.guard": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.guard": {
+      "kind": "scenario",
+      "description": "Current selected checks pass with an advisory observation.",
+      "scenario": {
+        "category": "normal",
+        "given": "Current selected checks pass with an advisory observation.",
+        "when": "Gate integration.",
+        "then": "Clear only this gate and preserve the advisory."
+      }
+    },
+    "scenario.boundary.guard": {
+      "kind": "scenario",
+      "description": "Behavior passes with a banned edge, or a stale success is supplied.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Behavior passes with a banned edge, or a stale success is supplied.",
+        "when": "Gate integration.",
+        "then": "Fail the violation, block stale-only evidence as UNKNOWN and grant no acceptance."
+      }
+    },
+    "action.discover": {
+      "kind": "action",
+      "description": "Discover the right check.",
+      "maturity": "specified",
+      "behavior": "Help, machine-readable capabilities and skill guidance must agree on available profiles, inputs, alternative routes and limits without starting workers.",
+      "contract": {
+        "input": {"question": {"type": "string"}, "capabilities": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Help, machine-readable capabilities and skill guidance must agree on available profiles, inputs, alternative routes and limits without starting workers."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The user asks for dynamic dispatch from a package declaration.",
+            "scenarios": ["scenario.boundary.discover"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Discover the right check"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "partial", "package": "package.discover"}}
+    },
+    "rule.discover": {
+      "kind": "rule",
+      "description": "Discover the right check.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Help, machine-readable capabilities and skill guidance must agree on available profiles, inputs, alternative routes and limits without starting workers.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.discover": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.discover": {
+      "kind": "scenario",
+      "description": "A Rust project needs to check an architecture rule.",
+      "scenario": {
+        "category": "normal",
+        "given": "A Rust project needs to check an architecture rule.",
+        "when": "Discover the right check.",
+        "then": "Distinguish mapping, Guard and host tests from supported native profiles."
+      }
+    },
+    "scenario.boundary.discover": {
+      "kind": "scenario",
+      "description": "The user asks for dynamic dispatch from a package declaration.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The user asks for dynamic dispatch from a package declaration.",
+        "when": "Discover the right check.",
+        "then": "State the unsupported claim and require independent behavioral evidence."
+      }
+    },
+    "component.integration": {
+      "kind": "component",
+      "description": "Apply the optional Guard prerequisite before workflow acceptance.",
+      "maturity": "specified",
+      "interfaces": ["action.accept"],
+      "boundary": {
+        "responsibility": "Apply the optional Guard prerequisite before workflow acceptance.",
+        "rationale": "Evidence, authority and an architecture report answer different questions.",
+        "excludes": ["Automatically authorizing work or accepting a worker submission."]
+      }
+    },
+    "action.accept": {
+      "kind": "action",
+      "description": "Accept guarded work.",
+      "maturity": "specified",
+      "behavior": "Only rechecking the integrated HEAD and passing the ordinary revision-bound evidence and authorization gates can admit a guarded acceptance event.",
+      "contract": {
+        "input": {"event": {"type": "object"}, "policy": {"type": "object"}, "host": {"type": "object"}, "journal": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Only rechecking the integrated HEAD and passing the ordinary revision-bound evidence and authorization gates can admit a guarded acceptance event."],
+        "external_effects": ["Recheck Guard, then submit the acceptance event for conditional journal publication."],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": true,
+            "rationale": "Only the current host can authorize the exact accepted revision.",
+            "scenarios": ["scenario.boundary.accept"]
+          },
+          "idempotency": {
+            "relevant": true,
+            "rationale": "A retry must not reuse stale success or duplicate acceptance.",
+            "scenarios": ["scenario.boundary.accept"]
+          },
+          "concurrency": {
+            "relevant": true,
+            "rationale": "Recheck mutable inputs before publishing the decision.",
+            "scenarios": ["scenario.concurrency.accept"]
+          },
+          "atomicity": {"relevant": true, "rationale": "An interruption must not preserve a false success.", "scenarios": ["scenario.boundary.accept"]},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Guard passes but the host approval is absent, or the tree is dirty.",
+            "scenarios": ["scenario.boundary.accept"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Accept guarded work"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "existing", "package": "package.guard"}}
+    },
+    "rule.accept": {
+      "kind": "rule",
+      "description": "Accept guarded work.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only rechecking the integrated HEAD and passing the ordinary revision-bound evidence and authorization gates can admit a guarded acceptance event.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.accept": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.accept": {
+      "kind": "scenario",
+      "description": "The host supplies current evidence, a matching approval and an integrated candidate with a passing Guard report.",
+      "scenario": {
+        "category": "normal",
+        "given": "The host supplies current evidence, a matching approval and an integrated candidate with a passing Guard report.",
+        "when": "Accept guarded work.",
+        "then": "Append the authorized acceptance once."
+      }
+    },
+    "scenario.boundary.accept": {
+      "kind": "scenario",
+      "description": "Guard passes but the host approval is absent, or the tree is dirty.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Guard passes but the host approval is absent, or the tree is dirty.",
+        "when": "Accept guarded work.",
+        "then": "Stop before accepting the event. A blocked check confers no authority."
+      }
+    },
+    "scenario.concurrency.accept": {
+      "kind": "scenario",
+      "description": "The journal revision changes while Guard runs.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "The journal revision changes while Guard runs.",
+        "when": "Accept guarded work.",
+        "then": "Reject stale publication without overwriting the journal."
+      }
+    },
+    "scenario.evidence.accept": {
+      "kind": "scenario",
+      "description": "Approval and Guard pass but one receipt is absent.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A real integrated journal has a passing guarded candidate and valid approval. One required receipt is missing.",
+        "when": "Submit the acceptance event.",
+        "then": "Keep acceptance UNKNOWN and the journal head unchanged. Restore that receipt alone and require acceptance."
+      }
+    },
+    "scenario.concurrency.guard": {
+      "kind": "scenario",
+      "description": "The policy, active branch or resolved base changes during a check.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "The policy, active branch or resolved base changes during a check.",
+        "when": "Gate integration.",
+        "then": "A drift finding prevents a successful result."
+      }
+    },
+    "component.repository": {
+      "kind": "component",
+      "description": "Read Git objects at the selected revision.",
+      "maturity": "specified",
+      "interfaces": ["action.snapshot"],
+      "boundary": {
+        "responsibility": "Read Git objects at the selected revision.",
+        "rationale": "Two consumers need the same byte and path semantics.",
+        "excludes": ["Installing Guard, running tests or accepting a workflow."]
+      }
+    },
+    "action.snapshot": {
+      "kind": "action",
+      "description": "Read a Git candidate.",
+      "maturity": "specified",
+      "behavior": "Materialize the requested Git tree using literal paths and raw blobs independently of policy and unrelated working files. An incomplete read cannot pass.",
+      "contract": {
+        "input": {"repository": {"type": "string"}, "selection": {"type": "object"}, "paths": {"type": "array", "items": {"type": "string"}}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Materialize the requested Git tree using literal paths and raw blobs independently of policy and unrelated working files. An incomplete read cannot pass."],
+        "external_effects": ["Run read-only Git queries, materialize transient copies and allow Git to write tree objects for an index selection."],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": true, "rationale": "Branches can move after selection.", "scenarios": ["scenario.concurrency.snapshot"]},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A pinned file is unavailable or the path escapes its declared tree.",
+            "scenarios": ["scenario.boundary.snapshot"]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Architecture checks / Read a Git candidate"}}],
+      "annotations": {"gdd.roadmap": {"baseline": "partial", "package": "package.snapshot"}}
+    },
+    "rule.snapshot": {
+      "kind": "rule",
+      "description": "Read a Git candidate.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Materialize the requested Git tree using literal paths and raw blobs independently of policy and unrelated working files. An incomplete read cannot pass.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.snapshot": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.snapshot": {
+      "kind": "scenario",
+      "description": "Index, commit and working files differ.",
+      "scenario": {
+        "category": "normal",
+        "given": "Index, commit and working files differ.",
+        "when": "Read a Git candidate.",
+        "then": "Read only the chosen bytes at the resolved tree identity."
+      }
+    },
+    "scenario.boundary.snapshot": {
+      "kind": "scenario",
+      "description": "A pinned file is unavailable or the path escapes its declared tree.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A pinned file is unavailable or the path escapes its declared tree.",
+        "when": "Read a Git candidate.",
+        "then": "Reject the selection without falling back to working files."
+      }
+    },
+    "scenario.concurrency.snapshot": {
+      "kind": "scenario",
+      "description": "A branch moves while reading blobs.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "A branch moves while reading blobs.",
+        "when": "Read a Git candidate.",
+        "then": "Do not mix snapshots."
+      }
+    },
+    "scenario.route.discover": {"kind": "scenario", "description": "A client selects the advertised Rust profile.", "scenario": {"category": "boundary", "given": "A client selects the advertised Rust profile.", "when": "Discover the right check.", "then": "The advertised name reaches the implemented observer."}},
+    "scenario.target.assess": {"kind": "scenario", "description": "The rust_architecture test target changes.", "scenario": {"category": "boundary", "given": "The rust_architecture test target changes.", "when": "Assess a boundary.", "then": "Reopen action.assess even when the file has another owner."}},
+    "scenario.target.accept": {"kind": "scenario", "description": "The rust_focus_local_host test target changes.", "scenario": {"category": "boundary", "given": "The rust_focus_local_host test target changes.", "when": "Accept guarded work.", "then": "Reopen action.accept even when the file has another owner."}},
+    "scenario.target.snapshot": {"kind": "scenario", "description": "The rust_focus_local_host test target changes.", "scenario": {"category": "boundary", "given": "The rust_focus_local_host test target changes.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot even when the file has another owner."}},
+    "scenario.target.guard": {"kind": "scenario", "description": "The rust_guard_acceptance test target changes.", "scenario": {"category": "boundary", "given": "The rust_guard_acceptance test target changes.", "when": "Gate integration.", "then": "Reopen action.guard even when the file has another owner."}},
+    "scenario.target.capture": {"kind": "scenario", "description": "The rust_implementation_gaps test target changes.", "scenario": {"category": "boundary", "given": "The rust_implementation_gaps test target changes.", "when": "Capture facts.", "then": "Reopen action.capture even when the file has another owner."}},
+    "scenario.target.rust": {"kind": "scenario", "description": "The rust_layers test target changes.", "scenario": {"category": "boundary", "given": "The rust_layers test target changes.", "when": "Observe Rust packages.", "then": "Reopen action.rust even when the file has another owner."}},
+    "scenario.assignment.guard": {"kind": "scenario", "description": "A passing subset omits or reassigns the protected-mode test.", "scenario": {"category": "boundary", "given": "A passing subset omits or reassigns the protected-mode test.", "when": "Gate integration.", "then": "Reject the changed assignment before issuing any evidence."}},
+    "scenario.artifact.discover": {"kind": "scenario", "description": "A previous review uses the same skill but a different binary or checkout.", "scenario": {"category": "boundary", "given": "A previous review uses the same skill but a different binary or checkout.", "when": "Discover the right check.", "then": "Reject the review before attestation."}},
+    "scenario.namesake.guard": {"kind": "scenario", "description": "Only another test target reports the expected name.", "scenario": {"category": "boundary", "given": "Only another test target reports the expected name.", "when": "Gate integration.", "then": "Reject the missing result in its owning target."}},
+    "scenario.transcript.discover": {"kind": "scenario", "description": "The archived review changes after approval.", "scenario": {"category": "boundary", "given": "The archived review changes after approval.", "when": "Discover the right check.", "then": "Reopen discovery on missing or changed review bytes."}},
+    "scenario.matrix.capture": {"kind": "scenario", "description": "A reviewed target loses its coverage expectation.", "scenario": {"category": "boundary", "given": "A reviewed target loses its coverage expectation.", "when": "Capture facts.", "then": "Reject the unmapped target independently of workspace bindings."}},
+    "scenario.rebuild.snapshot": {"kind": "scenario", "description": "A frozen checkout omits a skill generator input.", "scenario": {"category": "boundary", "given": "A frozen checkout omits a skill generator input.", "when": "Read a Git candidate.", "then": "Require reproducible offline synchronization and template drift detection."}},
+    "scenario.buildinput.manifest.capture": {"kind": "scenario", "description": "A build or verification input changes at Cargo.toml.", "scenario": {"category": "boundary", "given": "A build or verification input changes at Cargo.toml.", "when": "Capture facts.", "then": "Reopen action.capture and its consumers."}},
+    "scenario.buildinput.manifest.snapshot": {"kind": "scenario", "description": "The shared build uses a different Cargo.toml.", "scenario": {"category": "boundary", "given": "The shared build uses a different Cargo.toml.", "when": "Read a Git candidate.", "then": "Recheck the candidate and build identity."}},
+    "scenario.buildinput.lock.capture": {"kind": "scenario", "description": "A build or verification input changes at Cargo.lock.", "scenario": {"category": "boundary", "given": "A build or verification input changes at Cargo.lock.", "when": "Capture facts.", "then": "Reopen action.capture and its consumers."}},
+    "scenario.buildinput.lock.snapshot": {"kind": "scenario", "description": "The shared build uses a different Cargo.lock.", "scenario": {"category": "boundary", "given": "The shared build uses a different Cargo.lock.", "when": "Read a Git candidate.", "then": "Recheck the candidate and build identity."}},
+    "scenario.buildinput.template.snapshot": {"kind": "scenario", "description": "A build or verification input changes at skills/gdd/scripts/catalog.template.", "scenario": {"category": "boundary", "given": "A build or verification input changes at skills/gdd/scripts/catalog.template.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.generator.snapshot": {"kind": "scenario", "description": "A build or verification input changes at skills/gdd/scripts/src/sync.rs.", "scenario": {"category": "boundary", "given": "A build or verification input changes at skills/gdd/scripts/src/sync.rs.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.toolchain.snapshot": {"kind": "scenario", "description": "A build or verification input changes at skills/gdd/scripts/Cargo.lock.", "scenario": {"category": "boundary", "given": "A build or verification input changes at skills/gdd/scripts/Cargo.lock.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.builder.snapshot": {"kind": "scenario", "description": "A build or verification input changes at skills/gdd/scripts/Cargo.toml.", "scenario": {"category": "boundary", "given": "A build or verification input changes at skills/gdd/scripts/Cargo.toml.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.agent.discover": {"kind": "scenario", "description": "A build or verification input changes at skills/gdd/agents/openai.yaml.", "scenario": {"category": "boundary", "given": "A build or verification input changes at skills/gdd/agents/openai.yaml.", "when": "Discover the right check.", "then": "Reopen action.discover and its consumers."}},
+    "scenario.buildinput.schema.discover": {"kind": "scenario", "description": "A build or verification input changes at schemas/validator-inputs.schema.json.", "scenario": {"category": "boundary", "given": "A build or verification input changes at schemas/validator-inputs.schema.json.", "when": "Discover the right check.", "then": "Reopen action.discover and its consumers."}},
+    "scenario.buildinput.inventory.snapshot": {"kind": "scenario", "description": "A build or verification input changes at verification/architecture/inventory.json.", "scenario": {"category": "boundary", "given": "A build or verification input changes at verification/architecture/inventory.json.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.inventory.capture": {"kind": "scenario", "description": "The reviewed verification basis changes at verification/architecture/inventory.json.", "scenario": {"category": "boundary", "given": "The reviewed verification basis changes at verification/architecture/inventory.json.", "when": "Capture facts.", "then": "Recheck all captured facts."}},
+    "scenario.buildinput.compiler.capture": {"kind": "scenario", "description": "A build or verification input changes at tests/fixtures/architecture_build.rs.", "scenario": {"category": "boundary", "given": "A build or verification input changes at tests/fixtures/architecture_build.rs.", "when": "Capture facts.", "then": "Reopen action.capture and its consumers."}},
+    "scenario.buildinput.compiler.snapshot": {"kind": "scenario", "description": "The shared build uses a different tests/fixtures/architecture_build.rs.", "scenario": {"category": "boundary", "given": "The shared build uses a different tests/fixtures/architecture_build.rs.", "when": "Read a Git candidate.", "then": "Recheck the candidate and build identity."}},
+    "scenario.buildinput.witness.snapshot": {"kind": "scenario", "description": "A build or verification input changes at tests/rust_build_chain.rs.", "scenario": {"category": "boundary", "given": "A build or verification input changes at tests/rust_build_chain.rs.", "when": "Read a Git candidate.", "then": "Reopen action.snapshot and its consumers."}},
+    "scenario.buildinput.witness.capture": {"kind": "scenario", "description": "The reviewed verification basis changes at tests/rust_build_chain.rs.", "scenario": {"category": "boundary", "given": "The reviewed verification basis changes at tests/rust_build_chain.rs.", "when": "Capture facts.", "then": "Recheck all captured facts."}},
+    "scenario.redirect.guard": {"kind": "scenario", "description": "Cargo maps a reviewed name to another file.", "scenario": {"category": "boundary", "given": "Cargo maps a reviewed name to another file.", "when": "Gate integration.", "then": "Reject the changed target before executing any tests."}},
+    "scenario.cache.snapshot": {"kind": "scenario", "description": "A failing edit preserves its modification time.", "scenario": {"category": "boundary", "given": "A failing edit preserves its modification time.", "when": "Read a Git candidate.", "then": "Build in an empty directory and observe the failure."}},
+    "scenario.limit.discover": {"kind": "scenario", "description": "A review exceeds 8 MiB.", "scenario": {"category": "boundary", "given": "A review exceeds 8 MiB.", "when": "Discover the right check.", "then": "Reject before running checks and leave the destination absent."}},
+    "scenario.chain.accept": {"kind": "scenario", "description": "A retained receipt or test mapping changes.", "scenario": {"category": "boundary", "given": "A retained receipt or test mapping changes.", "when": "Accept guarded work.", "then": "Reopen approval on digest mismatch."}},
+    "scenario.skill.discover": {"kind": "scenario", "description": "A worker relies on the portable skill.", "scenario": {"category": "boundary", "given": "A worker relies on the portable skill.", "when": "Discover the right check.", "then": "A guidance change requires fresh discovery review."}},
+    "scenario.provider.align": {"kind": "scenario", "description": "A producer supplies a valid source ID.", "scenario": {"category": "boundary", "given": "A producer supplies a valid source ID.", "when": "Align external observations.", "then": "Admit the source and preserve its identity in alignment."}},
+    "scenario.branch.guard": {"kind": "scenario", "description": "A branch changes at a fixed commit.", "scenario": {"category": "boundary", "given": "A branch changes at a fixed commit.", "when": "Gate integration.", "then": "Resolve the active branch again before reusing a result."}},
+    "scenario.installation.guard": {"kind": "scenario", "description": "An installed policy selects a different boundary.", "scenario": {"category": "boundary", "given": "An installed policy selects a different boundary.", "when": "Gate integration.", "then": "Recheck the installed selection and its inputs."}},
+    "scenario.inventory.snapshot": {"kind": "scenario", "description": "The worker sees fewer files than the verifier.", "scenario": {"category": "boundary", "given": "The worker sees fewer files than the verifier.", "when": "Read a Git candidate.", "then": "Include test and dependency inputs and detect membership drift."}},
+    "scenario.fresh.accept": {"kind": "scenario", "description": "A file outside the worker brief changes after verification.", "scenario": {"category": "boundary", "given": "A file outside the worker brief changes after verification.", "when": "Accept guarded work.", "then": "Reject stale evidence and leave the integrated journal unaccepted."}},
+    "scenario.coverage.capture": {"kind": "scenario", "description": "A rule has a code location outside the affected action basis.", "scenario": {"category": "boundary", "given": "A rule has a code location outside the affected action basis.", "when": "Capture facts.", "then": "Report missing implementation coverage even when structural checks succeed."}},
+    "scenario.checks.accept": {"kind": "scenario", "description": "The reviewed set of control tests changes.", "scenario": {"category": "boundary", "given": "The reviewed set of control tests changes.", "when": "Accept guarded work.", "then": "Require new execution evidence before acceptance."}},
+    "scenario.mode.snapshot": {"kind": "scenario", "description": "An executable script loses permission without a byte change.", "scenario": {"category": "boundary", "given": "An executable script loses permission without a byte change.", "when": "Read a Git candidate.", "then": "Change the snapshot revision and invalidate the old result."}},
+    "scenario.selection.snapshot": {"kind": "scenario", "description": "A mode-aware verification policy is required.", "scenario": {"category": "boundary", "given": "A mode-aware verification policy is required.", "when": "Read a Git candidate.", "then": "Reassess the complete selection including execution metadata."}},
+    "scenario.head.accept": {"kind": "scenario", "description": "A clean commit adds a file outside the Guard list inside a selected tree.", "scenario": {"category": "boundary", "given": "A clean commit adds a file outside the Guard list inside a selected tree.", "when": "Accept guarded work.", "then": "Reject the retained host snapshot without advancing the journal."}},
+    "scenario.permission.accept": {"kind": "scenario", "description": "A verified checker loses permission to execute its input.", "scenario": {"category": "boundary", "given": "A verified checker loses permission to execute its input.", "when": "Accept guarded work.", "then": "Leave approval open until the checked mode is restored."}},
+    "scenario.isolation.accept": {"kind": "scenario", "description": "Review preparation changes code before a passing check and cleanup.", "scenario": {"category": "boundary", "given": "Review preparation changes code before a passing check and cleanup.", "when": "Accept guarded work.", "then": "Stop before testing or publishing the wrong candidate."}},
+    "scenario.cases.discover": {"kind": "scenario", "description": "A required mutation case disappears while its aggregate still passes.", "scenario": {"category": "boundary", "given": "A required mutation case disappears while its aggregate still passes.", "when": "Discover the right check.", "then": "Reject missing, repeated or unrelated case results before attestation."}},
+    "scenario.map.capture": {"kind": "scenario", "description": "A verification file changes without an implementation expectation.", "scenario": {"category": "boundary", "given": "A verification file changes without an implementation expectation.", "when": "Capture facts.", "then": "Require a gap for the changed path and an independent impact prediction."}},
+    "scenario.mode.capture": {"kind": "scenario", "description": "Only execute permissions on a bound file change.", "scenario": {"category": "boundary", "given": "Only execute permissions on a bound file change.", "when": "Capture facts.", "then": "Reopen the consuming actions in trusted and ordinary comparisons."}},
+    "scenario.locator.capture": {"kind": "scenario", "description": "A published locator reports impossible execute bits.", "scenario": {"category": "boundary", "given": "A published locator reports impossible execute bits.", "when": "Capture facts.", "then": "Reject invalid mode metadata."}},
+    "scenario.metadata.capture": {"kind": "scenario", "description": "A file binding includes executable metadata.", "scenario": {"category": "boundary", "given": "A file binding includes executable metadata.", "when": "Capture facts.", "then": "Preserve its content digest and compare execution metadata separately."}},
+    "scenario.protect.guard": {"kind": "scenario", "description": "A protected file changes Git mode without changing bytes.", "scenario": {"category": "boundary", "given": "A protected file changes Git mode without changing bytes.", "when": "Gate integration.", "then": "Block the ordinary check on both a commit and the index."}},
+    "scenario.fault.guard": {"kind": "scenario", "description": "A status exit code defect is substituted for the branch identity fault.", "scenario": {"category": "boundary", "given": "A status exit code defect is substituted for the branch identity fault.", "when": "Gate integration.", "then": "Reject the changed mutation manifest before attestation."}},
+    "scenario.fault.align": {"kind": "scenario", "description": "The valid import fault is replaced by another experiment.", "scenario": {"category": "boundary", "given": "The valid import fault is replaced by another experiment.", "when": "Align external observations.", "then": "Require the independently pinned import mutation."}},
+    "scenario.suite.capture": {"kind": "scenario", "description": "The shared suite changes for capture.", "scenario": {"category": "boundary", "given": "The shared suite changes for capture.", "when": "Capture facts.", "then": "Reassess the check and its consumers."}},
+    "scenario.host.capture": {"kind": "scenario", "description": "The shared host changes for capture.", "scenario": {"category": "boundary", "given": "The shared host changes for capture.", "when": "Capture facts.", "then": "Reassess the check and its consumers."}},
+    "scenario.suite.snapshot": {"kind": "scenario", "description": "The shared suite changes for snapshot.", "scenario": {"category": "boundary", "given": "The shared suite changes for snapshot.", "when": "Read a Git candidate.", "then": "Reassess the check and its consumers."}},
+    "scenario.host.snapshot": {"kind": "scenario", "description": "The shared host changes for snapshot.", "scenario": {"category": "boundary", "given": "The shared host changes for snapshot.", "when": "Read a Git candidate.", "then": "Reassess the check and its consumers."}}
+  },
+  "edges": [
+    {"id": "edge.owner.capture", "from": "action.capture", "to": "component.observation", "relation": "owned_by"},
+    {"id": "edge.constrain.capture", "from": "rule.capture", "to": "action.capture", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.capture", "from": "scenario.normal.capture", "to": "action.capture", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.capture", "from": "scenario.normal.capture", "to": "rule.capture", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.capture", "from": "scenario.boundary.capture", "to": "action.capture", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.capture", "from": "scenario.boundary.capture", "to": "rule.capture", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.concurrency.capture", "from": "scenario.concurrency.capture", "to": "action.capture", "relation": "exercises"},
+    {"id": "edge.verify.scenario.concurrency.capture", "from": "scenario.concurrency.capture", "to": "rule.capture", "relation": "verifies"},
+    {"id": "edge.owner.python", "from": "action.python", "to": "component.observation", "relation": "owned_by"},
+    {"id": "edge.constrain.python", "from": "rule.python", "to": "action.python", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.python", "from": "scenario.normal.python", "to": "action.python", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.python", "from": "scenario.normal.python", "to": "rule.python", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.python", "from": "scenario.boundary.python", "to": "action.python", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.python", "from": "scenario.boundary.python", "to": "rule.python", "relation": "verifies"},
+    {"id": "edge.owner.rust", "from": "action.rust", "to": "component.observation", "relation": "owned_by"},
+    {"id": "edge.constrain.rust", "from": "rule.rust", "to": "action.rust", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.rust", "from": "scenario.normal.rust", "to": "action.rust", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.rust", "from": "scenario.normal.rust", "to": "rule.rust", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.rust", "from": "scenario.boundary.rust", "to": "action.rust", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.rust", "from": "scenario.boundary.rust", "to": "rule.rust", "relation": "verifies"},
+    {"id": "edge.owner.align", "from": "action.align", "to": "component.observation", "relation": "owned_by"},
+    {"id": "edge.constrain.align", "from": "rule.align", "to": "action.align", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.align", "from": "scenario.normal.align", "to": "action.align", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.align", "from": "scenario.normal.align", "to": "rule.align", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.align", "from": "scenario.boundary.align", "to": "action.align", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.align", "from": "scenario.boundary.align", "to": "rule.align", "relation": "verifies"},
+    {"id": "edge.owner.assess", "from": "action.assess", "to": "component.policy", "relation": "owned_by"},
+    {"id": "edge.constrain.assess", "from": "rule.assess", "to": "action.assess", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.assess", "from": "scenario.normal.assess", "to": "action.assess", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.assess", "from": "scenario.normal.assess", "to": "rule.assess", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.assess", "from": "scenario.boundary.assess", "to": "action.assess", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.assess", "from": "scenario.boundary.assess", "to": "rule.assess", "relation": "verifies"},
+    {"id": "edge.owner.guard", "from": "action.guard", "to": "component.policy", "relation": "owned_by"},
+    {"id": "edge.constrain.guard", "from": "rule.guard", "to": "action.guard", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.guard", "from": "scenario.normal.guard", "to": "action.guard", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.guard", "from": "scenario.normal.guard", "to": "rule.guard", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.guard", "from": "scenario.boundary.guard", "to": "action.guard", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.guard", "from": "scenario.boundary.guard", "to": "rule.guard", "relation": "verifies"},
+    {"id": "edge.owner.discover", "from": "action.discover", "to": "component.discovery", "relation": "owned_by"},
+    {"id": "edge.constrain.discover", "from": "rule.discover", "to": "action.discover", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.discover", "from": "scenario.normal.discover", "to": "action.discover", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.discover", "from": "scenario.normal.discover", "to": "rule.discover", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.discover", "from": "scenario.boundary.discover", "to": "action.discover", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.discover", "from": "scenario.boundary.discover", "to": "rule.discover", "relation": "verifies"},
+    {"id": "edge.owner.accept", "from": "action.accept", "to": "component.integration", "relation": "owned_by"},
+    {"id": "edge.constrain.accept", "from": "rule.accept", "to": "action.accept", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.accept", "from": "scenario.normal.accept", "to": "action.accept", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.accept", "from": "scenario.normal.accept", "to": "rule.accept", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.accept", "from": "scenario.boundary.accept", "to": "action.accept", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.accept", "from": "scenario.boundary.accept", "to": "rule.accept", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.concurrency.accept", "from": "scenario.concurrency.accept", "to": "action.accept", "relation": "exercises"},
+    {"id": "edge.verify.scenario.concurrency.accept", "from": "scenario.concurrency.accept", "to": "rule.accept", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.evidence.accept", "from": "scenario.evidence.accept", "to": "action.accept", "relation": "exercises"},
+    {"id": "edge.verify.scenario.evidence.accept", "from": "scenario.evidence.accept", "to": "rule.accept", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.concurrency.guard", "from": "scenario.concurrency.guard", "to": "action.guard", "relation": "exercises"},
+    {"id": "edge.verify.scenario.concurrency.guard", "from": "scenario.concurrency.guard", "to": "rule.guard", "relation": "verifies"},
+    {"id": "edge.owner.snapshot", "from": "action.snapshot", "to": "component.repository", "relation": "owned_by"},
+    {"id": "edge.constrain.snapshot", "from": "rule.snapshot", "to": "action.snapshot", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.snapshot", "from": "scenario.normal.snapshot", "to": "action.snapshot", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.snapshot", "from": "scenario.normal.snapshot", "to": "rule.snapshot", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.snapshot", "from": "scenario.boundary.snapshot", "to": "action.snapshot", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.snapshot", "from": "scenario.boundary.snapshot", "to": "rule.snapshot", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.concurrency.snapshot", "from": "scenario.concurrency.snapshot", "to": "action.snapshot", "relation": "exercises"},
+    {"id": "edge.verify.scenario.concurrency.snapshot", "from": "scenario.concurrency.snapshot", "to": "rule.snapshot", "relation": "verifies"},
+    {"id": "edge.accept.guard", "from": "action.accept", "to": "action.guard", "relation": "depends_on"},
+    {"id": "edge.guard.snapshot", "from": "action.guard", "to": "action.snapshot", "relation": "depends_on"},
+    {"id": "edge.python.capture", "from": "action.python", "to": "action.capture", "relation": "depends_on"},
+    {"id": "edge.rust.capture", "from": "action.rust", "to": "action.capture", "relation": "depends_on"},
+    {"id": "edge.align.capture", "from": "action.align", "to": "action.capture", "relation": "depends_on"},
+    {"id": "edge.assess.capture", "from": "action.assess", "to": "action.capture", "relation": "depends_on"},
+    {"id": "edge.exercises.scenario.route.discover", "relation": "exercises", "from": "scenario.route.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.route.discover", "relation": "verifies", "from": "scenario.route.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.target.assess", "relation": "exercises", "from": "scenario.target.assess", "to": "action.assess"},
+    {"id": "edge.verifies.scenario.target.assess", "relation": "verifies", "from": "scenario.target.assess", "to": "rule.assess"},
+    {"id": "edge.exercises.scenario.target.accept", "relation": "exercises", "from": "scenario.target.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.target.accept", "relation": "verifies", "from": "scenario.target.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.target.snapshot", "relation": "exercises", "from": "scenario.target.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.target.snapshot", "relation": "verifies", "from": "scenario.target.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.target.guard", "relation": "exercises", "from": "scenario.target.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.target.guard", "relation": "verifies", "from": "scenario.target.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.target.capture", "relation": "exercises", "from": "scenario.target.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.target.capture", "relation": "verifies", "from": "scenario.target.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.target.rust", "relation": "exercises", "from": "scenario.target.rust", "to": "action.rust"},
+    {"id": "edge.verifies.scenario.target.rust", "relation": "verifies", "from": "scenario.target.rust", "to": "rule.rust"},
+    {"id": "edge.exercises.scenario.assignment.guard", "relation": "exercises", "from": "scenario.assignment.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.assignment.guard", "relation": "verifies", "from": "scenario.assignment.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.artifact.discover", "relation": "exercises", "from": "scenario.artifact.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.artifact.discover", "relation": "verifies", "from": "scenario.artifact.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.namesake.guard", "relation": "exercises", "from": "scenario.namesake.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.namesake.guard", "relation": "verifies", "from": "scenario.namesake.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.transcript.discover", "relation": "exercises", "from": "scenario.transcript.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.transcript.discover", "relation": "verifies", "from": "scenario.transcript.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.matrix.capture", "relation": "exercises", "from": "scenario.matrix.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.matrix.capture", "relation": "verifies", "from": "scenario.matrix.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.rebuild.snapshot", "relation": "exercises", "from": "scenario.rebuild.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.rebuild.snapshot", "relation": "verifies", "from": "scenario.rebuild.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.manifest.capture", "relation": "exercises", "from": "scenario.buildinput.manifest.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.buildinput.manifest.capture", "relation": "verifies", "from": "scenario.buildinput.manifest.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.buildinput.manifest.snapshot", "relation": "exercises", "from": "scenario.buildinput.manifest.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.manifest.snapshot", "relation": "verifies", "from": "scenario.buildinput.manifest.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.lock.capture", "relation": "exercises", "from": "scenario.buildinput.lock.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.buildinput.lock.capture", "relation": "verifies", "from": "scenario.buildinput.lock.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.buildinput.lock.snapshot", "relation": "exercises", "from": "scenario.buildinput.lock.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.lock.snapshot", "relation": "verifies", "from": "scenario.buildinput.lock.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.template.snapshot", "relation": "exercises", "from": "scenario.buildinput.template.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.template.snapshot", "relation": "verifies", "from": "scenario.buildinput.template.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.generator.snapshot", "relation": "exercises", "from": "scenario.buildinput.generator.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.generator.snapshot", "relation": "verifies", "from": "scenario.buildinput.generator.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.toolchain.snapshot", "relation": "exercises", "from": "scenario.buildinput.toolchain.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.toolchain.snapshot", "relation": "verifies", "from": "scenario.buildinput.toolchain.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.builder.snapshot", "relation": "exercises", "from": "scenario.buildinput.builder.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.builder.snapshot", "relation": "verifies", "from": "scenario.buildinput.builder.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.agent.discover", "relation": "exercises", "from": "scenario.buildinput.agent.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.buildinput.agent.discover", "relation": "verifies", "from": "scenario.buildinput.agent.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.buildinput.schema.discover", "relation": "exercises", "from": "scenario.buildinput.schema.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.buildinput.schema.discover", "relation": "verifies", "from": "scenario.buildinput.schema.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.buildinput.inventory.snapshot", "relation": "exercises", "from": "scenario.buildinput.inventory.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.inventory.snapshot", "relation": "verifies", "from": "scenario.buildinput.inventory.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.inventory.capture", "relation": "exercises", "from": "scenario.buildinput.inventory.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.buildinput.inventory.capture", "relation": "verifies", "from": "scenario.buildinput.inventory.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.buildinput.compiler.capture", "relation": "exercises", "from": "scenario.buildinput.compiler.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.buildinput.compiler.capture", "relation": "verifies", "from": "scenario.buildinput.compiler.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.buildinput.compiler.snapshot", "relation": "exercises", "from": "scenario.buildinput.compiler.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.compiler.snapshot", "relation": "verifies", "from": "scenario.buildinput.compiler.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.witness.snapshot", "relation": "exercises", "from": "scenario.buildinput.witness.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.buildinput.witness.snapshot", "relation": "verifies", "from": "scenario.buildinput.witness.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.buildinput.witness.capture", "relation": "exercises", "from": "scenario.buildinput.witness.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.buildinput.witness.capture", "relation": "verifies", "from": "scenario.buildinput.witness.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.redirect.guard", "relation": "exercises", "from": "scenario.redirect.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.redirect.guard", "relation": "verifies", "from": "scenario.redirect.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.cache.snapshot", "relation": "exercises", "from": "scenario.cache.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.cache.snapshot", "relation": "verifies", "from": "scenario.cache.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.limit.discover", "relation": "exercises", "from": "scenario.limit.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.limit.discover", "relation": "verifies", "from": "scenario.limit.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.chain.accept", "relation": "exercises", "from": "scenario.chain.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.chain.accept", "relation": "verifies", "from": "scenario.chain.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.skill.discover", "relation": "exercises", "from": "scenario.skill.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.skill.discover", "relation": "verifies", "from": "scenario.skill.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.provider.align", "relation": "exercises", "from": "scenario.provider.align", "to": "action.align"},
+    {"id": "edge.verifies.scenario.provider.align", "relation": "verifies", "from": "scenario.provider.align", "to": "rule.align"},
+    {"id": "edge.exercises.scenario.branch.guard", "relation": "exercises", "from": "scenario.branch.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.branch.guard", "relation": "verifies", "from": "scenario.branch.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.installation.guard", "relation": "exercises", "from": "scenario.installation.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.installation.guard", "relation": "verifies", "from": "scenario.installation.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.inventory.snapshot", "relation": "exercises", "from": "scenario.inventory.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.inventory.snapshot", "relation": "verifies", "from": "scenario.inventory.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.fresh.accept", "relation": "exercises", "from": "scenario.fresh.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.fresh.accept", "relation": "verifies", "from": "scenario.fresh.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.coverage.capture", "relation": "exercises", "from": "scenario.coverage.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.coverage.capture", "relation": "verifies", "from": "scenario.coverage.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.checks.accept", "relation": "exercises", "from": "scenario.checks.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.checks.accept", "relation": "verifies", "from": "scenario.checks.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.mode.snapshot", "relation": "exercises", "from": "scenario.mode.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.mode.snapshot", "relation": "verifies", "from": "scenario.mode.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.selection.snapshot", "relation": "exercises", "from": "scenario.selection.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.selection.snapshot", "relation": "verifies", "from": "scenario.selection.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.head.accept", "relation": "exercises", "from": "scenario.head.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.head.accept", "relation": "verifies", "from": "scenario.head.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.permission.accept", "relation": "exercises", "from": "scenario.permission.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.permission.accept", "relation": "verifies", "from": "scenario.permission.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.isolation.accept", "relation": "exercises", "from": "scenario.isolation.accept", "to": "action.accept"},
+    {"id": "edge.verifies.scenario.isolation.accept", "relation": "verifies", "from": "scenario.isolation.accept", "to": "rule.accept"},
+    {"id": "edge.exercises.scenario.cases.discover", "relation": "exercises", "from": "scenario.cases.discover", "to": "action.discover"},
+    {"id": "edge.verifies.scenario.cases.discover", "relation": "verifies", "from": "scenario.cases.discover", "to": "rule.discover"},
+    {"id": "edge.exercises.scenario.map.capture", "relation": "exercises", "from": "scenario.map.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.map.capture", "relation": "verifies", "from": "scenario.map.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.mode.capture", "relation": "exercises", "from": "scenario.mode.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.mode.capture", "relation": "verifies", "from": "scenario.mode.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.locator.capture", "relation": "exercises", "from": "scenario.locator.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.locator.capture", "relation": "verifies", "from": "scenario.locator.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.metadata.capture", "relation": "exercises", "from": "scenario.metadata.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.metadata.capture", "relation": "verifies", "from": "scenario.metadata.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.protect.guard", "relation": "exercises", "from": "scenario.protect.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.protect.guard", "relation": "verifies", "from": "scenario.protect.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.fault.guard", "relation": "exercises", "from": "scenario.fault.guard", "to": "action.guard"},
+    {"id": "edge.verifies.scenario.fault.guard", "relation": "verifies", "from": "scenario.fault.guard", "to": "rule.guard"},
+    {"id": "edge.exercises.scenario.fault.align", "relation": "exercises", "from": "scenario.fault.align", "to": "action.align"},
+    {"id": "edge.verifies.scenario.fault.align", "relation": "verifies", "from": "scenario.fault.align", "to": "rule.align"},
+    {"id": "edge.exercises.scenario.suite.capture", "relation": "exercises", "from": "scenario.suite.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.suite.capture", "relation": "verifies", "from": "scenario.suite.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.host.capture", "relation": "exercises", "from": "scenario.host.capture", "to": "action.capture"},
+    {"id": "edge.verifies.scenario.host.capture", "relation": "verifies", "from": "scenario.host.capture", "to": "rule.capture"},
+    {"id": "edge.exercises.scenario.suite.snapshot", "relation": "exercises", "from": "scenario.suite.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.suite.snapshot", "relation": "verifies", "from": "scenario.suite.snapshot", "to": "rule.snapshot"},
+    {"id": "edge.exercises.scenario.host.snapshot", "relation": "exercises", "from": "scenario.host.snapshot", "to": "action.snapshot"},
+    {"id": "edge.verifies.scenario.host.snapshot", "relation": "verifies", "from": "scenario.host.snapshot", "to": "rule.snapshot"}
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "Architecture checks",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "aa65dfcca0f0ba7e70ccc17e4ab80b3bba3afdbdb05ffa929c3c1b95d12d5482"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

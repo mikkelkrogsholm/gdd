@@ -226,6 +226,47 @@ pub fn preview(model: &Path, run: &Path, contract: &Path) -> io::Result<Json> {
     preview_with_context(model, run, contract, None)
 }
 
+/// Read a bounded assignment from a host-supervised workflow. This never
+/// dispatches, transfers an attempt, settles a charge or starts a worker.
+pub fn supervised_brief(
+    model: &Path,
+    run: &Path,
+    package: &str,
+    attempt: &str,
+    limit: usize,
+    context: Option<&input::Value>,
+) -> io::Result<Json> {
+    let journal = workflow_run::load_journal(run)?;
+    let status = workflow_run::run_status(model, run, context)?;
+    if status.revision != journal.revision()
+        || status.state.status != RunPhase::Active
+        || !workflow_run::package_ready(&status.report, package)
+    {
+        return Err(invalid(
+            "Check the active workflow and current model before reading a brief.",
+        ));
+    }
+    let base = status
+        .state
+        .packages
+        .get(package)
+        .filter(|p| p.status == PackagePhase::Dispatched && p.attempt.as_deref() == Some(attempt))
+        .and_then(|p| p.base_code_revision.as_deref())
+        .ok_or_else(|| invalid("Expected a live dispatch for this package and attempt."))?;
+    // A Focus-owned run must keep its own reservation and recovery path.
+    match fs::symlink_metadata(run.join("focus.json")) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+        Ok(_) => {
+            return Err(invalid(
+                "Focus owns this run. Inspect its ledger and recovery status.",
+            ));
+        }
+    }
+    let plan = validation::to_json(journal.plan())?;
+    contract::brief(&plan, base, package, attempt, limit)
+}
+
 /// Reconcile the frozen plan with the same trusted context as workflow status.
 pub fn preview_with_context(
     model: &Path,
@@ -360,6 +401,7 @@ impl<'a> Job<'a> {
         let mut report = json!({"format":"gdd-focus-report/0.1","status":status,"packages":packages,"execution":self.contract.execution(),
             "contract_revision":self.ledger.contract_revision,"plan_revision":self.plan["revision"],
             "workflow_revision":self.status.revision,"code_revision":state.code_revision,
+            "acceptance_current":self.status.acceptance_current,
             "deadline_ms":self.ledger.deadline_ms,"spent_tokens":spent,"remaining_tokens":remaining,
             "overrun_tokens":spent.map(|n|n.saturating_sub(limits.total_tokens)),
             "completion":self.completion(remaining, now)?,

@@ -5,7 +5,7 @@
     "check.capture": {
       "kind": "check",
       "description": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version.",
-      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "spec_revision": "sha256:125b60a4dc09b807c09e9c5832b1fe97b23eca7eba5e38b285e7c5eb7437e0db",
       "scope": [
         "rule.capture",
         "scenario.normal.capture",
@@ -17,13 +17,15 @@
         "tests"
       ],
       "negative_controls": [
-        "same-id-and-dirty-tree"
+        "same-id-and-dirty-tree",
+        "unavailable-member",
+        "existing-publication"
       ]
     },
     "check.impact": {
       "kind": "check",
       "description": "Forward and reverse closures preserve direction, terminate on cycles and explain every reached consumer, product and associated check.",
-      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "spec_revision": "sha256:125b60a4dc09b807c09e9c5832b1fe97b23eca7eba5e38b285e7c5eb7437e0db",
       "scope": [
         "rule.impact",
         "scenario.normal.impact",
@@ -41,7 +43,7 @@
     "check.slice": {
       "kind": "check",
       "description": "A scoped read succeeds without unrelated payloads. Truncation names its boundary and a changed required object cannot silently pass. A detached JSON export must fit the reader's input depth.",
-      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "spec_revision": "sha256:125b60a4dc09b807c09e9c5832b1fe97b23eca7eba5e38b285e7c5eb7437e0db",
       "scope": [
         "rule.slice",
         "scenario.normal.slice",
@@ -60,7 +62,7 @@
     "check.compare": {
       "kind": "check",
       "description": "A changed provider or removed dependency reopens affected conclusions. Missing inputs stay unknown. A disconnected stable basis can be distinguished from proof.",
-      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "spec_revision": "sha256:125b60a4dc09b807c09e9c5832b1fe97b23eca7eba5e38b285e7c5eb7437e0db",
       "scope": [
         "rule.compare",
         "scenario.normal.compare",
@@ -78,7 +80,7 @@
     "check.view": {
       "kind": "check",
       "description": "The displayed graph preserves qualified IDs and declared endpoints and distinguishes uncertainty.",
-      "spec_revision": "sha256:93ed280cbc35726053b1aeb74f8be5fa173a39e9914aed53ccd9da0692a0205e",
+      "spec_revision": "sha256:125b60a4dc09b807c09e9c5832b1fe97b23eca7eba5e38b285e7c5eb7437e0db",
       "scope": [
         "rule.view",
         "scenario.normal.view",

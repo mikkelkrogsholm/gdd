@@ -1,0 +1,306 @@
+{
+  "format": "gdd-work-request/0.1",
+  "id": "work.architecture",
+  "objective": "Let a developer enforce a reviewed package boundary without changing existing Python or Graphify behavior.",
+  "implementation": "implementation.gdd",
+  "base_code_revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "packages": [
+    {
+      "id": "package.snapshot",
+      "scope": [
+        "action.snapshot"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/model/host.rs",
+        "src/guard/install.rs"
+      ],
+      "write_resources": [
+        "src/bundle.rs",
+        "src/bundle/repository.rs",
+        "src/guard/git.rs",
+        "src/guard/mod.rs",
+        "src/workspace/build.rs",
+        "src/workspace/validate.rs",
+        "tests/rust_workspace.rs"
+      ],
+      "workspace": "worktrees/architecture-snapshot",
+      "deliverables": [
+        "Move shared literal-path and raw-blob handling behind a neutral internal boundary. Preserve both public consumers."
+      ],
+      "integration_plan": "Run check.snapshot on two disposable Git repositories including the alternate hook index and exercise rust_workspace and rust_guard. Inspect module imports for policy coupling."
+    },
+    {
+      "id": "package.capture",
+      "scope": [
+        "action.capture"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/model/code_check/mod.rs",
+        "src/graphify/records.rs",
+        "schemas/code-observation.schema.json",
+        "schemas/observations.schema.json",
+        "Cargo.toml"
+      ],
+      "write_resources": [
+        "src/observation.rs",
+        "src/lib.rs",
+        "schemas/architecture-observation.schema.json",
+        "tests/rust_observation.rs"
+      ],
+      "workspace": "worktrees/architecture-capture",
+      "deliverables": [
+        "Lock the profile, relation and binding examples in claims.md as reviewed Rust fixtures before adapting either producer.",
+        "A typed, versioned fact boundary preserving relation, inventory and coverage.",
+        "Compatibility fixtures for the two existing formats."
+      ],
+      "integration_plan": "Run check.capture with round-trip, input-drift and malformed-fact controls. Reject mixed revisions and prove that the reader launches no producer."
+    },
+    {
+      "id": "package.python",
+      "scope": [
+        "action.python"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/observation.rs",
+        "src/model/code_check/runtime.rs",
+        "schemas/code-observation.schema.json",
+        "docs/python-imports.md"
+      ],
+      "write_resources": [
+        "src/model/code_check/mod.rs",
+        "src/model/code_check/inventory.rs",
+        "src/model/code_check/bindings.rs",
+        "src/python_imports/mod.rs",
+        "tests/code_check.rs"
+      ],
+      "workspace": "worktrees/architecture-python",
+      "deliverables": [
+        "Route existing Python import facts through the shared representation. Keep the public target and report unchanged."
+      ],
+      "integration_plan": "Run check.python against captured release fixtures, code_check and the Python import conformance cases. Compare witnesses, diagnostics and exit codes."
+    },
+    {
+      "id": "package.rust",
+      "scope": [
+        "action.rust"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/observation.rs",
+        "schemas/architecture-observation.schema.json",
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "write_resources": [
+        "src/rust_packages.rs",
+        "src/lib.rs",
+        "tests/rust_packages.rs"
+      ],
+      "workspace": "worktrees/architecture-rust",
+      "deliverables": [
+        "Read host-supplied format 1 Cargo metadata with package identities and a pinned manifest inventory.",
+        "Provide offline fixtures for aliases, unsupported scopes, drift and incomplete inventories."
+      ],
+      "integration_plan": "Run check.rust on reviewed local path declarations. Compare with the handwritten table and assert that no build script or subprocess ran in the observer."
+    },
+    {
+      "id": "package.align",
+      "scope": [
+        "action.align"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/observation.rs",
+        "src/graphify/records.rs",
+        "src/graphify/files.rs",
+        "schemas/observations.schema.json",
+        "docs/alignment.md"
+      ],
+      "write_resources": [
+        "src/graphify/alignment.rs",
+        "tests/rust_alignment.rs",
+        "tests/rust_graphify.rs"
+      ],
+      "workspace": "worktrees/architecture-align",
+      "deliverables": [
+        "Retain the public alignment output and expose reviewed matches as typed observations with an explicit confidence and direction basis."
+      ],
+      "integration_plan": "Run check.align and the Graphify import and alignment tests. Compare a known moved symbol, an unmapped helper, a shared implementation and ambiguous direction."
+    },
+    {
+      "id": "package.assess",
+      "scope": [
+        "action.assess"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/model.rs",
+        "src/projection.rs",
+        "schemas/gdd.schema.json",
+        "src/observation.rs",
+        "src/rust_packages.rs",
+        "src/python_imports/mod.rs",
+        "tests/code_check.rs"
+      ],
+      "write_resources": [
+        "src/model/code_check/bindings.rs",
+        "schemas/package-policy.schema.json",
+        "src/model/code_check/mod.rs",
+        "src/model/code_check/assess.rs",
+        "standard/VALIDATION.md",
+        "standard/FORMAT.md",
+        "tests/rust_boundary_rules.rs"
+      ],
+      "workspace": "worktrees/architecture-assess",
+      "deliverables": [
+        "Keep the imports-only core intact. Validate the pinned gdd-package-policy/0.1 companion file for package bans.",
+        "Return continuous source witnesses and scope-specific UNKNOWN results."
+      ],
+      "integration_plan": "Run check.assess against an independent closure oracle on every ordered pair, including self-bans. Test two distinct members within one component and the disconnected B1 and B2 example. Replay all Python checks. Verify ordinary projection, readiness and workflow planning, plus rejection of invalid policies and unsupported relation/profile pairs."
+    },
+    {
+      "id": "package.guard",
+      "scope": [
+        "action.guard",
+        "action.accept"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/graphify/alignment.rs",
+        "src/model/code_check/mod.rs",
+        "src/model/code_check/assess.rs",
+        "src/rust_packages.rs",
+        "src/observation.rs",
+        "schemas/package-policy.schema.json",
+        "tests/rust_workflow_run.rs",
+        "src/model/workflow/run.rs",
+        "src/cli/workflow.rs",
+        "examples/guard/policy.json"
+      ],
+      "write_resources": [
+        "src/guard/policy.rs",
+        "src/guard/mod.rs",
+        "src/guard/architecture.rs",
+        "src/guard/install.rs",
+        "src/guard/progress.rs",
+        "tests/rust_guard.rs",
+        "tests/rust_guard_worktrunk.rs",
+        "docs/guard.md"
+      ],
+      "workspace": "worktrees/architecture-guard",
+      "deliverables": [
+        "Opt in to package bans under a versioned Guard policy without requiring Graphify for a package-only policy.",
+        "Preserve old policies, per-check diagnostics and the independent guarded acceptance transition. Pin the implementation and reviewed bindings. Cover package selection in start and capture, rebind, branch and resolved base drift in status."
+      ],
+      "integration_plan": "Run check.guard and check.accept on fresh candidates, including the green-tests violation, stale reports, missing authority and replay. Independently withhold one receipt on a real integrated journal with current approval. A passing Guard outcome cannot override a blocked journal."
+    },
+    {
+      "id": "package.discover",
+      "scope": [
+        "action.discover"
+      ],
+      "read_resources": [
+        "verification/architecture/claims.md",
+        "verification/architecture/gdd.json",
+        "verification/architecture/records.json",
+        "src/bundle/repository.rs",
+        "src/observation.rs",
+        "tests/rust_observation.rs",
+        "tests/rust_packages.rs",
+        "src/rust_packages.rs",
+        "src/model/code_check/mod.rs",
+        "src/graphify/alignment.rs",
+        "src/guard/policy.rs",
+        "docs/guard.md"
+      ],
+      "write_resources": [
+        "src/main.rs",
+        "src/cli/check_code.rs",
+        "schemas/capabilities.schema.json",
+        "tests/rust_init.rs",
+        "tests/code_check.rs",
+        "docs/python-imports.md",
+        "docs/alignment.md",
+        "skills/gdd/SKILL.md",
+        "skills/gdd/references/existing-code.md",
+        "README.md",
+        "verification/workspace.json"
+      ],
+      "workspace": "worktrees/architecture-discover",
+      "deliverables": [
+        "Expose only implemented profiles and wire the Rust selection through the CLI. Keep unsupported responses explicit.",
+        "Document route selection in help, capabilities and the portable skill. Update the reviewed workspace bindings for moved symbols, capture, Rust and their tests."
+      ],
+      "integration_plan": "Run check.discover with an uninstructed reviewer on a disposable distribution. Bind the session and skill revision to the evidence. Exercise advertised profiles as installed, verify compatibility and check the rebuilt workspace. The lead separately tracks, regenerates and verifies distributed references on the release revision."
+    }
+  ],
+  "serialized": [
+    [
+      "package.snapshot",
+      "package.guard"
+    ],
+    [
+      "package.capture",
+      "package.python"
+    ],
+    [
+      "package.capture",
+      "package.rust"
+    ],
+    [
+      "package.capture",
+      "package.align"
+    ],
+    [
+      "package.python",
+      "package.assess"
+    ],
+    [
+      "package.rust",
+      "package.assess"
+    ],
+    [
+      "package.align",
+      "package.guard"
+    ],
+    [
+      "package.assess",
+      "package.guard"
+    ],
+    [
+      "package.guard",
+      "package.discover"
+    ]
+  ],
+  "integration": {
+    "owner": "actor.lead",
+    "checks": [
+      "check.accept",
+      "check.align",
+      "check.assess",
+      "check.capture",
+      "check.discover",
+      "check.guard",
+      "check.python",
+      "check.rust",
+      "check.snapshot"
+    ]
+  }
+}

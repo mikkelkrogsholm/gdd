@@ -140,7 +140,8 @@ unavailable (UNKNOWN). See [consumer input limits](docs/consumer-input-limits.md
 | parallel | Separate plan assessment of completeness declarations, base, locked contracts, read/write files, declared isolation, integration owner/checks, and serialization |
 | import.graphify | [The Graphify adapter](GRAPHIFY.md) validates the persisted graph schema or a selected historical profile, raw integrity, multiedges, references, direction, and observation projection. Unsupported schemas and unclear direction yield UNKNOWN |
 | visualization | [Offline renderer](VIEWER.md); `--view FILE` checks the exact artifact/profile against the current model revision. Without input/with an unknown profile: UNKNOWN |
-| check-code | [Static Python import observation](docs/python-imports.md) from current implementation-specific bindings and explicit forbid constraints; separate observation envelope, no project code execution |
+| capture-cargo | Seal host-provided metadata with a workspace inventory. Runs no Cargo command. |
+| check-code | Check [static Python imports](docs/python-imports.md) or [Rust package declarations](verification/architecture/layers/README.md) with reviewed bindings and explicit boundary rules. |
 
 Extensions use exact manifest versions and byte hashes. The generic declarative Draft 2020-12 profile checks `data_schema`, endpoints, and context/dependency/effect, including targets of active local schema references. There is no implicit substitutability with core kinds. Custom implementation readiness requires a separate profile and therefore yields UNKNOWN. Remote schema references are never fetched. Schema/data depth exceeding the runtime validator's capacity yields UNKNOWN. `--unsupported-extension example.sensors` makes missing consumer support explicit.
 
@@ -158,6 +159,16 @@ An action's owner or a common targeted rule alone does not pull sibling
 actions into the question gate. Direct dependencies, global rules and
 scenarios shared with the selected action still apply. See the
 [context rules](standard/AGENT-PROTOCOL.md).
+
+## Observe Rust package declarations
+
+Select `rust-package-declarations/0.1` with an explicit rule scope and an
+approved `--capture`. Use a targeted architecture rule referencing one
+digest-pinned policy file. A ban follows actual package IDs and returns
+a continuous witness for a violation. Passing this check establishes only
+the selected declaration boundary. Missing inputs leave it UNKNOWN.
+See the [working example](verification/architecture/layers/README.md)
+for the trusted capture steps and the limit on supported dependency kinds.
 
 ## Observe actual Python import relationships
 

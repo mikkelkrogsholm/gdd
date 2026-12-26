@@ -1,7 +1,7 @@
 //! A reference host for a bounded, explicitly inventoried local checkout.
 use super::{Job, Json, Path, fs, invalid, io, json, now_ms, parse};
 use crate::host::{
-    CodeSnapshot,
+    CodeSnapshot, VerificationInventory,
     process::{Execution, collect_group},
     snapshot_code,
 };
@@ -25,6 +25,7 @@ struct Policy {
     source: PathBuf,
     workspace_root: PathBuf,
     files: BTreeSet<String>,
+    verification_inventory: Option<VerificationInventory>,
     implementation_context: Json,
     #[serde(default)]
     startup: Vec<Check>,
@@ -35,6 +36,40 @@ struct Policy {
 }
 
 impl Policy {
+    fn snapshot(&self, root: &Path) -> io::Result<CodeSnapshot> {
+        let Some(policy) = &self.verification_inventory else {
+            return snapshot(root, &self.files);
+        };
+        let current = policy.snapshot(root)?;
+        if !current.files.keys().eq(self.files.iter()) {
+            return Err(invalid(
+                "The host file list must exactly cover the current verification inventory.",
+            ));
+        }
+        Ok(current)
+    }
+
+    fn copy_verified(&self, source: &Path, target: &Path, revision: &str) -> io::Result<()> {
+        // Validate paths on the source before creating even an empty selected root.
+        if self.snapshot(source)?.revision != revision {
+            return Err(invalid("The verification source changed before copying."));
+        }
+        if let Some(policy) = &self.verification_inventory {
+            for tree in &policy.trees {
+                fs::create_dir_all(target.join(tree))?;
+            }
+        }
+        copy_files(source, target, &self.files)?;
+        if self.snapshot(target)?.revision != revision
+            || self.snapshot(source)?.revision != revision
+        {
+            return Err(invalid(
+                "Verification inputs changed while preparing a host copy.",
+            ));
+        }
+        Ok(())
+    }
+
     fn context(&self, revision: &str) -> Json {
         let mut context = self.implementation_context.clone();
         context["code_revision"] = json!(revision);
@@ -48,6 +83,61 @@ struct Check {
     id: String,
     argv: Vec<String>,
     timeout_seconds: u64,
+    #[serde(default)]
+    findings: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+enum Finding {
+    Improvement {
+        summary: String,
+    },
+    Proposal {
+        summary: String,
+    },
+    Risk {
+        summary: String,
+    },
+    Blocker {
+        check: String,
+        observation: String,
+        consequence: String,
+    },
+}
+
+// Review output is evidence only. It never amends the plan or authorizes a retry.
+fn disposition(stdout: &str, plans: &Json) -> &'static str {
+    let Ok(items) = serde_json::from_str::<Vec<Finding>>(stdout) else {
+        return "invalid";
+    };
+    let mut decision = "clear";
+    for item in items {
+        match item {
+            Finding::Improvement { summary } | Finding::Proposal { summary }
+                if !summary.trim().is_empty() =>
+            {
+                if decision == "clear" {
+                    decision = "backlog";
+                }
+            }
+            Finding::Risk { summary } if !summary.trim().is_empty() => decision = "decision",
+            Finding::Blocker {
+                check,
+                observation,
+                consequence,
+            } if plans.get(&check).is_some()
+                && !observation.trim().is_empty()
+                && !consequence.trim().is_empty() =>
+            {
+                if decision != "decision" {
+                    decision = "blocked";
+                }
+            }
+            _ => return "invalid",
+        }
+    }
+    decision
 }
 
 #[derive(Serialize, Deserialize)]
@@ -103,13 +193,18 @@ fn read(path: &Path) -> io::Result<Json> {
     parse(&fs::read(path)?)
 }
 
-fn copy(source: &Path, target: &Path, files: &BTreeSet<String>) -> io::Result<()> {
-    let before = snapshot(source, files)?;
+fn copy_files(source: &Path, target: &Path, files: &BTreeSet<String>) -> io::Result<()> {
     for file in files {
         let destination = target.join(file);
         fs::create_dir_all(destination.parent().expect("file has parent"))?;
         fs::copy(source.join(file), destination)?;
     }
+    Ok(())
+}
+
+fn copy(source: &Path, target: &Path, files: &BTreeSet<String>) -> io::Result<()> {
+    let before = snapshot(source, files)?;
+    copy_files(source, target, files)?;
     if before != snapshot(target, files)? || before != snapshot(source, files)? {
         return Err(invalid(
             "Source files changed while the host was preparing a copy.",
@@ -219,6 +314,17 @@ impl LocalHost {
         }
         for packet in job.plan["packages"].as_array().expect("verified plan") {
             let id = packet["id"].as_str().expect("verified package");
+            if policy.verification_inventory.is_none()
+                && packet["check_plans"].as_object().is_some_and(|plans| {
+                    plans.values().any(|plan| {
+                        names(plan, "required_environment").any(|key| key == "gdd_inventory")
+                    })
+                })
+            {
+                return Err(invalid(format!(
+                    "Package {id} requires a host verification_inventory."
+                )));
+            }
             if policy.review.get(id).is_none_or(Vec::is_empty)
                 || ["read_resources", "write_resources"]
                     .into_iter()
@@ -229,6 +335,16 @@ impl LocalHost {
                     "Package {id} needs inventoried files and at least one approved review command."
                 )));
             }
+        }
+        if policy
+            .startup
+            .iter()
+            .chain(&policy.acceptance)
+            .chain(&policy.retry_review)
+            .chain(&policy.checkpoint_review)
+            .any(|check| check.findings)
+        {
+            return Err(invalid("Only package review commands can report findings."));
         }
         for check in policy
             .startup
@@ -275,7 +391,7 @@ impl LocalHost {
         } else {
             self.source.clone()
         };
-        if snapshot(&base, &self.policy.files)?.revision != revision {
+        if self.policy.snapshot(&base)?.revision != revision {
             return Err(invalid(
                 "The source inventory does not match the journal's code revision.",
             ));
@@ -423,9 +539,24 @@ impl LocalHost {
             }
             if checks.iter().all(|check| check["status"] == "pass") {
                 let base = base.expect("source passed");
-                copy(&base, workspace.path(), &self.policy.files)?;
+                let prepared = self.policy.copy_verified(&base, workspace.path(), revision);
+                checks.push(observation(
+                    "verification_copy",
+                    &prepared.as_ref().map(|_| ()),
+                ));
+            }
+            if checks.iter().all(|check| check["status"] == "pass") {
                 for check in &self.policy.startup {
                     let result = self.invoke(check, job, workspace.path(), revision, deadline)?;
+                    if !self
+                        .policy
+                        .snapshot(workspace.path())
+                        .is_ok_and(|s| s.revision == *revision)
+                    {
+                        checks.push(json!({"id":check.id,"status":"fail",
+                            "reason":"The startup command changed or invalidated the selected inputs."}));
+                        break;
+                    }
                     checks.push(json!({"id":check.id,"status":result["result"]["status"],
                     "reason":result["result"]["reason"].as_str().unwrap_or(
                         if result["result"]["status"] == "pass" { "Startup check passed." }
@@ -495,6 +626,10 @@ impl LocalHost {
             } else {
                 None
             };
+            let matches_inputs = |root: &Path| -> io::Result<bool> {
+                let input = snapshot(root, &files)?;
+                Ok(input.files == expected && input.execute_bits == base_inputs.execute_bits)
+            };
             fs::create_dir_all(&state)?;
             for artifact in [
                 "inspection.json",
@@ -521,7 +656,7 @@ impl LocalHost {
                 && info.files == files
                 && info.writes == writes
                 && exact_files(&info.workspace, &files).is_ok()
-                && snapshot(&info.workspace, &files)?.files == expected
+                && matches_inputs(&info.workspace)?
             {
                 info.workspace
             } else {
@@ -532,7 +667,7 @@ impl LocalHost {
                 if let Some((partial, paths)) = seed {
                     copy(&partial, worker.path(), &paths)?;
                 }
-                if snapshot(worker.path(), &files)?.files != expected {
+                if !matches_inputs(worker.path())? {
                     return Err(invalid(
                         "The prepared workspace differs from its reviewed inputs.",
                     ));
@@ -623,6 +758,9 @@ impl LocalHost {
         }
         let before = snapshot(&self.base(&info.base)?, &info.files)?;
         let after = snapshot(&info.workspace, &info.files)?;
+        if before.execute_bits != after.execute_bits {
+            return block("The worker changed executable permissions.");
+        }
         let changed: BTreeSet<_> = after
             .files
             .iter()
@@ -638,11 +776,10 @@ impl LocalHost {
         fs::create_dir(&submission)?;
         copy(&info.workspace, &submission, &changed)?;
         let submitted = snapshot(&submission, &changed)?;
-        if submitted
-            .files
-            .iter()
-            .any(|(p, hash)| after.files.get(p) != Some(hash))
-        {
+        if submitted.files.iter().any(|(p, hash)| {
+            after.files.get(p) != Some(hash)
+                || submitted.execute_bits.get(p) != after.execute_bits.get(p)
+        }) {
             return block("A worker file changed during inspection.");
         }
         bytes(
@@ -670,7 +807,9 @@ impl LocalHost {
         let changed: BTreeSet<_> = observed.keys().cloned().collect();
         let previous = snapshot(&self.base(&info.base)?, &changed)?;
         let submission = state.join("submission");
-        if observed != snapshot(&submission, &changed)?.files
+        let submitted = snapshot(&submission, &changed)?;
+        if observed != submitted.files
+            || submitted.execute_bits != previous.execute_bits
             || !changed.is_subset(&info.writes)
             || snapshot(&base, &changed)? != previous
         {
@@ -681,23 +820,48 @@ impl LocalHost {
         let roots = self.state.join("snapshots");
         fs::create_dir_all(&roots)?;
         let candidate = tempfile::tempdir_in(&roots)?;
-        copy(&base, candidate.path(), &self.policy.files)?;
+        self.policy
+            .copy_verified(&base, candidate.path(), revision)?;
         copy(&submission, candidate.path(), &changed)?;
-        let pin = snapshot(candidate.path(), &self.policy.files)?;
+        if snapshot(candidate.path(), &changed)? != submitted {
+            return Err(invalid("The submission changed while preparing review."));
+        }
+        let pin = self.policy.snapshot(candidate.path())?;
         let mut results = Vec::new();
         let mut pass = true;
+        let packet = job.plan["packages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["id"] == package)
+            .expect("verified package");
         for check in &self.policy.review[package] {
-            let result = self.invoke(
+            let mut result = self.invoke(
                 check,
                 job,
                 candidate.path(),
                 &pin.revision,
                 job.ledger.deadline_ms,
             )?;
-            pass &= result["result"]["status"] == "pass";
+            let unchanged = self
+                .policy
+                .snapshot(candidate.path())
+                .is_ok_and(|after| after == pin);
+            if check.findings {
+                let decision = disposition(
+                    result["result"]["stdout"].as_str().unwrap_or(""),
+                    &packet["check_plans"],
+                );
+                result["disposition"] = json!(decision);
+                pass &= matches!(decision, "clear" | "backlog");
+            }
+            result["input_unchanged"] = json!(unchanged);
+            pass &= unchanged && result["result"]["status"] == "pass";
             results.push(result);
+            if !unchanged {
+                break;
+            }
         }
-        pass &= snapshot(candidate.path(), &self.policy.files).is_ok_and(|after| after == pin);
         let receipt = state.join("review.json");
         bytes(
             &receipt,
@@ -713,10 +877,11 @@ impl LocalHost {
             let destination = self.snapshot_path(&pin.revision)?;
             if !destination.exists() {
                 let integrated = tempfile::tempdir_in(&roots)?;
-                copy(candidate.path(), integrated.path(), &self.policy.files)?;
+                self.policy
+                    .copy_verified(candidate.path(), integrated.path(), &pin.revision)?;
                 crate::rename_exclusive(integrated.path(), &destination)?;
             }
-            if snapshot(&destination, &self.policy.files)? != pin {
+            if self.policy.snapshot(&destination)? != pin {
                 return Err(invalid(
                     "The integrated snapshot differs from the reviewed candidate.",
                 ));
@@ -734,16 +899,16 @@ impl LocalHost {
         };
         let base = self.base(revision)?;
         let private = tempfile::tempdir()?;
-        copy(&base, private.path(), &self.policy.files)?;
+        self.policy.copy_verified(&base, private.path(), revision)?;
         let result = self.invoke(check, job, private.path(), revision, job.ledger.deadline_ms)?;
         bytes(&self.state.join("acceptance-check.json"), &result)?;
         if result["result"]["status"] != "pass"
             || self.base(revision)? != base
-            || snapshot(private.path(), &self.policy.files)?.revision != revision
+            || self.policy.snapshot(private.path())?.revision != revision
         {
             return Ok(json!({"host_context":null}));
         }
-        let context = parse(
+        let mut context = parse(
             result["result"]["stdout"]
                 .as_str()
                 .unwrap_or_default()
@@ -752,6 +917,21 @@ impl LocalHost {
         if context["code_revision"] != revision || context["policy"]["activity"] != "acceptance" {
             return Err(invalid(
                 "The acceptance checker must return a current acceptance host context.",
+            ));
+        }
+        if let Some(policy) = &self.policy.verification_inventory {
+            if context["environment"]["gdd_inventory"] != policy.identity() {
+                return Err(invalid(
+                    "The acceptance checker did not attest the configured inventory.",
+                ));
+            }
+            // The checker ran on a disposable copy. Recheck the retained integrated
+            // candidate on acceptance and on every later assessment.
+            context["verification_inventory"] =
+                json!({"root":base.canonicalize()?, "policy":policy});
+        } else if context.get("verification_inventory").is_some() {
+            return Err(invalid(
+                "Select the verification inventory in the trusted local host policy.",
             ));
         }
         Ok(json!({"host_context":context}))

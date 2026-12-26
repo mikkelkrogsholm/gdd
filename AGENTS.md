@@ -22,6 +22,14 @@ Start at the level the request needs. A design discussion can end with
 Model alone. Preserve the project's required checks at every level and
 bring decisions outside the agreed scope back to the user.
 
+## Finish the agreed work
+
+Freeze scope, required checks and verification level before dispatch. Review
+against that agreement. Record improvements and proposals separately. Hold
+concrete contract failures and unresolved material risks. Recheck the fix
+and affected dependencies, preserving every mandatory check. Stop at current
+acceptance. A new review needs changed evidence, a new risk or a new mandate.
+
 ## Using GDD or contributing to it
 
 If a user gave you this repository as a method for their own project, start

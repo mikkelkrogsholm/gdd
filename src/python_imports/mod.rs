@@ -32,6 +32,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use ruff_python_ast::{Expr, Stmt};
+use serde::Serialize;
 use serde_json::{Value, json};
 
 /// Python grammar used by the in-memory source observer.
@@ -93,6 +94,21 @@ pub fn analyze_imports_for_version(
     runtime_modules: &BTreeSet<String>,
     version: PythonVersion,
 ) -> Value {
+    let report = observe(sources, components, runtime_modules, version);
+    json!({
+        "imports": report.imports,
+        "edges": report.edges(report.sites(), components),
+        "diagnostics": report.diagnostics,
+        "inert_files": report.inert_files,
+    })
+}
+
+pub(crate) fn observe<'a>(
+    sources: &'a BTreeMap<String, Vec<u8>>,
+    components: &BTreeMap<String, String>,
+    runtime_modules: &'a BTreeSet<String>,
+    version: PythonVersion,
+) -> Report<'a> {
     let mut report = Report::default();
     let mut modules = Modules::new(sources, runtime_modules, version);
     let mut trees = Vec::new();
@@ -131,12 +147,10 @@ pub fn analyze_imports_for_version(
             },
         );
     }
-    json!({
-        "imports": sorted(report.imports),
-        "edges": sorted(report.edges),
-        "diagnostics": sorted(report.diagnostics),
-        "inert_files": modules.inert,
-    })
+    report.imports = sorted(report.imports);
+    report.diagnostics = sorted(report.diagnostics);
+    report.inert_files = modules.inert;
+    report
 }
 
 #[derive(Clone, Copy)]
@@ -229,14 +243,70 @@ impl<'a> Modules<'a> {
     }
 }
 
-#[derive(Default)]
-struct Report {
-    imports: Vec<Value>,
-    edges: Vec<Value>,
-    diagnostics: Vec<Value>,
+/// A local dependency can have several spellings at one statement. For example
+/// `import p.a, p.b` reaches the same package initializer through both names.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct ImportSite<'a> {
+    pub source_file: &'a str,
+    pub target_file: &'a str,
+    pub line: u64,
+    pub column: u64,
 }
 
-impl Report {
+#[derive(Serialize)]
+pub(crate) struct Edge<'a> {
+    pub from: &'a str,
+    pub to: &'a str,
+    pub source_file: &'a str,
+    pub line: u64,
+    pub column: u64,
+    pub module: &'a str,
+    target_file: &'a str,
+    statement: &'a str,
+}
+
+#[derive(Default)]
+pub(crate) struct Report<'a> {
+    pub imports: Vec<Value>,
+    pub diagnostics: Vec<Value>,
+    inert_files: BTreeSet<&'a str>,
+    spellings: BTreeMap<ImportSite<'a>, BTreeSet<(String, String)>>,
+}
+
+impl<'a> Report<'a> {
+    pub(crate) fn sites(&self) -> impl Iterator<Item = ImportSite<'a>> + '_ {
+        self.spellings.keys().copied()
+    }
+
+    /// Project the selected file dependencies onto the reviewed components.
+    pub(crate) fn edges<'s>(
+        &'s self,
+        sites: impl Iterator<Item = ImportSite<'s>>,
+        components: &'s BTreeMap<String, String>,
+    ) -> Vec<Edge<'s>> {
+        let mut edges = Vec::new();
+        for site in sites {
+            let [Some(from), Some(to)] = [site.source_file, site.target_file]
+                .map(|file| components.get(file).filter(|id| !id.is_empty()))
+            else {
+                continue;
+            };
+            for (module, statement) in &self.spellings[&site] {
+                edges.push(Edge {
+                    from,
+                    to,
+                    source_file: site.source_file,
+                    line: site.line,
+                    column: site.column,
+                    module,
+                    target_file: site.target_file,
+                    statement,
+                });
+            }
+        }
+        sorted(edges)
+    }
+
     fn diagnostic(
         &mut self,
         file: &str,
@@ -256,9 +326,9 @@ impl Report {
 
 struct Observer<'a, 'r> {
     file: &'a str,
-    components: &'a BTreeMap<String, String>,
-    modules: &'a Modules<'a>,
-    report: &'r mut Report,
+    components: &'r BTreeMap<String, String>,
+    modules: &'r Modules<'a>,
+    report: &'r mut Report<'a>,
 }
 
 struct Import<'a> {
@@ -274,7 +344,7 @@ impl<'a> Observer<'a, '_> {
             .diagnostic(self.file, self.components, Some(pos), code, message);
     }
 
-    fn record(&mut self, import: &Import<'_>, target: Option<&str>, external: bool) {
+    fn record(&mut self, import: &Import<'_>, target: Option<&'a str>, external: bool) {
         let Import {
             position,
             statement,
@@ -287,16 +357,21 @@ impl<'a> Observer<'a, '_> {
             "target_file": target, "external": external,
         }));
         let Some(target) = target else { return };
+        let site = ImportSite {
+            source_file: self.file,
+            target_file: target,
+            line: position.line as u64,
+            column: position.column as u64,
+        };
+        self.report
+            .spellings
+            .entry(site)
+            .or_default()
+            .insert(((*module).into(), (*statement).into()));
         let source_id = self.components.get(self.file).filter(|id| !id.is_empty());
         let target_id = self.components.get(target).filter(|id| !id.is_empty());
-        if let (Some(from), Some(to)) = (source_id, target_id) {
-            self.report
-                .edges
-                .push(json!({"from": from, "to": to, "source_file": self.file,
-                "line": position.line, "column": position.column, "module": module,
-                "target_file": target, "statement": statement}));
-        } else if target_id.is_some()
-            || (source_id.is_some() && !self.modules.inert.contains(target))
+        if (source_id.is_none() && target_id.is_some())
+            || (source_id.is_some() && target_id.is_none() && !self.modules.inert.contains(target))
         {
             self.diagnostic(
                 *position,
@@ -353,10 +428,11 @@ impl<'a> Observer<'a, '_> {
 
 // Preserve the reference observer's lexicographic ordering of ASCII-escaped,
 // sorted-key JSON, including supplementary-plane identifiers and path names.
-fn sorted(rows: Vec<Value>) -> Vec<Value> {
+fn sorted<T: Serialize>(rows: Vec<T>) -> Vec<T> {
     let mut indexed = BTreeMap::new();
     for row in rows {
-        let mut canonical = row.clone();
+        let mut canonical =
+            serde_json::to_value(&row).expect("Python observations serialize to JSON");
         canonical.sort_all_objects();
         let mut key = String::new();
         for c in canonical.to_string().chars() {

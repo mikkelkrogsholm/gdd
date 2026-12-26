@@ -1,0 +1,11 @@
+{
+  "format": "gdd-package-policy/0.1",
+  "project_id": "project.layers",
+  "rule_id": "rule.headless",
+  "profile": "rust-package-declarations/0.1",
+  "relation": "declares_package",
+  "policy": "forbid",
+  "reach": "transitive",
+  "from": "component.core",
+  "to": "component.viewer"
+}

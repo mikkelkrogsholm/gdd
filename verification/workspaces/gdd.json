@@ -3,8 +3,8 @@
   "project": {
     "id": "project.gdd.workspaces",
     "title": "Workspace contracts",
-    "goal": "Workspace contracts for developers and agents.",
-    "scope": "Reviewed public behavior of this part of GDD."
+    "goal": "Trace changes and reopen affected conclusions across independently versioned graphs.",
+    "scope": "Pinned inputs, bounded graph reads, reverse impact, reassessment and the native workspace view."
   },
   "nodes": {
     "component.workspaces": {
@@ -19,8 +19,8 @@
         "action.view"
       ],
       "boundary": {
-        "responsibility": "Workspace contracts.",
-        "rationale": "Isolate the versioned obligations of this interface.",
+        "responsibility": "Publish versioned member indexes and retrieve bounded slices with revision and evidence context.",
+        "rationale": "Every consumer needs the same identities, cutoffs and missing-input signals.",
         "excludes": [
           "Authority over other projects and evidence issued by other hosts."
         ]
@@ -46,7 +46,9 @@
         "postconditions": [
           "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version."
         ],
-        "external_effects": [],
+        "external_effects": [
+          "Read selected repository files and publish a new workspace index and its referenced objects."
+        ],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
@@ -56,9 +58,11 @@
             "scenarios": []
           },
           "idempotency": {
-            "relevant": false,
-            "rationale": "The same captured inputs yield the same decision.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "A fresh publication must not replace an earlier publication.",
+            "scenarios": [
+              "scenario.boundary.capture"
+            ]
           },
           "concurrency": {
             "relevant": false,
@@ -66,9 +70,11 @@
             "scenarios": []
           },
           "atomicity": {
-            "relevant": false,
-            "rationale": "The decision performs no writes.",
-            "scenarios": []
+            "relevant": true,
+            "rationale": "Incomplete inputs must not yield an apparently complete workspace.",
+            "scenarios": [
+              "scenario.boundary.capture"
+            ]
           },
           "boundaries": {
             "relevant": true,
@@ -138,9 +144,9 @@
       "description": "Two independent repositories use the same local ID and one working copy changes after capture.",
       "scenario": {
         "category": "boundary",
-        "given": "Two independent repositories use the same local ID and one working copy changes after capture.",
+        "given": "Two repositories use the same local ID. Working files change, a pinned member is unavailable or the destination already exists.",
         "when": "Bind graph-local identities to their source snapshot.",
-        "then": "Equal local IDs in different graphs stay distinct. A pinned Git source reads only the selected commit. Every answer names its version."
+        "then": "Report the independently qualified and pinned snapshots. Keep missing inputs visible and preserve earlier publications."
       }
     },
     "action.impact": {
@@ -797,19 +803,25 @@
       "id": "edge.view.slice",
       "from": "action.view",
       "to": "action.slice",
-      "relation": "calls"
+      "relation": "depends_on"
     },
     {
       "id": "edge.impact.slice",
       "from": "action.impact",
       "to": "action.slice",
-      "relation": "calls"
+      "relation": "depends_on"
     },
     {
       "id": "edge.compare.slice",
       "from": "action.compare",
       "to": "action.slice",
-      "relation": "calls"
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.slice.capture",
+      "from": "action.slice",
+      "to": "action.capture",
+      "relation": "depends_on"
     }
   ],
   "sources": {

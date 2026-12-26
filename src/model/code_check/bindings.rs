@@ -1,10 +1,12 @@
 use super::{Inventory, diagnostic, glob};
-use crate::model::{Model, get, string, strings};
+use crate::model::{Model, get, string, strings, text};
+use crate::observation::Capture;
 use crate::validation::to_json;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
+#[derive(Default)]
 pub(super) struct Bindings {
     pub selected: BTreeMap<String, Value>,
     pub components: BTreeMap<String, String>,
@@ -21,12 +23,7 @@ pub(super) fn select(
 ) -> io::Result<Bindings> {
     let records: BTreeMap<_, _> = model.bundle.records().map(|r| (r.id, r.value)).collect();
     let invalid = model.invalid_records(&records, Some(revision));
-    let mut result = Bindings {
-        selected: BTreeMap::new(),
-        components: BTreeMap::new(),
-        diagnostics: vec![],
-        advisory: vec![],
-    };
+    let mut result = Bindings::default();
     let mut claims: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
     for (id, record) in records {
         if string(record, "kind") != "binding"
@@ -132,6 +129,118 @@ pub(super) fn select(
                 &candidates.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             ));
         }
+    }
+    Ok(result)
+}
+
+pub(super) fn whole_document(value: &crate::input::Value) -> bool {
+    get(value, "selector")
+        .is_some_and(|s| string(s, "kind") == "whole-document" && get(s, "ordinal").is_none())
+}
+
+/// Keep the reviewed mapping independent of Cargo's checkout-specific IDs.
+/// Only endpoints are members, even when the inventory includes other manifests.
+pub(super) fn packages(
+    model: &Model<'_>,
+    revision: &str,
+    capture: &Capture,
+) -> io::Result<Bindings> {
+    let records: BTreeMap<_, _> = model.bundle.records().map(|r| (r.id, r.value)).collect();
+    let invalid = model.invalid_records(&records, Some(revision));
+    let mut result = Bindings::default();
+    let mut claims: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    let hashes: BTreeMap<_, _> = capture
+        .context
+        .inventory
+        .iter()
+        .map(|input| (input.resource.as_str(), input.sha256.as_str()))
+        .collect();
+    for (id, record) in records {
+        if string(record, "kind") != "binding"
+            || string(record, "role") != "code"
+            || string(record, "implementation") != capture.context.implementation
+            || string(record, "spec_revision") != revision
+        {
+            continue;
+        }
+        let resource = string(record, "resource");
+        if resource.rsplit('/').next() != Some("Cargo.toml") {
+            continue;
+        }
+        let mut targets = strings(record, "targets");
+        let component = targets.next().filter(|target| {
+            targets.next().is_none()
+                && model.kind(target) == Some("component")
+                && !invalid.contains(id)
+        });
+        let raw = to_json(record)?;
+        result.selected.insert(
+            id.to_owned(),
+            json!({
+                "resource":resource, "selector":raw["selector"], "component":component,
+                "record_revision":crate::canonical_digest(&raw),
+            }),
+        );
+        let issue = if component.is_none() {
+            Some((
+                "CODE_BINDING_AMBIGUOUS",
+                "A member binding must name one component.",
+            ))
+        } else if !whole_document(record) {
+            Some((
+                "CODE_SELECTOR_UNSUPPORTED",
+                "A member binding requires the whole manifest.",
+            ))
+        } else if let Some(declared) = get(record, "revision").and_then(text)
+            && declared.strip_prefix("sha256:") != hashes.get(resource).copied()
+        {
+            Some((
+                "CODE_BINDING_STALE",
+                "The binding revision differs from the current manifest.",
+            ))
+        } else {
+            None
+        };
+        if let Some((code, message)) = issue {
+            result
+                .diagnostics
+                .push(diagnostic(code, message, Some(resource), &[id]));
+        }
+        claims
+            .entry(resource)
+            .or_default()
+            .push((id, component.filter(|_| issue.is_none())));
+    }
+    for member in &capture.endpoints {
+        let resource = member.resource.as_str();
+        match claims.remove(resource).as_deref() {
+            Some([(_, Some(component))]) => {
+                result
+                    .components
+                    .insert(member.id.clone(), (*component).into());
+            }
+            Some([(_, None)]) => {} // The single claim already has a diagnostic.
+            Some(overlap) => result.diagnostics.push(diagnostic(
+                "CODE_BINDING_AMBIGUOUS",
+                "Multiple bindings claim the same workspace member.",
+                Some(resource),
+                &overlap.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            )),
+            None => result.diagnostics.push(diagnostic(
+                "CODE_BINDING_SOURCE_MISSING",
+                "Workspace member has no current manifest binding.",
+                Some(resource),
+                &[],
+            )),
+        }
+    }
+    for resource in claims.keys() {
+        result.diagnostics.push(diagnostic(
+            "CODE_BINDING_SOURCE_MISSING",
+            "The binding does not name a literal workspace member manifest.",
+            Some(resource),
+            &[],
+        ));
     }
     Ok(result)
 }

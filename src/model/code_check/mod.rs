@@ -1,12 +1,19 @@
-//! Observe static Python imports against a captured model's explicit architecture constraints.
+//! Assess static Python imports or Cargo package declarations against selected rules.
 
+mod assess;
 mod bindings;
 mod glob;
 mod inventory;
 mod runtime;
+pub use assess::{Decision, PackageCheckOptions, Reach, assess_declaration_ban, check_packages};
 pub use runtime::PythonRuntime;
 
 use super::{Model, get, inspection, semantics, string};
+use crate::observation::{
+    Capture, CaptureError, Context, Coverage, Direction, Endpoint, Evidence, Fact, PYTHON_PROFILE,
+    Relation,
+};
+use crate::python_imports::{Edge, ImportSite};
 use crate::{bundle, python_imports, report::CheckResult, validation};
 use inventory::Inventory;
 use serde_json::{Value, json};
@@ -37,46 +44,36 @@ fn unknown(mut report: Value, code: &str, message: &str) -> Value {
     report
 }
 
-fn out_edges(edges: &[Value]) -> BTreeMap<&str, Vec<&Value>> {
-    let mut adjacency: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
+fn out_edges<'a>(edges: &'a [Edge<'a>]) -> BTreeMap<&'a str, Vec<&'a Edge<'a>>> {
+    let mut adjacency = BTreeMap::<_, Vec<_>>::new();
     for e in edges {
-        adjacency
-            .entry(e["from"].as_str().unwrap())
-            .or_default()
-            .push(e);
+        adjacency.entry(e.from).or_default().push(e);
     }
     for values in adjacency.values_mut() {
-        values.sort_by_key(|e| {
-            (
-                e["to"].as_str(),
-                e["source_file"].as_str(),
-                e["line"].as_u64(),
-                e["module"].as_str(),
-            )
-        });
+        values.sort_by_key(|e| (e.to, e.source_file, e.line, e.module));
     }
     adjacency
 }
 
 fn shortest_path<'a>(
-    edges: &BTreeMap<&str, Vec<&'a Value>>,
+    edges: &BTreeMap<&str, Vec<&'a Edge<'a>>>,
     source: &str,
     target: &str,
     transitive: bool,
-) -> Vec<&'a Value> {
+) -> Vec<&'a Edge<'a>> {
     let mut queue = VecDeque::from([source]);
     let mut visited = BTreeSet::from([source]);
     let mut previous = BTreeMap::new();
     while let Some(current) = queue.pop_front() {
         for &edge in edges.get(current).into_iter().flatten() {
-            let next = edge["to"].as_str().unwrap();
+            let next = edge.to;
             if next == target {
                 let mut path = vec![edge];
                 let mut cursor = current;
                 while cursor != source {
-                    let prev: &Value = previous[cursor];
+                    let prev: &Edge<'_> = previous[cursor];
                     path.push(prev);
-                    cursor = prev["from"].as_str().unwrap();
+                    cursor = prev.from;
                 }
                 path.reverse();
                 return path;
@@ -143,7 +140,7 @@ fn observe(
         "scope":requested,"source_root":std::path::absolute(root)?.display().to_string(),"exclude":exclusions,"ignored_directories":inventory::IGNORED,
         "omitted":[],"files":{},"bindings":{},"imports":[],"edges":[],"constraints":[],"checks":[],"result":"UNKNOWN","advisory":[runtime.provenance()],
         "notice":"Static source dependencies under an explicit local import-root assumption; no project code is executed. This observation grants no authority or trusted implementation evidence."});
-    if profile != "python-imports/0.1" {
+    if profile != PYTHON_PROFILE {
         return Ok(unknown(
             report,
             "CODE_PROFILE_UNSUPPORTED",
@@ -264,6 +261,50 @@ fn admit_records(captured: &mut bundle::Bundle, path: &Path) -> Result<(), Strin
     Ok(())
 }
 
+fn capture_imports(
+    context: Context,
+    observed: &python_imports::Report<'_>,
+    diagnostics: &[Value],
+) -> Result<Capture, CaptureError> {
+    let endpoints = context
+        .inventory
+        .iter()
+        .map(|input| Endpoint {
+            id: input.resource.clone(),
+            resource: input.resource.clone(),
+            pointer: None,
+        })
+        .collect();
+    let revision = context.revision();
+    let facts = observed
+        .sites()
+        .map(|site| Fact {
+            from: site.source_file.into(),
+            to: site.target_file.into(),
+            relation: Relation::Imports,
+            direction: Direction::SourceToTarget,
+            direction_basis: Some("Python import statement".into()),
+            graphify: None,
+            evidence: Evidence {
+                context_revision: revision.clone(),
+                resource: site.source_file.into(),
+                pointer: None,
+                line: Some(site.line),
+                column: Some(site.column),
+            },
+        })
+        .collect();
+    let limits: BTreeSet<_> = diagnostics
+        .iter()
+        .map(|issue| issue["code"].as_str().unwrap().to_owned())
+        .collect();
+    let coverage = Coverage {
+        complete: limits.is_empty(),
+        limits: limits.into_iter().collect(),
+    };
+    Capture::new(context, endpoints, facts, coverage)
+}
+
 fn assess_sources(
     mut report: Value,
     model: &Model<'_>,
@@ -276,10 +317,11 @@ fn assess_sources(
     let implementation = options.implementation;
     let runtime = options.runtime;
     let inventory = inventory::scan(root, exclusions);
-    let hashes: BTreeMap<_, _> = inventory
-        .sources
+    let context = inventory.context(report["source_root"].as_str().unwrap(), options, exclusions);
+    let hashes: BTreeMap<_, _> = context
+        .inventory
         .iter()
-        .map(|(p, b)| (p.clone(), crate::sha256(b)))
+        .map(|input| (input.resource.clone(), input.sha256.clone()))
         .collect();
     report["omitted"] = json!(inventory.omitted);
     report["files"] = json!(hashes);
@@ -320,21 +362,53 @@ fn assess_sources(
             }
         }
     }
-    let mut observed = python_imports::analyze_imports_for_version(
+    let mut observed = python_imports::observe(
         &inventory.sources,
         &bindings.components,
         &runtime.names,
         runtime.grammar,
     );
-    diagnostics.append(observed["diagnostics"].as_array_mut().unwrap());
+    diagnostics.append(&mut observed.diagnostics);
     mark_omitted_imports(
-        observed["imports"].as_array_mut().unwrap(),
+        &mut observed.imports,
         &inventory.omitted,
         runtime,
         &mut diagnostics,
     );
+    report["imports"] = Value::Array(std::mem::take(&mut observed.imports));
+    let capture = capture_imports(context, &observed, &diagnostics);
     after_imports()?;
-    let drift = inventory != inventory::scan(root, exclusions);
+    let current = inventory::scan(root, exclusions);
+    let mut drift = inventory != current;
+    let mut coverage = None;
+    let edges = match &capture {
+        Ok(capture) => {
+            let current =
+                current.context(report["source_root"].as_str().unwrap(), options, exclusions);
+            drift |= capture.validate_against(&current).is_err();
+            // Report the original observation even on drift. Only a current
+            // capture supplies coverage or witnesses to the rule assessment.
+            if !drift {
+                coverage = Some(&capture.coverage);
+            }
+            let sites = capture.facts.iter().map(|fact| ImportSite {
+                source_file: &fact.from,
+                target_file: &fact.to,
+                line: fact.evidence.line.unwrap(),
+                column: fact.evidence.column.unwrap(),
+            });
+            observed.edges(sites, &bindings.components)
+        }
+        Err(error) => {
+            diagnostics.push(diagnostic(
+                "CODE_SOURCE_UNAVAILABLE",
+                &error.to_string(),
+                None,
+                &[],
+            ));
+            Vec::new()
+        }
+    };
     if drift {
         diagnostics.push(diagnostic(
             "CODE_SOURCE_CHANGED",
@@ -350,11 +424,9 @@ fn assess_sources(
     {
         advisory_entries.push(json!({"code":"CODE_UNCLAIMED_SOURCE","file":name,"message":"No unambiguous component binding claims this Python source."}));
     }
-    let edges = observed["edges"].as_array().unwrap();
-    undeclared_imports(model.bundle, constraints, edges, advisory_entries);
-    let (checks, overall) = assess_rules(constraints, edges, &diagnostics, drift);
-    report["imports"] = observed["imports"].take();
-    report["edges"] = observed["edges"].take();
+    undeclared_imports(model.bundle, constraints, &edges, advisory_entries);
+    let (checks, overall) = assess_rules(constraints, &edges, &diagnostics, coverage);
+    report["edges"] = json!(edges);
     report["checks"] = json!(checks);
     report["advisory"] = advisory;
     report["result"] = overall.into();
@@ -397,7 +469,7 @@ fn mark_omitted_imports(
 fn undeclared_imports(
     bundle: &bundle::Bundle,
     constraints: &[Value],
-    edges: &[Value],
+    edges: &[Edge<'_>],
     advisory: &mut Vec<Value>,
 ) {
     let mut declared: BTreeSet<_> = bundle
@@ -411,19 +483,19 @@ fn undeclared_imports(
             .map(|c| (c["from"].as_str().unwrap(), c["to"].as_str().unwrap())),
     );
     for edge in edges {
-        let from = edge["from"].as_str().unwrap();
-        let to = edge["to"].as_str().unwrap();
+        let from = edge.from;
+        let to = edge.to;
         if from != to && !declared.contains(&(from, to)) {
-            advisory.push(json!({"code":"CODE_UNDECLARED_IMPORT","from":from,"to":to,"file":edge["source_file"],"line":edge["line"],"message":"Observed import is not declared; missing imports edges are not a prohibition."}));
+            advisory.push(json!({"code":"CODE_UNDECLARED_IMPORT","from":from,"to":to,"file":edge.source_file,"line":edge.line,"message":"Observed import is not declared; missing imports edges are not a prohibition."}));
         }
     }
 }
 
 fn assess_rules(
     constraints: &[Value],
-    edges: &[Value],
+    edges: &[Edge<'_>],
     diagnostics: &[Value],
-    drift: bool,
+    coverage: Option<&Coverage>,
 ) -> (Vec<Value>, &'static str) {
     let adjacency = out_edges(edges);
     let mut overall = "PASS";
@@ -436,7 +508,7 @@ fn assess_rules(
         let supported = c["relation"] == "imports"
             && c["policy"] == "forbid"
             && matches!(reach, "direct" | "transitive");
-        let path = if supported && !drift {
+        let path = if supported && coverage.is_some() {
             shortest_path(&adjacency, from, to, reach == "transitive")
         } else {
             vec![]
@@ -452,23 +524,23 @@ fn assess_rules(
         }
         if let Some(edge) = path.first() {
             let chain = std::iter::once(from)
-                .chain(path.iter().map(|e| e["to"].as_str().unwrap()))
+                .chain(path.iter().map(|e| e.to))
                 .collect::<Vec<_>>()
                 .join(" -> ");
             let mut d = diagnostic(
                 "ARCHITECTURE_VIOLATION",
                 &format!("{rule} forbids this {reach} import path: {chain}"),
-                edge["source_file"].as_str(),
+                Some(edge.source_file),
                 &[rule, from, to],
             );
             d["severity"] = "error".into();
-            d["location"]["line"] = edge["line"].clone();
-            d["location"]["column"] = edge["column"].clone();
+            d["location"]["line"] = edge.line.into();
+            d["location"]["column"] = edge.column.into();
             ds.push(d);
         }
         let verdict = if !path.is_empty() {
             "FAIL"
-        } else if ds.is_empty() {
+        } else if supported && coverage.is_some_and(|coverage| coverage.complete) {
             "PASS"
         } else {
             "UNKNOWN"

@@ -299,3 +299,45 @@ pub fn check(path: &Path, scope: &[String]) -> io::Result<GapReport> {
     let capture = load_perspective_bundle(path)?;
     Ok(from_view(&view_data(&capture, scope)?))
 }
+
+/// Include all structural findings and check the whole implementation map.
+/// A local gap omission cannot waive an independently required file.
+pub fn check_implementation(
+    path: &Path,
+    map: &Path,
+    index: &str,
+    changed: &[String],
+) -> io::Result<GapReport> {
+    use crate::workspace::coverage::{Missing, missing};
+    let capture = load_perspective_bundle(path)?;
+    let view = view_data(&capture, &[])?;
+    let mut report = from_view(&view);
+    for gap in missing(capture.bundle(), &view, map, index, changed)? {
+        let (target, key, message) = match gap {
+            Missing::Unreachable { action, path } => (
+                action,
+                format!("UNREACHABLE_IMPLEMENTATION/{path}"),
+                format!(
+                    "No implementation binding for {path} reaches this action's comparison inputs."
+                ),
+            ),
+            Missing::Unmapped(path) => (
+                path,
+                "UNMAPPED_CHANGE".to_owned(),
+                "No implementation expectation covers this changed file.".to_owned(),
+            ),
+        };
+        report.findings.push(Finding {
+            target,
+            key,
+            message,
+            kind: "implementation",
+            source: None,
+            omission_reason: None,
+        });
+    }
+    report
+        .findings
+        .sort_by(|a, b| (&a.target, &a.key).cmp(&(&b.target, &b.key)));
+    Ok(report)
+}

@@ -12,6 +12,7 @@ use crate::report::{Check, CheckResult};
 mod capture;
 mod index;
 mod reader;
+pub(crate) mod repository;
 
 pub(crate) use capture::{add_record_input, capture, load_for_inspection};
 pub use capture::{

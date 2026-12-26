@@ -1,5 +1,9 @@
 //! Compare reviewed architectural intent with one or two Graphify captures.
-use super::{decode_json, load_observations, records};
+use super::{RAW, decode_json, load_observations, records, version_issue};
+use crate::observation::{
+    Capture, CaptureError, Context, Coverage, Direction, Endpoint, Evidence, Fact,
+    GraphifyRelation, Producer, Relation,
+};
 use crate::projection::load_projection_bundle;
 use crate::report::CheckResult::{Fail, Pass};
 use crate::validation::to_json;
@@ -182,18 +186,21 @@ struct Dependency {
     to_bindings: BTreeSet<String>,
 }
 
-struct Side {
+struct Side<'a> {
     revision: Value,
     report: Value,
+    targets: BTreeMap<&'a str, BTreeSet<String>>,
+    // Keep the original edge and exact reviewed translation together.
+    reviewed: Vec<(&'a Value, &'a str)>,
     // Cross-snapshot comparison uses reviewed binding IDs and code locators.
     // Snapshot-specific observation IDs and pointer order change on extraction.
     locations: BTreeMap<String, Vec<Value>>,
     dependencies: BTreeMap<Dependency, usize>,
 }
 
-impl Side {
-    fn compare(index: Value, intent: &Intent, mapping: &Mapping) -> Self {
-        let nodes = array(&index, "nodes");
+impl<'a> Side<'a> {
+    fn compare(index: &'a Value, intent: &Intent, mapping: &'a Mapping) -> Self {
+        let nodes = array(index, "nodes");
         let mut by_id = BTreeMap::new();
         let mut by_symbol = BTreeMap::new();
         for (i, n) in nodes
@@ -284,7 +291,8 @@ impl Side {
             }
         }
         let mut dependencies = BTreeMap::new();
-        for edge in array(&index, "edges") {
+        let mut reviewed = Vec::new();
+        for edge in array(index, "edges") {
             let id = edge["id"].as_str().unwrap();
             let from = edge["source_observation"].as_str();
             let to = edge["target_observation"].as_str();
@@ -329,6 +337,15 @@ impl Side {
                 }
                 _ => "ambiguous_targets",
             };
+            // Unknown direction has priority in the report. It must not hide an
+            // unreviewed relation or ambiguous endpoint in the typed projection.
+            if let (Some(l), Some(r), Some(rel)) = (left, right, translated)
+                && l.len() == 1
+                && r.len() == 1
+                && ideal_ids.is_none_or(|ids| ids.len() == 1)
+            {
+                reviewed.push((edge, rel.as_str()));
+            }
             observed_edges.push(json!({
                 "observation":id, "from_observation":from, "to_observation":to,
                 "relation":relation, "from_targets":left, "to_targets":right,
@@ -374,12 +391,14 @@ impl Side {
         Self {
             revision,
             report,
+            targets: targets_by_node,
+            reviewed,
             locations,
             dependencies,
         }
     }
 
-    fn changes_since(&self, previous: &Side) -> Value {
+    fn changes_since(&self, previous: &Side<'_>) -> Value {
         let bindings: BTreeMap<_, _> = self
             .locations
             .iter()
@@ -406,6 +425,37 @@ impl Side {
     }
 }
 
+struct Inputs {
+    intent: Intent,
+    mapping: Mapping,
+    mapping_revision: String,
+    index: Value,
+}
+
+impl Inputs {
+    fn load(model: &Path, observations: &Path, path: &Path) -> io::Result<Self> {
+        let intent = Intent::load(model)?;
+        let (mapping, mapping_revision) = Mapping::load(path, &intent)?;
+        let index = verified_index(observations, &mapping.source_id)?;
+        Ok(Self {
+            intent,
+            mapping,
+            mapping_revision,
+            index,
+        })
+    }
+
+    fn current(&self) -> Side<'_> {
+        Side::compare(&self.index, &self.intent, &self.mapping)
+    }
+
+    fn report(&self, current: Value, changes: Option<Value>) -> Value {
+        json!({"format":"gdd-alignment-report/0.1", "project":self.intent.project,
+            "source_id":self.mapping.source_id, "spec_revision":self.intent.revision,
+            "mapping_revision":self.mapping_revision, "current":current, "changes":changes})
+    }
+}
+
 /// Evaluate a mapping against the supplied model and verified observation bundle.
 pub fn align(model: &Path, observations: &Path, mapping: &Path) -> io::Result<Value> {
     align_with_previous(model, observations, mapping, None)
@@ -418,21 +468,159 @@ pub fn align_with_previous(
     mapping: &Path,
     previous_observations: Option<&Path>,
 ) -> io::Result<Value> {
-    let intent = Intent::load(model)?;
-    let (mapping, mapping_revision) = Mapping::load(mapping, &intent)?;
-    let current = Side::compare(
-        verified_index(observations, &mapping.source_id)?,
-        &intent,
-        &mapping,
-    );
+    let inputs = Inputs::load(model, observations, mapping)?;
+    let current = inputs.current();
     let changes = if let Some(path) = previous_observations {
-        let previous = Side::compare(verified_index(path, &mapping.source_id)?, &intent, &mapping);
+        let index = verified_index(path, &inputs.mapping.source_id)?;
+        let previous = Side::compare(&index, &inputs.intent, &inputs.mapping);
         Some(current.changes_since(&previous))
     } else {
         None
     };
-    Ok(
-        json!({"format":"gdd-alignment-report/0.1", "project":intent.project, "source_id":mapping.source_id,
-        "spec_revision":intent.revision, "mapping_revision":mapping_revision, "current":current.report, "changes":changes}),
-    )
+    Ok(inputs.report(current.report, changes))
+}
+
+/// One verified alignment. Only the report includes shared and ambiguous matches.
+#[derive(Debug)]
+pub struct ReviewedAlignment {
+    /// The full [align] report, including unreviewed helpers and relations.
+    pub report: Value,
+    /// Producer observations with reviewed endpoint and relation mappings.
+    pub capture: Capture,
+    /// Observation IDs in the capture mapped to their single stable model ID.
+    pub targets: BTreeMap<String, String>,
+}
+
+impl ReviewedAlignment {
+    /// Bind the model and mapping revisions to this interpretation of the capture.
+    pub fn identity(&self) -> Result<String, CaptureError> {
+        Ok(crate::canonical_digest(&json!({
+            "project": self.report["project"],
+            "spec_revision": self.report["spec_revision"],
+            "mapping_revision": self.report["mapping_revision"],
+            "capture": self.capture.identity()?,
+            "targets": self.targets,
+        })))
+    }
+}
+
+fn verify_context(index: &Value, current: &Context) -> io::Result<()> {
+    let source = &current.source;
+    if source.producer != Producer::Graphify
+        || source.id != index["source_id"]
+        || source.profile != index["importer"]["profile"]
+        || index["input_claims"]["producer_version"]
+            .as_str()
+            .is_some_and(|v| v != source.version)
+        || version_issue(
+            &source.profile,
+            Some(&source.version),
+            index["producer_claims"]
+                .as_object()
+                .expect("verified claims"),
+        )
+        .is_some()
+    {
+        return Err(invalid(
+            "Graphify source, profile or producer version mismatch.",
+        ));
+    }
+    if !current.inventory.iter().any(|input| {
+        input.resource == RAW && index["artifact"]["revision"] == format!("sha256:{}", input.sha256)
+    }) {
+        return Err(invalid(
+            "The current inventory must include the verified graphify.raw.json.",
+        ));
+    }
+    Ok(())
+}
+
+/// Apply a caller-reviewed mapping to one verified Graphify bundle.
+///
+/// Supply an independent [Context] with the selected Graphify source ID,
+/// producer version, profile, implementation, source root and configuration
+/// digest. Include `Input::from_bytes("graphify.raw.json", raw)` for the
+/// expected artifact in the inventory. The caller owns those pins and checks
+/// freshness with [Capture::validate_against] when the inputs can change.
+///
+/// [Relation::MappedGraphify] always records a producer claim, including when
+/// its mapped name matches a built-in relation. [Direction::Unknown] preserves
+/// stored order for review only. Coverage cannot support absence claims.
+pub fn reviewed_observations(
+    model: &Path,
+    observations: &Path,
+    mapping: &Path,
+    current: &Context,
+) -> io::Result<ReviewedAlignment> {
+    let inputs = Inputs::load(model, observations, mapping)?;
+    verify_context(&inputs.index, current)?;
+    let side = inputs.current();
+    let mut targets = BTreeMap::new();
+    let mut endpoints = Vec::new();
+    for node in array(&inputs.index, "nodes") {
+        let id = node["id"].as_str().unwrap();
+        if let Some(matches) = side.targets.get(id)
+            && matches.len() == 1
+        {
+            targets.insert(id.to_owned(), matches.first().unwrap().clone());
+            endpoints.push(Endpoint {
+                id: id.into(),
+                resource: RAW.into(),
+                pointer: node["identity"]["pointer"].as_str().map(str::to_owned),
+            });
+        }
+    }
+    let context_revision = current.revision();
+    let mut facts = Vec::new();
+    let mut limits = BTreeSet::from([
+        "Only unambiguous reviewed matches in the supplied export are included. Graphify does not establish completeness.".into()
+    ]);
+    for (edge, mapped) in side.reviewed {
+        let confidence = match &edge["raw"]["confidence"] {
+            Value::Null => None,
+            Value::String(label) => Some(label.clone()),
+            _ => {
+                limits.insert(
+                    "Edges with non-text confidence remain in the alignment report.".into(),
+                );
+                continue;
+            }
+        };
+        let direction = if edge["direction"]["value"] == "source_to_target" {
+            Direction::SourceToTarget
+        } else {
+            limits.insert("Some edges have unknown direction and retain stored order only.".into());
+            Direction::Unknown
+        };
+        facts.push(Fact {
+            from: edge["source_observation"].as_str().unwrap().into(),
+            to: edge["target_observation"].as_str().unwrap().into(),
+            relation: Relation::MappedGraphify,
+            direction,
+            direction_basis: edge["direction"]["basis"].as_str().map(str::to_owned),
+            graphify: Some(GraphifyRelation {
+                producer_relation: edge["raw"]["relation"].as_str().unwrap().into(),
+                mapped_relation: mapped.into(),
+                confidence,
+            }),
+            evidence: Evidence {
+                context_revision: context_revision.clone(),
+                resource: RAW.into(),
+                pointer: edge["identity"]["pointer"].as_str().map(str::to_owned),
+                line: None,
+                column: None,
+            },
+        });
+    }
+    let coverage = Coverage {
+        complete: false,
+        limits: limits.into_iter().collect(),
+    };
+    let capture = Capture::new(current.clone(), endpoints, facts, coverage)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    Ok(ReviewedAlignment {
+        report: inputs.report(side.report, None),
+        capture,
+        targets,
+    })
 }

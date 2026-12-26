@@ -8,13 +8,305 @@
     "verification_profile": {"format":"gdd-verification/0.1","default":"defensive"}
   },
   "nodes": {
+    "scenario.retry.model": {
+      "kind": "scenario",
+      "description": "Retry the winning project after its files have been edited.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The winner has edited all three files of a published draft.",
+        "when": "Initialize the same project ID and destination again.",
+        "then": "Return AlreadyExists and preserve all files byte for byte."
+      }
+    },
+    "scenario.concurrency.model": {
+      "kind": "scenario",
+      "description": "Two initializations compete for one location.",
+      "scenario": {
+        "category": "concurrency",
+        "given": "Two initializations compete for one location.",
+        "when": "Publish the draft.",
+        "then": "Exactly one complete draft survives and an existing destination is preserved."
+      }
+    },
+    "action.sources": {
+      "kind": "action",
+      "description": "Trace a source.",
+      "maturity": "specified",
+      "behavior": "Expose only the pinned section and its reviewed links from a current contract source.",
+      "contract": {
+        "input": {"bundle": {"type": "object"}, "selector": {"type": "string"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Expose only the pinned section and its reviewed links from a current contract source."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {"relevant": true, "rationale": "The approved digest no longer matches.", "scenarios": ["scenario.boundary.sources"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Using one graph throughout development / Trace a source"}}]
+    },
+    "rule.sources": {
+      "kind": "rule",
+      "description": "Trace a source.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Expose only the pinned section and its reviewed links from a current contract source.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.sources": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.sources": {
+      "kind": "scenario",
+      "description": "Two distinct headings share one page.",
+      "scenario": {
+        "category": "normal",
+        "given": "Two distinct headings share one page.",
+        "when": "Trace a source.",
+        "then": "Resolve the selected heading and its reverse reference."
+      }
+    },
+    "scenario.boundary.sources": {
+      "kind": "scenario",
+      "description": "The approved digest no longer matches.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The approved digest no longer matches.",
+        "when": "Trace a source.",
+        "then": "Do not expose a stale excerpt or reverse reference."
+      }
+    },
+    "action.gaps": {
+      "kind": "action",
+      "description": "Inspect graph gaps.",
+      "maturity": "specified",
+      "behavior": "Show scoped structural omissions and open review questions without claiming real-world completeness.",
+      "contract": {
+        "input": {"projection": {"type": "object"}, "scope": {"type": "string"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Show scoped structural omissions and open review questions without claiming real-world completeness."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {"relevant": true, "rationale": "One owner edge is missing.", "scenarios": ["scenario.boundary.gaps"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Using one graph throughout development / Inspect graph gaps"}}]
+    },
+    "rule.gaps": {
+      "kind": "rule",
+      "description": "Inspect graph gaps.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Show scoped structural omissions and open review questions without claiming real-world completeness.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.gaps": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.gaps": {
+      "kind": "scenario",
+      "description": "An owner edge is restored in a complete fixture.",
+      "scenario": {
+        "category": "normal",
+        "given": "An owner edge is restored in a complete fixture.",
+        "when": "Inspect graph gaps.",
+        "then": "The corresponding finding clears."
+      }
+    },
+    "scenario.boundary.gaps": {
+      "kind": "scenario",
+      "description": "One owner edge is missing.",
+      "scenario": {
+        "category": "boundary",
+        "given": "One owner edge is missing.",
+        "when": "Inspect graph gaps.",
+        "then": "Identify the affected action and ownership gap."
+      }
+    },
+    "action.change": {
+      "kind": "action",
+      "description": "Compare proposed intent.",
+      "maturity": "specified",
+      "behavior": "Report declaration changes by stable identity and preserve incomplete input diagnostics.",
+      "contract": {
+        "input": {"base": {"type": "object"}, "head": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Report declaration changes by stable identity and preserve incomplete input diagnostics."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {"relevant": true, "rationale": "The successor fragment is unavailable.", "scenarios": ["scenario.boundary.change"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Using one graph throughout development / Compare proposed intent"}}]
+    },
+    "rule.change": {
+      "kind": "rule",
+      "description": "Compare proposed intent.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Report declaration changes by stable identity and preserve incomplete input diagnostics.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.change": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.change": {
+      "kind": "scenario",
+      "description": "A known action is absent from a complete successor.",
+      "scenario": {
+        "category": "normal",
+        "given": "A known action is absent from a complete successor.",
+        "when": "Compare proposed intent.",
+        "then": "Report the removed identity and both revisions."
+      }
+    },
+    "scenario.boundary.change": {
+      "kind": "scenario",
+      "description": "The successor fragment is unavailable.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The successor fragment is unavailable.",
+        "when": "Compare proposed intent.",
+        "then": "Do not treat the missing fragment as a confirmed removal."
+      }
+    },
+    "action.coverage": {
+      "kind": "action",
+      "description": "Check requirement coverage.",
+      "maturity": "specified",
+      "behavior": "Preserve the selected catalog denominator and distinguish applicability, mapping and verification.",
+      "contract": {
+        "input": {"catalog": {"type": "object"}, "assessment": {"type": "object"}},
+        "context": {},
+        "output": {"type": "object"},
+        "errors": {},
+        "preconditions": [],
+        "postconditions": ["Preserve the selected catalog denominator and distinguish applicability, mapping and verification."],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {"relevant": false, "rationale": "The report grants no authority.", "scenarios": []},
+          "idempotency": {"relevant": false, "rationale": "Assessment reads the same frozen inputs without publication.", "scenarios": []},
+          "concurrency": {"relevant": false, "rationale": "The decision reads a single captured revision.", "scenarios": []},
+          "atomicity": {"relevant": false, "rationale": "The decision commits no state.", "scenarios": []},
+          "boundaries": {"relevant": true, "rationale": "A saved assessment drops an applicable obligation.", "scenarios": ["scenario.boundary.coverage"]}
+        },
+        "error_cases": {}
+      },
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Using one graph throughout development / Check requirement coverage"}}]
+    },
+    "rule.coverage": {
+      "kind": "rule",
+      "description": "Check requirement coverage.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Preserve the selected catalog denominator and distinguish applicability, mapping and verification.",
+        "blocking": true,
+        "verification": ["rust-tests"]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {"action.coverage": [0]},
+            "assumptions": ["The reviewer controls the fixture, independent oracle and captured revision."],
+            "outside": ["Unobserved executions, other profiles and authorization to integrate."]
+          }
+        }
+      }
+    },
+    "scenario.normal.coverage": {
+      "kind": "scenario",
+      "description": "Only the first of two required items has a result.",
+      "scenario": {
+        "category": "normal",
+        "given": "Only the first of two required items has a result.",
+        "when": "Check requirement coverage.",
+        "then": "Keep both items and their distinct evidence states."
+      }
+    },
+    "scenario.boundary.coverage": {
+      "kind": "scenario",
+      "description": "A saved assessment drops an applicable obligation.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A saved assessment drops an applicable obligation.",
+        "when": "Check requirement coverage.",
+        "then": "Do not shrink the catalog or infer verification."
+      }
+    },
     "component.model": {
       "kind": "component",
       "description": "Model a small change.",
       "maturity": "specified",
-      "interfaces": ["action.model"],
+      "interfaces": ["action.model", "action.sources", "action.gaps", "action.change"],
       "boundary": {
-        "responsibility": "A first-time user can find the affected action and rule or turn a short brief into a valid graph, without configuring a runner.",
+        "responsibility": "Trace pinned knowledge, gaps and changes to intent. A first-time user can find the affected action and rule or turn a short brief into a valid graph, without configuring a runner.",
         "rationale": "Review this decision independently of unrelated tools and their inputs.",
         "excludes": ["Issuing trusted receipts or changing release policy."]
       }
@@ -23,9 +315,9 @@
       "kind": "component",
       "description": "Inspect a scoped decision.",
       "maturity": "specified",
-      "interfaces": ["action.verify"],
+      "interfaces": ["action.verify", "action.coverage"],
       "boundary": {
-        "responsibility": "The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
+        "responsibility": "Keep catalog coverage distinct from proof. The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.",
         "rationale": "Review this decision independently of unrelated tools and their inputs.",
         "excludes": ["Issuing trusted receipts or changing release policy."]
       }
@@ -87,11 +379,11 @@
     },
     "component.scale": {
       "kind": "component",
-      "description": "Trace 500 repositories.",
+      "description": "Trace change across repositories.",
       "maturity": "specified",
       "interfaces": ["action.scale"],
       "boundary": {
-        "responsibility": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
+        "responsibility": "A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.",
         "rationale": "Review this decision independently of unrelated tools and their inputs.",
         "excludes": ["Issuing trusted receipts or changing release policy."]
       }
@@ -102,33 +394,33 @@
       "maturity": "specified",
       "behavior": "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.",
       "contract": {
-        "input": {
-          "selection": {
-            "type": "string"
-          }
-        },
+        "input": {"selection": {"type": "string"}},
         "context": {},
-        "output": {
-          "type": "object"
-        },
+        "output": {"type": "object"},
         "errors": {},
         "preconditions": [],
-        "postconditions": [
-          "A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."
-        ],
-        "external_effects": [],
+        "postconditions": ["A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."],
+        "external_effects": ["Initialize a new draft in an unused destination. Inspect existing models without running workers."],
         "effects_complete": true,
         "dependencies_complete": true,
         "risks": {
-          "authorization": {"relevant":true,"rationale":"A trusted decision may only resolve a question for the intended delivery.","scenarios":["scenario.boundary.model","scenario.context","scenario.phases"]},
-          "idempotency": {"relevant":false,"rationale":"Repeat the observation on the same captured inputs.","scenarios":[]},
-          "concurrency": {"relevant":false,"rationale":"The check inspects already captured inputs independently.","scenarios":[]},
-          "atomicity": {"relevant":false,"rationale":"The reported result is read-only.","scenarios":[]},
-          "boundaries": {"relevant":true,"rationale":"A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.","scenarios":["scenario.boundary.model","scenario.context","scenario.phases"]}
+          "authorization": {
+            "relevant": true,
+            "rationale": "A trusted decision may only resolve a question for the intended delivery.",
+            "scenarios": ["scenario.boundary.model", "scenario.context", "scenario.phases"]
+          },
+          "idempotency": {"relevant": true, "rationale": "An existing draft must survive a repeat attempt intact.", "scenarios": ["scenario.retry.model"]},
+          "concurrency": {"relevant": true, "rationale": "Another creator can claim the destination.", "scenarios": ["scenario.concurrency.model"]},
+          "atomicity": {"relevant": true, "rationale": "An existing draft must survive a repeat attempt intact.", "scenarios": ["scenario.retry.model"]},
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A starter passes for a complete model or a question link silently loses its target when the record kind is omitted. A trusted approval for an earlier revision or a different application authorizes delivery.",
+            "scenarios": ["scenario.boundary.model", "scenario.context", "scenario.phases"]
+          }
         },
         "error_cases": {}
       },
-      "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Model a small change"}}]
+      "source_refs": [{"source": "source.claims", "purpose": "contract", "selector": {"kind": "markdown-heading", "value": "Using one graph throughout development / Model a small change"}}]
     },
     "rule.model": {"kind":"rule","description":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.model":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
     "scenario.normal.model": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Model a small change.","then":"A new user can turn a brief into a valid graph and inspect a rule without a runner. The wiki check reports malformed links into the generated graph. A trusted decision can settle a question only for the implementation and code it covers."}},
@@ -168,7 +460,16 @@
       "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Inspect a scoped decision"}}]
     },
     "rule.verify": {"kind":"rule","description":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.verify":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
-    "scenario.normal.verify": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Inspect a scoped decision.","then":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass."}},
+    "scenario.normal.verify": {
+      "kind": "scenario",
+      "description": "A draft run has a defensive action override, a current plan and no receipts.",
+      "scenario": {
+        "category": "normal",
+        "given": "A draft run has a defensive action override, a current plan and no receipts.",
+        "when": "Inspect a scoped decision.",
+        "then": "Impact, PDD and work agree on the selected action and snapshot. Preserve the defensive override and UNKNOWN evidence without writing events."
+      }
+    },
     "scenario.boundary.verify": {"kind":"scenario","description":"A stricter action override disappears in a short view. An old plan hides a current failure.","scenario":{"category":"boundary","given":"A stricter action override disappears in a short view. An old plan hides a current failure.","when":"Inspect a scoped decision.","then":"The selected action retains its effective checks and revision. A required check with no current trusted result stays UNKNOWN. Unresolved historical plans preserve visible current failures and prevent an overall pass."}},
     "action.coordinate": {
       "kind": "action",
@@ -357,9 +658,9 @@
     "scenario.boundary.packages": {"kind":"scenario","description":"Missing write ownership is silently converted to an empty list. A wildcard read or a whitespace owner passes one entry point.","scenario":{"category":"boundary","given":"Missing write ownership is silently converted to an empty list. A wildcard read or a whitespace owner passes one entry point.","when":"Check parallel work.","then":"Package boundaries retain exact values and scope, and reject conflicting writers and invalid input without changing archived plans. Both planning paths reject malformed read and write scopes and blank integration owners."}},
     "action.scale": {
       "kind": "action",
-      "description": "Trace 500 repositories.",
+      "description": "Trace change across repositories.",
       "maturity": "specified",
-      "behavior": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.",
+      "behavior": "A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.",
       "contract": {
         "input": {
           "selection": {
@@ -373,7 +674,7 @@
         "errors": {},
         "preconditions": [],
         "postconditions": [
-          "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."
+          "A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal."
         ],
         "external_effects": [],
         "effects_complete": true,
@@ -389,9 +690,18 @@
       },
       "source_refs": [{"source":"source.claims","purpose":"contract","selector":{"kind":"markdown-heading","value":"Using one graph throughout development / Trace 500 repositories"}}]
     },
-    "rule.scale": {"kind":"rule","description":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.scale":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
-    "scenario.normal.scale": {"kind":"scenario","description":"The reviewed inputs for this task are available.","scenario":{"category":"normal","given":"The reviewed inputs for this task are available.","when":"Trace 500 repositories.","then":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."}},
-    "scenario.boundary.scale": {"kind":"scenario","description":"A shallow request loads the full chain or a dependency is silently omitted.","scenario":{"category":"boundary","given":"A shallow request loads the full chain or a dependency is silently omitted.","when":"Trace 500 repositories.","then":"The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."}},
+    "rule.scale": {"kind":"rule","description":"A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.","maturity":"specified","rule":{"category":"invariant","scope":"targeted","statement":"A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.","blocking":true,"verification":["rust-tests"]},"annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.scale":[0]},"assumptions":["The fixture and the host's expected results were reviewed separately."],"outside":["Other workloads and unobserved runtime behavior."]}}}},
+    "scenario.normal.scale": {
+      "kind": "scenario",
+      "description": "A detached linear fixture has 500 pinned graphs and five products.",
+      "scenario": {
+        "category": "normal",
+        "given": "A detached linear fixture has 500 pinned graphs and five products.",
+        "when": "Trace change across repositories.",
+        "then": "The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks."
+      }
+    },
+    "scenario.boundary.scale": {"kind":"scenario","description":"A shallow request loads the full chain or a dependency is silently omitted.","scenario":{"category":"boundary","given":"A shallow request loads the full chain or a dependency is silently omitted.","when":"Trace change across repositories.","then":"A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal."}},
     "scenario.phases": {"kind":"scenario","description":"Keep approvals separate.","scenario":{"category":"boundary","given":"The host supplies separate trusted implementation and acceptance approvals for the integrated revision.","when":"Switch from implementation to acceptance and reopen the run.","then":"Each question uses the policy for its activity. Both approvals survive the transition. A missing, denied or stale implementation mandate cannot be replaced by an acceptance grant."}},
     "scenario.context": {"kind":"scenario","description":"Keep shared rules local.","scenario":{"category":"boundary","given":"Two independent actions share an input rule. A question blocks the second action.","when":"Inspect the first action and then add an actual call to the second.","then":"Sharing a rule alone does not pull in a sibling action. The shared rule, direct scenarios, explicit dependencies and global obligations remain required."}},
     "scenario.availability": {"kind":"scenario","description":"Continue independent work.","scenario":{"category":"boundary","given":"Two packages start with trusted decisions. The host withdraws one decision.","when":"Reopen the frozen run, inspect Focus and try both dispatches.","then":"Only the independent package can proceed. Unmet prerequisites and invalid shared plan inputs still block affected work. Acceptance requires the complete plan."}},
@@ -400,6 +710,34 @@
     "scenario.capacity": {"kind":"scenario","description":"Expose predictable completion limits.","scenario":{"category":"boundary","given":"More pending packages remain than the attempt or token allowance can cover.","when":"Preview a runnable first batch and inspect later package sizes.","then":"Focus distinguishes a ready batch from known barriers to finishing the plan. Inspection neither starts workers nor consumes budget."}}
   },
   "edges": [
+    {"id": "edge.exercise.scenario.retry.model", "from": "scenario.retry.model", "to": "action.model", "relation": "exercises"},
+    {"id": "edge.verify.scenario.retry.model", "from": "scenario.retry.model", "to": "rule.model", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.concurrency.model", "from": "scenario.concurrency.model", "to": "action.model", "relation": "exercises"},
+    {"id": "edge.verify.scenario.concurrency.model", "from": "scenario.concurrency.model", "to": "rule.model", "relation": "verifies"},
+    {"id": "edge.owner.sources", "from": "action.sources", "to": "component.model", "relation": "owned_by"},
+    {"id": "edge.constrain.sources", "from": "rule.sources", "to": "action.sources", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.sources", "from": "scenario.normal.sources", "to": "action.sources", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.sources", "from": "scenario.normal.sources", "to": "rule.sources", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.sources", "from": "scenario.boundary.sources", "to": "action.sources", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.sources", "from": "scenario.boundary.sources", "to": "rule.sources", "relation": "verifies"},
+    {"id": "edge.owner.gaps", "from": "action.gaps", "to": "component.model", "relation": "owned_by"},
+    {"id": "edge.constrain.gaps", "from": "rule.gaps", "to": "action.gaps", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.gaps", "from": "scenario.normal.gaps", "to": "action.gaps", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.gaps", "from": "scenario.normal.gaps", "to": "rule.gaps", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.gaps", "from": "scenario.boundary.gaps", "to": "action.gaps", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.gaps", "from": "scenario.boundary.gaps", "to": "rule.gaps", "relation": "verifies"},
+    {"id": "edge.owner.change", "from": "action.change", "to": "component.model", "relation": "owned_by"},
+    {"id": "edge.constrain.change", "from": "rule.change", "to": "action.change", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.change", "from": "scenario.normal.change", "to": "action.change", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.change", "from": "scenario.normal.change", "to": "rule.change", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.change", "from": "scenario.boundary.change", "to": "action.change", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.change", "from": "scenario.boundary.change", "to": "rule.change", "relation": "verifies"},
+    {"id": "edge.owner.coverage", "from": "action.coverage", "to": "component.verify", "relation": "owned_by"},
+    {"id": "edge.constrain.coverage", "from": "rule.coverage", "to": "action.coverage", "relation": "constrains"},
+    {"id": "edge.exercise.scenario.normal.coverage", "from": "scenario.normal.coverage", "to": "action.coverage", "relation": "exercises"},
+    {"id": "edge.verify.scenario.normal.coverage", "from": "scenario.normal.coverage", "to": "rule.coverage", "relation": "verifies"},
+    {"id": "edge.exercise.scenario.boundary.coverage", "from": "scenario.boundary.coverage", "to": "action.coverage", "relation": "exercises"},
+    {"id": "edge.verify.scenario.boundary.coverage", "from": "scenario.boundary.coverage", "to": "rule.coverage", "relation": "verifies"},
     {"id":"edge.exercise.scenario.normal.model","from":"scenario.normal.model","to":"action.model","relation":"exercises"},
     {"id":"edge.verify.scenario.normal.model","from":"scenario.normal.model","to":"rule.model","relation":"verifies"},
     {"id":"edge.exercise.scenario.boundary.model","from":"scenario.boundary.model","to":"action.model","relation":"exercises"},
@@ -468,7 +806,7 @@
       "uri": "claims.md",
       "format": "text/markdown",
       "normative": true,
-      "revision": {"sha256":"9f27652aa1cfbe62b233deec4c03bc0ea9a580c01e9fdb4312c855f531f8b732"}
+      "revision": {"sha256":"b1564caffac666c0c027f250bba23206372865046ea7a1d9682dc655fb0f601a"}
     }
   },
   "record_files": ["records.json"]

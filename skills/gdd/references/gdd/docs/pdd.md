@@ -112,6 +112,15 @@ Preserve earlier ledgers in [frozen revision bundles](../HOST.md#preserve-histor
 
 A strict result shows agreement with the declared plan and host evidence. Assess whether the chosen methods cover the real behavior separately. Delivery authority remains a separate decision under the [agent protocol](../standard/AGENT-PROTOCOL.md).
 
+### Reassess the complete checkout
+
+For a plan that must detect edits outside the worker brief, include
+`gdd_inventory` in `required_environment`. Follow the [host procedure](../HOST.md#verification-inventory).
+Use the same selection for every check on that revision. Recheck changes
+to the policy even when it currently expands to the same files. Inspect
+the [architecture plans](../verification/architecture/records.json) for a
+working example. The ledger contains no trusted filesystem root.
+
 ## Optional Rust host with Verus
 
 The `verus` Cargo feature exposes `gdd::host::verus::verify` and the `verus_host` example. The separate host runs one explicitly selected executable on two independently reviewed, self-contained Rust files. It uses the normal GDD ledger and receipt format. The default CLI never starts Verus.

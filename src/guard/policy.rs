@@ -5,6 +5,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
+use std::path::{Path, PathBuf};
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -12,7 +13,10 @@ pub(super) struct Policy {
     pub format: String,
     pub model: String,
     pub scope: Vec<String>,
-    pub graphify: Architecture,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub graphify: Option<Architecture>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub packages: Option<Packages>,
     pub tests: Vec<Test>,
     #[serde(default)]
     pub protect: Vec<String>,
@@ -28,6 +32,15 @@ pub(super) struct Policy {
 
 fn timeout() -> u64 {
     300
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Packages {
+    pub root: String,
+    pub implementation: String,
+    pub rules: Vec<String>,
+    pub capture: PathBuf,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -82,19 +95,56 @@ pub(super) struct Installed {
     pub policy: Policy,
     pub spec_revision: String,
     pub protected: BTreeMap<String, String>,
+    pub protected_executables: Option<BTreeSet<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub binding_revision: Option<String>,
+}
+
+pub(super) fn executable(snapshot: &Snapshot, path: &str, tree: &str) -> io::Result<bool> {
+    #[cfg(unix)]
+    {
+        let _ = tree;
+        Ok(snapshot.code.execute_bits.contains_key(path))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = snapshot;
+        let entry = super::git::line(&["--literal-pathspecs", "ls-tree", tree, "--", path])?;
+        match entry.split_once(' ') {
+            Some(("100755", _)) => Ok(true),
+            Some(("100644", _)) => Ok(false),
+            _ => Err(invalid("Cannot determine the protected Git mode.")),
+        }
+    }
 }
 
 impl Policy {
-    pub fn review(self, snapshot: &Snapshot) -> io::Result<Installed> {
-        if self.format != "gdd-guard/0.1"
+    pub fn validate_selection(&self) -> io::Result<()> {
+        let observers = match self.format.as_str() {
+            "gdd-guard/0.1" => self.graphify.is_some() && self.packages.is_none(),
+            "gdd-guard/0.2" => self.graphify.is_some() || self.packages.is_some(),
+            _ => false,
+        };
+        if !observers
             || self.tests.is_empty()
             || self.scope.is_empty()
             || !(1..=86400).contains(&self.timeout_seconds)
         {
             return Err(invalid(
-                "Expected gdd-guard/0.1, a scope, behavior tests and a timeout of 1–86400 seconds.",
+                "Expected gdd-guard/0.1 with graphify or gdd-guard/0.2 with graphify or packages, a scope, behavior tests and a timeout of 1–86400 seconds.",
             ));
         }
+        if let Some(packages) = &self.packages
+            && (packages.rules.is_empty()
+                || packages.rules.iter().collect::<BTreeSet<_>>().len() != packages.rules.len())
+        {
+            return Err(invalid("Select one or more distinct package rule IDs."));
+        }
+        Ok(())
+    }
+
+    pub fn review(self, snapshot: &Snapshot) -> io::Result<Installed> {
+        self.validate_selection()?;
         let root = snapshot.root();
         let directory = |name: &str| -> io::Result<()> {
             if name != "." {
@@ -153,10 +203,10 @@ impl Policy {
                 relative(path)?;
             }
         }
-        let rules = &self.graphify;
-        directory(&rules.root)?;
         let mut protected = BTreeMap::new();
-        for path in self.protect.iter().chain([&rules.mapping]) {
+        let mut executables = BTreeSet::new();
+        let mapping = self.graphify.as_ref().map(|rules| &rules.mapping);
+        for path in self.protect.iter().chain(mapping) {
             relative(path)?;
             let digest = snapshot
                 .code
@@ -164,8 +214,34 @@ impl Policy {
                 .get(path)
                 .ok_or_else(|| invalid(format!("Protected file missing from HEAD: {path}.")))?;
             protected.insert(path.clone(), digest.clone());
+            if executable(snapshot, path, "HEAD")? {
+                executables.insert(path.clone());
+            }
         }
-        let mapping = Mapping::review(&model, &root.join(&rules.mapping))?;
+        if let Some(rules) = &self.graphify {
+            directory(&rules.root)?;
+            rules.review(&model, &root.join(&rules.mapping), &bundle)?;
+        }
+        let binding_revision = if let Some(packages) = &self.packages {
+            directory(&packages.root)?;
+            Some(packages.review(&model, snapshot)?)
+        } else {
+            None
+        };
+        let spec_revision = bundle.snapshot().unwrap().revision.clone();
+        Ok(Installed {
+            policy: self,
+            spec_revision,
+            protected,
+            protected_executables: Some(executables),
+            binding_revision,
+        })
+    }
+}
+
+impl Architecture {
+    fn review(&self, model: &Path, path: &Path, bundle: &crate::bundle::Bundle) -> io::Result<()> {
+        let mapping = Mapping::review(model, path)?;
         let targets = mapping.targets();
         let validate = |edge: &Edge| -> io::Result<()> {
             if !targets.contains(edge.from.as_str())
@@ -179,18 +255,18 @@ impl Policy {
             }
             Ok(())
         };
-        if rules.required.is_empty() && rules.forbidden.is_empty() {
+        if self.required.is_empty() && self.forbidden.is_empty() {
             return Err(invalid(
                 "Declare at least one required or forbidden dependency.",
             ));
         }
-        let ideal = edges(&bundle);
+        let ideal = edges(bundle);
         let mut seen = BTreeSet::new();
-        for id in rules
+        for id in self
             .required
             .iter()
-            .chain(&rules.optional)
-            .chain(&rules.advisory)
+            .chain(&self.optional)
+            .chain(&self.advisory)
         {
             let rule = ideal
                 .get(id)
@@ -200,7 +276,7 @@ impl Policy {
                 return Err(invalid(format!("Ambiguous or repeated guard edge {id}.")));
             }
         }
-        for rule in &rules.forbidden {
+        for rule in &self.forbidden {
             validate(rule)?;
             if !seen.insert(rule) || ideal.values().any(|e| e == rule) {
                 return Err(invalid(
@@ -208,12 +284,7 @@ impl Policy {
                 ));
             }
         }
-        let spec_revision = bundle.snapshot().unwrap().revision.clone();
-        Ok(Installed {
-            policy: self,
-            spec_revision,
-            protected,
-        })
+        Ok(())
     }
 }
 

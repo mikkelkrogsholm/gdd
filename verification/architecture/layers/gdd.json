@@ -1,0 +1,58 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.layers",
+    "title": "GDD without the viewer",
+    "goal": "Keep command-line checks independent of the native viewer."
+  },
+  "sources": {
+    "source.policy": {
+      "role": "input", "uri": "boundary.json", "format": "application/json",
+      "title": "Dependency direction", "normative": true,
+      "revision": {"sha256": "b65749c930bae1e2353e851636a1f346fb62501cb78befb54b53270a67fac939"}
+    }
+  },
+  "nodes": {
+    "component.core": {"kind": "component", "description": "The GDD library and CLI.", "interfaces": ["action.check"], "boundary": {"responsibility": "The GDD library and CLI.", "rationale": "Command-line users can work without a window.", "excludes": ["Rendering a graph."]}},
+    "component.viewer": {"kind": "component", "description": "Native viewer.", "interfaces": [], "boundary": {"responsibility": "Native viewer.", "rationale": "The optional app consumes library APIs.", "excludes": ["Defining the checker."]}},
+    "component.clients": {"kind": "component", "description": "Examples and conformance checks.", "interfaces": [], "boundary": {"responsibility": "Examples and conformance checks.", "rationale": "Each client exercises one public interface.", "excludes": ["Changing library policy."]}},
+    "action.check": {
+      "kind":"action", "description":"Inspect a model.",
+      "behavior":"Check a model from the command line without linking the viewer.",
+      "contract":{
+        "input":{"model":{"type":"object"}}, "context":{}, "output":{"type":"object"},
+        "errors":{}, "error_cases":{}, "preconditions":[], "external_effects":[],
+        "effects_complete":true, "dependencies_complete":true,
+        "postconditions":["The core declares no path to the viewer through normal, unconditional, non-optional workspace path dependencies."],
+        "risks":{
+          "authorization":{"relevant":false,"rationale":"This example reads a local model.","scenarios":[]},
+          "idempotency":{"relevant":false,"rationale":"No mutation occurs.","scenarios":[]},
+          "concurrency":{"relevant":false,"rationale":"The model is frozen.","scenarios":[]},
+          "atomicity":{"relevant":false,"rationale":"No state is committed.","scenarios":[]},
+          "boundaries":{"relevant":true,"rationale":"A return dependency would couple the tools.","scenarios":["scenario.reverse"]}
+        }
+      }
+    },
+    "rule.headless":{
+      "kind":"rule","description":"Keep the core independent.",
+      "annotations":{"gdd.pdd":{"rust-tests":{"kind":"test","claims":{"action.check":[0]},"assumptions":["The host supplied a current complete workspace capture and reviewed bindings."],"outside":["Runtime behavior, Cargo feature resolution and linking."]}}},
+      "rule":{"category":"architecture","scope":"targeted","blocking":true,
+        "statement":"The core must have no normal unconditional non-optional workspace path declaration chain to the viewer.",
+        "verification":["rust-tests"]},
+      "source_refs":[{"source":"source.policy","purpose":"contract","selector":{"kind":"whole-document"}}]
+    },
+    "scenario.normal":{"kind":"scenario","description":"Independent core.",
+      "scenario":{"category":"normal","given":"The viewer declares the core.","when":"Check package direction.","then":"Allow the one-way declaration."}},
+    "scenario.reverse":{"kind":"scenario","description":"Forbidden dependency.",
+      "scenario":{"category":"boundary","given":"A chain leads from the core to the viewer.","when":"Check package direction.","then":"Reject with a continuous witness."}}
+  },
+  "edges":[
+    {"id":"edge.owner","from":"action.check","relation":"owned_by","to":"component.core"},
+    {"id":"edge.rule","from":"rule.headless","relation":"constrains","to":"action.check"},
+    {"id":"edge.permit","from":"scenario.normal","relation":"verifies","to":"rule.headless"},
+    {"id":"edge.reject","from":"scenario.reverse","relation":"verifies","to":"rule.headless"},
+    {"id":"edge.normal","from":"scenario.normal","relation":"exercises","to":"action.check"},
+    {"id":"edge.reverse","from":"scenario.reverse","relation":"exercises","to":"action.check"}
+  ],
+  "record_files":["records.json"]
+}

@@ -194,6 +194,9 @@ impl LocalHost {
             return Ok(None);
         }
         let after = snapshot(&info.workspace, &files)?;
+        if after.execute_bits != before.execute_bits {
+            return Ok(None);
+        }
         let changes: BTreeMap<_, _> = after
             .files
             .into_iter()

@@ -4,6 +4,7 @@
 use serde_json::{Value, json};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -127,6 +128,14 @@ impl Repo {
         self.git(&["add", "src/input.json"]);
         self.json(&["check", "--staged"], code)
     }
+    fn stale_status(&self, previous: &Value) -> Value {
+        let status = self.json(&["status"], 2);
+        assert_eq!(status["candidate"], previous["candidate"]);
+        assert_eq!(status["current"], false);
+        assert_eq!(status["result"], "UNKNOWN");
+        assert!(status["check"].is_null());
+        status
+    }
 }
 
 fn finding<'a>(report: &'a Value, id: &str) -> &'a Value {
@@ -198,9 +207,15 @@ fn structural_failures_are_independent_of_behavior_and_unknown_blocks() {
     );
     observation["links"].as_array_mut().unwrap().pop();
     let report = repo.staged(&observation, 0);
-    assert_eq!(
-        finding(&report, &format!("advisory.{DISCOUNT}"))["blocking"],
-        false
+    let advisory = finding(&report, &format!("advisory.{DISCOUNT}"));
+    assert_eq!(report["result"], "PASS");
+    assert_eq!(advisory["blocking"], false);
+    assert_eq!(advisory["result"], "FAIL");
+    assert!(
+        advisory["detail"]
+            .as_str()
+            .unwrap()
+            .contains("action.discount")
     );
     observation["links"][0]["confidence"] = "INFERRED".into();
     let report = repo.staged(&observation, 2);
@@ -220,6 +235,75 @@ fn structural_failures_are_independent_of_behavior_and_unknown_blocks() {
         "UNKNOWN"
     );
     assert!(!repo.root.join("src/graphify-out").exists());
+}
+
+#[test]
+fn a_forbidden_call_fails_even_when_a_required_mapping_is_ambiguous() {
+    let repo = Repo::new();
+    repo.install();
+    let mut observation = graph();
+    let mut duplicate = observation["nodes"][0].clone();
+    duplicate["id"] = "other-quote".into();
+    observation["nodes"].as_array_mut().unwrap().push(duplicate);
+    let ambiguous = repo.staged(&observation, 2);
+    let required = finding(&ambiguous, &format!("required.{TAX}"));
+    assert_eq!(required["result"], "UNKNOWN");
+    assert!(required["detail"].as_str().unwrap().contains("ambiguous"));
+
+    observation["links"].as_array_mut().unwrap().push(json!({
+        "source":"discount","target":"tax","relation":"calls","confidence":"EXTRACTED"
+    }));
+    let report = repo.staged(&observation, 1);
+    assert_eq!(report["result"], "FAIL");
+    assert_eq!(finding(&report, "test.behavior")["result"], "PASS");
+    assert_eq!(
+        finding(&report, &format!("required.{TAX}"))["result"],
+        "UNKNOWN"
+    );
+    assert_eq!(
+        finding(&report, "forbidden.action.discount.calls.action.tax")["result"],
+        "FAIL"
+    );
+}
+
+#[test]
+fn inferred_confidence_and_unexpected_dependencies_have_independent_switches() {
+    let mut observation = graph();
+    observation["links"][0]["confidence"] = "INFERRED".into();
+    observation["links"].as_array_mut().unwrap().push(json!({
+        "source":"tax","target":"quote","relation":"calls","confidence":"INFERRED"
+    }));
+    for (allow, deny, code) in [
+        (false, false, 2),
+        (false, true, 2),
+        (true, false, 0),
+        (true, true, 1),
+    ] {
+        let repo = Repo::new();
+        let mut config = policy();
+        config["graphify"]["allow_inferred"] = allow.into();
+        config["graphify"]["deny_unexpected"] = deny.into();
+        repo.write("policy.json", config.to_string());
+        repo.install();
+        let report = repo.staged(&observation, code);
+        let required = finding(&report, &format!("required.{TAX}"));
+        assert_eq!(required["result"], if allow { "PASS" } else { "UNKNOWN" });
+        assert!(required["detail"].as_str().unwrap().contains("INFERRED"));
+        if deny {
+            let unexpected = finding(&report, "guard.unexpected");
+            assert_eq!(unexpected["result"], if allow { "FAIL" } else { "UNKNOWN" });
+            assert_eq!(unexpected["blocking"], true);
+            assert!(unexpected["detail"].as_str().unwrap().contains("INFERRED"));
+        } else {
+            assert!(
+                report["checks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|c| c["id"] != "guard.unexpected")
+            );
+        }
+    }
 }
 
 #[test]
@@ -287,7 +371,7 @@ fn actual_hooks_block_bad_index_and_bad_push_even_when_workspace_is_fixed() {
 fn pins_policy_model_and_assertions_and_rejects_stale_reports() {
     let repo = Repo::new();
     repo.install();
-    repo.json(&["check"], 0);
+    let checked = repo.json(&["check"], 0);
     let mut new = policy();
     new["tests"][0]["argv"] = json!(["missing-guard-test-command"]);
     repo.write("policy.json", new.to_string());
@@ -307,15 +391,153 @@ fn pins_policy_model_and_assertions_and_rejects_stale_reports() {
         );
         repo.git(&["restore", "--source=HEAD", "--staged", "--worktree", path]);
     }
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
     repo.guard(
         &["install", "--policy", "policy.json", "--replace-policy"],
         0,
     );
-    repo.json(&["status"], 2);
+    let stale = repo.stale_status(&checked);
+    assert_ne!(stale["policy_revision"], checked["policy_revision"]);
     assert_eq!(
         finding(&repo.json(&["check"], 2), "test.behavior")["result"],
         "UNKNOWN"
     );
+}
+
+#[test]
+fn interrupting_a_recheck_during_extraction_invalidates_the_stored_pass() {
+    let repo = Repo::new();
+    repo.install();
+    let checked = repo.json(&["check"], 0);
+    let status = repo.json(&["status"], 0);
+    let receipt = Path::new(status["receipt"].as_str().unwrap());
+    let stored = || serde_json::from_slice::<Value>(&fs::read(receipt).unwrap()).unwrap();
+    assert_eq!(stored(), checked);
+
+    // Interrupt the invoking Guard process on entry to the extractor. Keep
+    // the materialization under the fixture so a killed process leaves no files.
+    let fake = repo.tmp.path().join("graphify");
+    let extractor = fs::read(&fake).unwrap();
+    fs::write(&fake, "#!/bin/sh\nkill -TERM \"$PPID\"\n").unwrap();
+    let interrupted = repo
+        .command(env!("CARGO_BIN_EXE_gdd"))
+        .args(["guard", "check"])
+        .env("TMPDIR", repo.tmp.path())
+        .output()
+        .unwrap();
+    assert!(interrupted.status.signal().is_some(), "{interrupted:?}");
+    assert_eq!(stored()["result"], "UNKNOWN");
+    repo.stale_status(&checked);
+    fs::write(fake, extractor).unwrap();
+    repo.json(&["check"], 0);
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
+}
+
+#[test]
+fn a_stored_pass_without_comparison_metadata_is_not_current() {
+    let repo = Repo::new();
+    repo.install();
+    let checked = repo.json(&["check"], 0);
+    let status = repo.json(&["status"], 0);
+    let receipt = status["receipt"].as_str().unwrap();
+    // Missing data in older reports cannot establish that no base was used.
+    for key in ["branch", "task_base", "integration_target"] {
+        let mut incomplete = checked.clone();
+        incomplete.as_object_mut().unwrap().remove(key).unwrap();
+        fs::write(receipt, incomplete.to_string()).unwrap();
+        repo.stale_status(&checked);
+    }
+}
+
+#[test]
+fn changing_branch_or_resolved_task_base_requires_a_new_ownership_check() {
+    let repo = Repo::new();
+    repo.install();
+    repo.git(&["switch", "-qc", "unrestricted"]);
+    repo.write("outside", "not assigned to quote-tax");
+    repo.git(&["add", "outside"]);
+    repo.git(&["commit", "-qm", "outside write"]);
+    let check = || repo.json(&["check"], 0);
+    let denied = || {
+        let report = repo.json(&["check"], 1);
+        let ownership = finding(&report, "guard.ownership");
+        assert_eq!(ownership["result"], "FAIL");
+        assert!(ownership["detail"].as_str().unwrap().contains("outside"));
+    };
+
+    let unrestricted = check();
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
+    repo.git(&["switch", "-qc", "quote-tax"]);
+    assert_eq!(repo.stale_status(&unrestricted)["branch"], "quote-tax");
+    denied();
+
+    // Include the write in the base, then move only the base back one commit.
+    repo.git(&["branch", "-f", "main", "HEAD"]);
+    let allowed = check();
+    assert_eq!(allowed["task_base"], repo.git(&["rev-parse", "main"]));
+    assert_eq!(finding(&allowed, "guard.ownership")["result"], "PASS");
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
+    repo.git(&["branch", "-f", "main", "HEAD^"]);
+    repo.stale_status(&allowed);
+    denied();
+}
+
+#[test]
+fn moving_an_integration_target_invalidates_status_even_if_it_remains_an_ancestor() {
+    let repo = Repo::new();
+    repo.install();
+    repo.git(&["branch", "integration"]);
+    repo.git(&["commit", "--allow-empty", "-qm", "next commit"]);
+    let check = || repo.json(&["check", "--base", "integration"], 0);
+    let initial = check();
+    assert_eq!(
+        initial["integration_target"],
+        json!({
+            "reference":"integration", "commit":repo.git(&["rev-parse", "integration"])
+        })
+    );
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
+    repo.git(&["branch", "-f", "integration", "HEAD"]);
+    repo.stale_status(&initial);
+    let refreshed = check();
+    assert_eq!(
+        refreshed["integration_target"]["commit"],
+        initial["candidate"]["commit"]
+    );
+    assert_eq!(repo.json(&["status"], 0)["current"], true);
+}
+
+#[test]
+fn refs_moving_during_a_passing_test_block_publication_of_a_pass() {
+    for (branch, change) in [
+        ("unrestricted", ["symbolic-ref", "HEAD", "refs/heads/peer"]),
+        ("quote-tax", ["update-ref", "refs/heads/main", "HEAD"]),
+        (
+            "quote-tax",
+            ["update-ref", "refs/heads/integration", "HEAD"],
+        ),
+    ] {
+        let repo = Repo::new();
+        repo.git(&["branch", "integration"]);
+        repo.git(&["switch", "-qc", branch]);
+        repo.git(&["commit", "--allow-empty", "-qm", "candidate"]);
+        repo.git(&["branch", "peer"]);
+        // Move exactly one ref in the host fixture while Guard checks its copy.
+        let mut argv = vec!["git", "-C", repo.root.to_str().unwrap()];
+        argv.extend(change);
+        let mut config = policy();
+        config["tests"].as_array_mut().unwrap().push(json!({
+            "id":"test.move","cwd":".","argv":argv
+        }));
+        repo.write("policy.json", config.to_string());
+        repo.install();
+        let report = repo.json(&["check", "--base", "integration"], 2);
+        assert_eq!(report["result"], "UNKNOWN");
+        assert_eq!(finding(&report, "test.behavior")["result"], "PASS");
+        assert_eq!(finding(&report, "test.move")["result"], "PASS");
+        assert_eq!(finding(&report, "guard.drift")["result"], "UNKNOWN");
+        repo.stale_status(&report);
+    }
 }
 
 #[test]

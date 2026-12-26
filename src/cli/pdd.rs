@@ -49,6 +49,13 @@ impl HostArgs {
             };
             let files = self.file.iter().map(String::as_str).collect::<Vec<_>>();
             let current = host::snapshot_code(&root, &files)?;
+            if let Some(Value::Object(selection)) = fields.get_mut("verification_inventory") {
+                let fresh = std::path::absolute(root)?;
+                let path = fresh
+                    .to_str()
+                    .ok_or_else(|| io::Error::other("Use a UTF-8 verification root."))?;
+                selection.insert("root".into(), Value::String(path.to_owned()));
+            }
             fields.insert("code_revision".into(), Value::String(current.revision));
         }
         Ok(host)

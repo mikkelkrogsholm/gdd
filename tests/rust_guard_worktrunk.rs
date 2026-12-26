@@ -179,8 +179,20 @@ fn worktrunk_rechecks_after_rebase_and_stops_independent_counterexamples() {
     while !file.exists() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(50));
     }
-    let status: serde_json::Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
-    assert_eq!(status["result"], "PASS");
+    let progress =
+        || serde_json::from_slice::<serde_json::Value>(&fs::read(&file).unwrap()).unwrap();
+    let status = progress();
+    // The pre-merge report belongs to the worker and the previous target tip.
+    assert_eq!(status["branch"], "main");
+    assert_eq!(status["current"], false);
+    assert_eq!(status["result"], "UNKNOWN");
     assert_eq!(status["candidate"]["commit"], merged.trim());
+    run(&main, "gdd", &["guard", "check"], true);
+    run(&main, "gdd", &["guard", "status", "--record"], true);
+    let status = progress();
+    assert_eq!(status["current"], true);
+    assert_eq!(status["result"], "PASS");
+    assert_eq!(status["check"]["branch"], "main");
+    assert_eq!(status["check"]["candidate"]["commit"], merged.trim());
     assert_eq!(git(&main, &["status", "--porcelain"]), "");
 }

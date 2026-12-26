@@ -851,7 +851,7 @@
       "kind": "action",
       "description": "Reassess the integrated result and continue within the approved objective.",
       "maturity": "specified",
-      "behavior": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents.",
+      "behavior": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents. Retain suggestions without extending the queue. Hold unresolved risks and contract violations. Stop at current acceptance and reassess stale evidence.",
       "contract": {
         "input": {
           "assessment": {
@@ -868,7 +868,7 @@
         ],
         "postconditions": [
           "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level.",
-          "Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents."
+          "Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents. Retain suggestions without extending the queue. Hold unresolved risks and contract violations. Stop at current acceptance and reassess stale evidence."
         ],
         "external_effects": [
           "Publish trusted integration and final acceptance events when their respective gates pass."
@@ -930,7 +930,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents.",
+        "statement": "Only a reviewed integration releases dependents. Final acceptance requires current required-record evidence and authority. An explicit verification profile also requires postcondition mappings at the agreed level. Continue within the approved plan. A budget or deadline stop retains the partial files. An approved host may retry the same package once from independently reviewed files and reconciled usage, within the original allowance and with matching inputs. Run independent checks before releasing dependents. Retain suggestions without extending the queue. Hold unresolved risks and contract violations. Stop at current acceptance and reassess stale evidence.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1377,7 +1377,13 @@
         "when": "Check approved local execution inputs before dispatch.",
         "then": "Record the startup stop and keep the prior journal and accounting unchanged. Call neither lead nor worker."
       }
-    }
+    },
+    "scenario.supervised.brief": {"kind": "scenario", "description": "A host dispatches an ordinary workflow attempt.", "scenario": {"category": "boundary", "given": "A host dispatches an ordinary workflow attempt.", "when": "Project the minimum mandatory context within a byte limit.", "then": "Give the assigned worker its brief and reject a stale or unrelated attempt."}},
+    "scenario.cli.brief": {"kind": "scenario", "description": "A client asks the CLI for an assigned brief.", "scenario": {"category": "boundary", "given": "A client asks the CLI for an assigned brief.", "when": "Project the minimum mandatory context within a byte limit.", "then": "Keep the host and the active attempt authoritative."}},
+    "scenario.review.preflight": {"kind": "scenario", "description": "An approved review uses inputs beyond the package.", "scenario": {"category": "boundary", "given": "An approved review uses inputs beyond the package.", "when": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.", "then": "Check the complete inventory without giving it to the worker."}},
+    "scenario.empty.preflight": {"kind": "scenario", "description": "The host inventory includes an empty tree alongside selected files.", "scenario": {"category": "boundary", "given": "The host inventory includes an empty tree alongside selected files.", "when": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.", "then": "Preserve that tree through startup, review and publication."}},
+    "scenario.isolation.advance": {"kind": "scenario", "description": "A review command changes the source and a later command restores it.", "scenario": {"category": "boundary", "given": "A review command changes the source and a later command restores it.", "when": "Reassess the integrated result and continue within the approved objective.", "then": "Reject the changed input before releasing the successor."}},
+    "scenario.startup.preflight": {"kind": "scenario", "description": "A startup command changes a selected input before another probe.", "scenario": {"category": "boundary", "given": "A startup command changes a selected input before another probe.", "when": "Discover the native Docker, direct Codex and Docker Codex harness routes with bounded local probes that start no model and disclose no credentials.", "then": "Stop before the next probe and before reserving work."}}
   },
   "edges": [
     {
@@ -1901,7 +1907,19 @@
       "from": "action.repair",
       "to": "action.preflight",
       "relation": "depends_on"
-    }
+    },
+    {"id": "edge.exercises.scenario.supervised.brief", "relation": "exercises", "from": "scenario.supervised.brief", "to": "action.brief"},
+    {"id": "edge.verifies.scenario.supervised.brief", "relation": "verifies", "from": "scenario.supervised.brief", "to": "rule.brief"},
+    {"id": "edge.exercises.scenario.cli.brief", "relation": "exercises", "from": "scenario.cli.brief", "to": "action.brief"},
+    {"id": "edge.verifies.scenario.cli.brief", "relation": "verifies", "from": "scenario.cli.brief", "to": "rule.brief"},
+    {"id": "edge.exercises.scenario.review.preflight", "relation": "exercises", "from": "scenario.review.preflight", "to": "action.preflight"},
+    {"id": "edge.verifies.scenario.review.preflight", "relation": "verifies", "from": "scenario.review.preflight", "to": "rule.preflight"},
+    {"id": "edge.exercises.scenario.empty.preflight", "relation": "exercises", "from": "scenario.empty.preflight", "to": "action.preflight"},
+    {"id": "edge.verifies.scenario.empty.preflight", "relation": "verifies", "from": "scenario.empty.preflight", "to": "rule.preflight"},
+    {"id": "edge.exercises.scenario.isolation.advance", "relation": "exercises", "from": "scenario.isolation.advance", "to": "action.advance"},
+    {"id": "edge.verifies.scenario.isolation.advance", "relation": "verifies", "from": "scenario.isolation.advance", "to": "rule.advance"},
+    {"id": "edge.exercises.scenario.startup.preflight", "relation": "exercises", "from": "scenario.startup.preflight", "to": "action.preflight"},
+    {"id": "edge.verifies.scenario.startup.preflight", "relation": "verifies", "from": "scenario.startup.preflight", "to": "rule.preflight"}
   ],
   "sources": {
     "source.execution": {
@@ -1911,7 +1929,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "6f57d2ed8b26e31d56dbd520496795f7abee86125caccd90b4234c4f996b2e6e"
+        "sha256": "105a48abdbd6620596227c1cc9cd35c7705d4768d9667ad6cfb74f7ec3157cc5"
       }
     }
   },

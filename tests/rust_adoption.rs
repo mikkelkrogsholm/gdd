@@ -82,6 +82,10 @@ fn each_adoption_task_can_be_inspected_independently() {
     let model = "verification/adoption/gdd.json";
     for task in [
         "model",
+        "sources",
+        "change",
+        "gaps",
+        "coverage",
         "verify",
         "coordinate",
         "commands",

@@ -2,21 +2,21 @@
   "format": "gdd-skill-assets/1",
   "origin": {
     "repository": "https://github.com/mikkelkrogsholm/gdd.git",
-    "git_base_revision": "96d7f8c3b431ef08619077fccbfb983aa71d0363",
+    "git_base_revision": "4d79348720b271e3798754f46abb8b8a6e9c5b08",
     "revision_basis": "Working tree based on the recorded Git base; per-file SHA-256 identifies copied bytes, including later edits."
   },
   "files": [
     {
       "path": "references/gdd/AGENTS.md",
       "source": "AGENTS.md",
-      "sha256": "fe99f55eb4ff06399483aedc149cad2defbfd7758ddf38630605299f9ff82b7f",
-      "bytes": 3594
+      "sha256": "bbe7914ef2904240792a0afb5cce05105612df842d2e81dfc31ac97fcc24cc2f",
+      "bytes": 4003
     },
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "8b1cd4246d02ca228a6849c3fd2a15588ec9252f5dc523b86852b1244de10f4d",
-      "bytes": 9116
+      "sha256": "c6116acf6d7f9078a2f9cdb37d02dd7c1e40539b9e3ca756355eeaded8be3ede",
+      "bytes": 9184
     },
     {
       "path": "references/gdd/GRAPHIFY.md",
@@ -27,8 +27,8 @@
     {
       "path": "references/gdd/HOST.md",
       "source": "HOST.md",
-      "sha256": "fb76f6fada95fead44e345f15078ada8bda86040a741b14a4d4c752255628315",
-      "bytes": 15480
+      "sha256": "a4754ab20b33d04aaab52a8b4cf26450dbc4bb687e981081cebdce0c03a976e6",
+      "bytes": 19484
     },
     {
       "path": "references/gdd/SPEC.md",
@@ -39,8 +39,8 @@
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "581226fa074aaf833daf71cd57a02f0972b84fd974e14b0b5f70e308028db728",
-      "bytes": 22827
+      "sha256": "c9a29ce7ccfc1612d8270e25639c2b07e099f443e846ed3f367a532d18d0d7bf",
+      "bytes": 23455
     },
     {
       "path": "references/gdd/VIEWER.md",
@@ -51,20 +51,20 @@
     {
       "path": "references/gdd/WORKFLOW.md",
       "source": "WORKFLOW.md",
-      "sha256": "c5251176004ae9ed781e638cff7e708c8ab3313d2e6879963f7e76f9392c741f",
-      "bytes": 15210
+      "sha256": "171446dd6d1ae49f96147470236986f88b8fd045e5f9e18d5aa8da3da206e12e",
+      "bytes": 16442
     },
     {
       "path": "references/gdd/agents/gdd-lead.md",
       "source": "agents/gdd-lead.md",
-      "sha256": "0192771f2b0094c87897ba84dab9f4fc4d1184564ebf3a8cce1d0b6a7d07b0ce",
-      "bytes": 4797
+      "sha256": "7ed878681fd89e30a12a50b1bd80118bbed876cd6c1678e0ae507148ad3a7058",
+      "bytes": 5152
     },
     {
       "path": "references/gdd/agents/gdd-worker.md",
       "source": "agents/gdd-worker.md",
-      "sha256": "12c43a1ead9428e68484ff053fccc5129482d656cec59b9847a1a7be8b03320d",
-      "bytes": 3271
+      "sha256": "5367ba8e0a859e04af6bc50909da9b52f9b0598464691059e0b888794592d289",
+      "bytes": 3466
     },
     {
       "path": "references/gdd/docs/PERSPECTIVES.md",
@@ -75,8 +75,8 @@
     {
       "path": "references/gdd/docs/alignment.md",
       "source": "docs/alignment.md",
-      "sha256": "545e71e532a4ad032e66dd64f3e7ad1c11b5f49134291c77b1977960d489ed78",
-      "bytes": 3681
+      "sha256": "06ead161d4b9c68d6461d78e10d17879d3dc11119e93175aa2635c9e0d90983a",
+      "bytes": 5052
     },
     {
       "path": "references/gdd/docs/coverage.md",
@@ -87,14 +87,20 @@
     {
       "path": "references/gdd/docs/focus.md",
       "source": "docs/focus.md",
-      "sha256": "878580670fd5a97c5adca47a251949ac45128434b2d4ed853f0bbb0b8fae0a04",
-      "bytes": 33778
+      "sha256": "91f57b2c022dba5245296358599e3f114e40647a0c5e3422346074c3694a959c",
+      "bytes": 37521
+    },
+    {
+      "path": "references/gdd/docs/gaps.md",
+      "source": "docs/gaps.md",
+      "sha256": "590989888b690a0a29a4782cf710d3ff648123ee8b6d840f59949a30c072ba88",
+      "bytes": 6227
     },
     {
       "path": "references/gdd/docs/guard.md",
       "source": "docs/guard.md",
-      "sha256": "7760c6bf5e9d8741c61bf298e92fdc3f26758c4fc25a6aa59b706d55a49bc560",
-      "bytes": 11658
+      "sha256": "449328fed0d7623d0954e46cb4a0dd30ba1e1b12593693f2386e68777e4f7198",
+      "bytes": 15682
     },
     {
       "path": "references/gdd/docs/inspection.md",
@@ -123,8 +129,14 @@
     {
       "path": "references/gdd/docs/pdd.md",
       "source": "docs/pdd.md",
-      "sha256": "67cfa8859f0bf6c771ea77cfbdfd075762c84ed23b6fc445bda3369131738bc9",
-      "bytes": 13770
+      "sha256": "71774f8d6356faa04148054df565488ff58cd4d47c6043722694c44e3bcd8237",
+      "bytes": 14266
+    },
+    {
+      "path": "references/gdd/docs/python-imports.md",
+      "source": "docs/python-imports.md",
+      "sha256": "d32260bce068778b8c3e9e6b32bac256a95584b084ab07828e0133c071d7d428",
+      "bytes": 10984
     },
     {
       "path": "references/gdd/docs/verification-profiles.md",
@@ -141,8 +153,8 @@
     {
       "path": "references/gdd/docs/workspaces.md",
       "source": "docs/workspaces.md",
-      "sha256": "1388d2923eed8e40016828c1cc971a8b79ae410aa4dbe52716d128f878f16b10",
-      "bytes": 18667
+      "sha256": "24a422c24b46e7f21617e7eac7dcd05f30c5bbda17fcd47935334e5583e6cf79",
+      "bytes": 19580
     },
     {
       "path": "references/gdd/examples/agent-native/REQUIREMENTS.md",
@@ -291,8 +303,14 @@
     {
       "path": "references/gdd/schemas/README.md",
       "source": "schemas/README.md",
-      "sha256": "eda544d84721aa1397b826b1c2f194f7412bfaba64b702ecbb535dc54c3fe401",
-      "bytes": 6779
+      "sha256": "5e4b4d036fd01bbf2762bd434c76f5a4bc103f7de2bf0a5a81b50958e29ed803",
+      "bytes": 7205
+    },
+    {
+      "path": "references/gdd/schemas/architecture-observation.schema.json",
+      "source": "schemas/architecture-observation.schema.json",
+      "sha256": "17dd2c4cb0016f00458ed544eef87cd527871d019dfb645c7fb53f2eb4919299",
+      "bytes": 6427
     },
     {
       "path": "references/gdd/schemas/boundaries.schema.json",
@@ -303,8 +321,8 @@
     {
       "path": "references/gdd/schemas/capabilities.schema.json",
       "source": "schemas/capabilities.schema.json",
-      "sha256": "8b859095a7df20f86394e242af659df3d1d404076af460583faf36623d83156e",
-      "bytes": 5119
+      "sha256": "50414459140434fb0db84778a71de4ba1593d3a7db34363a8821fc27e72fa056",
+      "bytes": 5875
     },
     {
       "path": "references/gdd/schemas/code-observation.schema.json",
@@ -391,6 +409,12 @@
       "bytes": 7462
     },
     {
+      "path": "references/gdd/schemas/package-policy.schema.json",
+      "source": "schemas/package-policy.schema.json",
+      "sha256": "d715e3837054d02c7c642c090008bf2f9f0f4e994904dffce46755237795d059",
+      "bytes": 921
+    },
+    {
       "path": "references/gdd/schemas/pdd.schema.json",
       "source": "schemas/pdd.schema.json",
       "sha256": "267ebb51d33c60f04aa1f279cefea69747e7d69f779138c0b4c22345d1a1c615",
@@ -429,8 +453,8 @@
     {
       "path": "references/gdd/schemas/validator-inputs.schema.json",
       "source": "schemas/validator-inputs.schema.json",
-      "sha256": "1b30b21feb9e2e7ba390d0e8b5b987ce15a8b9d42f727bc356bb56cdef2d8f0c",
-      "bytes": 9040
+      "sha256": "2e72a84631aa0da869e1225641fa9d9c61a758e285460c29825b63105f3feb55",
+      "bytes": 9812
     },
     {
       "path": "references/gdd/schemas/view-state.schema.json",
@@ -507,8 +531,8 @@
     {
       "path": "references/gdd/standard/FORMAT.md",
       "source": "standard/FORMAT.md",
-      "sha256": "92966a691be8836d9a561430e42663f16256efb7b637b02963e7756e0f584aa4",
-      "bytes": 15786
+      "sha256": "3fb35aed9e30e7ade6003beeed0b923441264885e10f7a83b25af8d29aeed344",
+      "bytes": 17334
     },
     {
       "path": "references/gdd/standard/INTEGRATIONS.md",
@@ -525,8 +549,8 @@
     {
       "path": "references/gdd/standard/VALIDATION.md",
       "source": "standard/VALIDATION.md",
-      "sha256": "8ff5a886c179cd27363e1797cfdf0534baf72a98fc37cd51ba04c3f70dea5478",
-      "bytes": 13744
+      "sha256": "d2d834316235a0691ae7a608e46c03d28494e4a1b862060bd003972fbdf02855",
+      "bytes": 16117
     },
     {
       "path": "references/gdd/templates/guard/wt.toml",
@@ -537,32 +561,116 @@
     {
       "path": "references/gdd/verification/README.md",
       "source": "verification/README.md",
-      "sha256": "921195532ea5cbd35fcb1351e6a598fec954b6b7bea8c2d8b65077d30f058e6d",
-      "bytes": 10002
+      "sha256": "6951d3d9730f07254ab7dce181734184f03690332191244c9bc9341c9ff8a436",
+      "bytes": 11100
     },
     {
       "path": "references/gdd/verification/adoption/claims.md",
       "source": "verification/adoption/claims.md",
-      "sha256": "9f27652aa1cfbe62b233deec4c03bc0ea9a580c01e9fdb4312c855f531f8b732",
-      "bytes": 8477
+      "sha256": "b1564caffac666c0c027f250bba23206372865046ea7a1d9682dc655fb0f601a",
+      "bytes": 10326
     },
     {
       "path": "references/gdd/verification/adoption/gdd-graph.md",
       "source": "verification/adoption/gdd-graph.md",
-      "sha256": "a730d44f9dc3f6225ca3cd6091c3f4a62ac227529e0f451c412958709b9a8291",
-      "bytes": 22025
+      "sha256": "7ea8d75d5ca48a0282741e712544a18b1c61769a48203d2ecac7cd7cd678f01a",
+      "bytes": 30931
     },
     {
       "path": "references/gdd/verification/adoption/gdd.json",
       "source": "verification/adoption/gdd.json",
-      "sha256": "5b55c2a5c3ff15925cc82ea062ceb1f2ba71ee1221354b865ebf7bcf140e14c3",
-      "bytes": 48025
+      "sha256": "f0df5725eee33a7981585df25675f0de4ff4fd3f617061d57c9745dff2915499",
+      "bytes": 65255
     },
     {
       "path": "references/gdd/verification/adoption/records.json",
       "source": "verification/adoption/records.json",
-      "sha256": "1a540b49a04c94d15f778af0e82cfe24abee01ee34292b5d43e2c2fd8a562fe8",
-      "bytes": 6252
+      "sha256": "46c343901649bebdfd1860d2b668151650311420896a3b5e80e6958bb0bdfe9a",
+      "bytes": 8165
+    },
+    {
+      "path": "references/gdd/verification/architecture/README.md",
+      "source": "verification/architecture/README.md",
+      "sha256": "c102f043fffb720fdc7d40886d6c9d0c152ec909eaae88c734bf870c1a0b3816",
+      "bytes": 17638
+    },
+    {
+      "path": "references/gdd/verification/architecture/audit.md",
+      "source": "verification/architecture/audit.md",
+      "sha256": "baa9d46db972407d2d90eaa96e6c2753bc5e14ff70968f25ab023076620275fa",
+      "bytes": 14675
+    },
+    {
+      "path": "references/gdd/verification/architecture/claims.md",
+      "source": "verification/architecture/claims.md",
+      "sha256": "aa65dfcca0f0ba7e70ccc17e4ab80b3bba3afdbdb05ffa929c3c1b95d12d5482",
+      "bytes": 21196
+    },
+    {
+      "path": "references/gdd/verification/architecture/coverage.json",
+      "source": "verification/architecture/coverage.json",
+      "sha256": "f1dbfec90b426fcd5dc2e12e9e148fbdad973489377902ad079737b2f8558f18",
+      "bytes": 5823
+    },
+    {
+      "path": "references/gdd/verification/architecture/experience.md",
+      "source": "verification/architecture/experience.md",
+      "sha256": "90c478284da19d4788e232e1df54e2285cc156dff907b576964bd0eae14ea6f3",
+      "bytes": 9976
+    },
+    {
+      "path": "references/gdd/verification/architecture/gdd-graph.md",
+      "source": "verification/architecture/gdd-graph.md",
+      "sha256": "7d901d2337dacf124c7db6f2cf6695f64a93bba8596df5e7c8217cd911df04a0",
+      "bytes": 60124
+    },
+    {
+      "path": "references/gdd/verification/architecture/gdd.json",
+      "source": "verification/architecture/gdd.json",
+      "sha256": "58e928ef0a978d5064ae21ac4af6ded2ef4a90304ecd0925eea84b32eddd0f56",
+      "bytes": 82987
+    },
+    {
+      "path": "references/gdd/verification/architecture/inventory.json",
+      "source": "verification/architecture/inventory.json",
+      "sha256": "7b7becd6f70afd721e76dcffbe2f3b01118fcc01a09358207ce412f309b13ddc",
+      "bytes": 1309
+    },
+    {
+      "path": "references/gdd/verification/architecture/layers/README.md",
+      "source": "verification/architecture/layers/README.md",
+      "sha256": "b81cabf2bca2c222706f5cd4ad99391d0b3f2312596686850a8cb6244e6ff72d",
+      "bytes": 3288
+    },
+    {
+      "path": "references/gdd/verification/architecture/layers/boundary.json",
+      "source": "verification/architecture/layers/boundary.json",
+      "sha256": "b65749c930bae1e2353e851636a1f346fb62501cb78befb54b53270a67fac939",
+      "bytes": 288
+    },
+    {
+      "path": "references/gdd/verification/architecture/layers/gdd.json",
+      "source": "verification/architecture/layers/gdd.json",
+      "sha256": "a6907f38bb3b491f08a363312f5e177fa59e3940035a10b8a339d73c75fc532c",
+      "bytes": 4214
+    },
+    {
+      "path": "references/gdd/verification/architecture/layers/records.json",
+      "source": "verification/architecture/layers/records.json",
+      "sha256": "2ebcfe8416f99c809e15cfd32b148f0853e09f30df83ab465b0b09664ff273cd",
+      "bytes": 2686
+    },
+    {
+      "path": "references/gdd/verification/architecture/records.json",
+      "source": "verification/architecture/records.json",
+      "sha256": "da576b3a939dde702e3e8b40dc0884003e7f38e7450ef76456f03f2a435d23fd",
+      "bytes": 9610
+    },
+    {
+      "path": "references/gdd/verification/architecture/request.json",
+      "source": "verification/architecture/request.json",
+      "sha256": "7a513819c9dc4fd687b66c78183749e1ddec382d788f3e6c9498759f336bd43c",
+      "bytes": 11311
     },
     {
       "path": "references/gdd/verification/cli/claims.md",
@@ -597,8 +705,8 @@
     {
       "path": "references/gdd/verification/execution/claims.md",
       "source": "verification/execution/claims.md",
-      "sha256": "6f57d2ed8b26e31d56dbd520496795f7abee86125caccd90b4234c4f996b2e6e",
-      "bytes": 19835
+      "sha256": "105a48abdbd6620596227c1cc9cd35c7705d4768d9667ad6cfb74f7ec3157cc5",
+      "bytes": 21763
     },
     {
       "path": "references/gdd/verification/execution/codex-budget.md",
@@ -613,16 +721,22 @@
       "bytes": 3692
     },
     {
+      "path": "references/gdd/verification/execution/coverage.json",
+      "source": "verification/execution/coverage.json",
+      "sha256": "5245a04802d003301c0d589e0796c0a2265ffe9917569705828beadbdd928f7b",
+      "bytes": 860
+    },
+    {
       "path": "references/gdd/verification/execution/gdd-graph.md",
       "source": "verification/execution/gdd-graph.md",
-      "sha256": "8546e3686f402770a7b4e64a159d3968927e8ea48d2dc3ca751af55b6dfff83b",
-      "bytes": 28624
+      "sha256": "5a7311582be57ada67fa20853d24bdfe6266799c41bd0584eaf8196f6e3dc3a8",
+      "bytes": 32386
     },
     {
       "path": "references/gdd/verification/execution/gdd.json",
       "source": "verification/execution/gdd.json",
-      "sha256": "8926c7d52208034a6b478952553bb1407ad44c5f9c9c42efe4a1cdbc299b1335",
-      "bytes": 72901
+      "sha256": "20d1b9fa2e6c20ec8e670650c38462fa01f5f027b621af76deadc09695337ad4",
+      "bytes": 77568
     },
     {
       "path": "references/gdd/verification/execution/harness-pilot.md",
@@ -639,8 +753,8 @@
     {
       "path": "references/gdd/verification/execution/records.json",
       "source": "verification/execution/records.json",
-      "sha256": "e48fef91d362f05f0ec553325c9b5b3f6de3e35daa3820db6af3e3159cdf2617",
-      "bytes": 8021
+      "sha256": "190804b7e907dd28315a16347ef371f0541658e91fd501702c8368da4643d980",
+      "bytes": 8644
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",
@@ -699,8 +813,8 @@
     {
       "path": "references/gdd/verification/workspace.json",
       "source": "verification/workspace.json",
-      "sha256": "ad3756ada7b633c2fb0fb9fb359c2a05e684ed1806a319a1dcada7da7a53dcab",
-      "bytes": 14315
+      "sha256": "123d977d0d8e24e8a9da5beb5aa342342da965a8fa302d6377fd06fc6ef9e2ac",
+      "bytes": 36158
     },
     {
       "path": "references/gdd/verification/workspaces/claims.md",
@@ -717,20 +831,20 @@
     {
       "path": "references/gdd/verification/workspaces/experiment.md",
       "source": "verification/workspaces/experiment.md",
-      "sha256": "24bbcab61fd721ad0c95c9c626f4d3663c7a8c39bce1083c46119809e3b1c2ad",
-      "bytes": 10120
+      "sha256": "51ce058b91ca35a6f133568af50b801891cb0d4da5508fae428ca9f4cd8fc392",
+      "bytes": 10386
     },
     {
       "path": "references/gdd/verification/workspaces/gdd-graph.md",
       "source": "verification/workspaces/gdd-graph.md",
-      "sha256": "0d460d20a42e395e3f52d52c8bf7bd8d30ebfb7a7f1d65ea3d5ad055beddf161",
-      "bytes": 10873
+      "sha256": "2ddb8aa9613c3654ed95cc19321288d2a3f64994d06048f22364ce50bfdf9371",
+      "bytes": 11067
     },
     {
       "path": "references/gdd/verification/workspaces/gdd.json",
       "source": "verification/workspaces/gdd.json",
-      "sha256": "71bc4c779c29036851b77d7c9e595462a28575a02d13368ab83a8acd6addabde",
-      "bytes": 27056
+      "sha256": "597f84fad517d68c57766c7d46986ab8692f61f46e7945e856aa78370ab3c83a",
+      "bytes": 27682
     },
     {
       "path": "references/gdd/verification/workspaces/prediction.gddslice",
@@ -747,8 +861,8 @@
     {
       "path": "references/gdd/verification/workspaces/records.json",
       "source": "verification/workspaces/records.json",
-      "sha256": "1b260e3f44bbdaee6e57e44b8213aa71fd4564759b2987c9a33b682ab92c3966",
-      "bytes": 3180
+      "sha256": "6668c406b883e046552bd83be485ab2c43a932f13aa7a97a70082e722be74801",
+      "bytes": 3242
     },
     {
       "path": "references/gdd/verification/workspaces/review.md",
@@ -880,12 +994,6 @@
     },
     {
       "from": "VALIDATOR.md",
-      "href": "docs/python-imports.md",
-      "source_target": "docs/python-imports.md",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "VALIDATOR.md",
       "href": "docs/rust-migration.md#numeric-validation-differences",
       "source_target": "docs/rust-migration.md",
       "role": "optional-repository-reference"
@@ -924,12 +1032,6 @@
       "from": "VIEWER.md",
       "href": "crates/viewer/README.md",
       "source_target": "crates/viewer/README.md",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "VIEWER.md",
-      "href": "docs/gaps.md",
-      "source_target": "docs/gaps.md",
       "role": "optional-repository-reference"
     },
     {
@@ -1030,12 +1132,6 @@
     },
     {
       "from": "docs/inspection.md",
-      "href": "python-imports.md",
-      "source_target": "docs/python-imports.md",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "docs/inspection.md",
       "href": "tutorial.md",
       "source_target": "docs/tutorial.md",
       "role": "optional-repository-reference"
@@ -1071,6 +1167,12 @@
       "role": "optional-repository-reference"
     },
     {
+      "from": "docs/python-imports.md",
+      "href": "../conformance/code.diagnostics.csv",
+      "source_target": "conformance/code.diagnostics.csv",
+      "role": "optional-repository-reference"
+    },
+    {
       "from": "docs/work-overview.md",
       "href": "../tests/rust_workflow_block.rs",
       "source_target": "tests/rust_workflow_block.rs",
@@ -1098,12 +1200,6 @@
       "from": "docs/workspaces.md",
       "href": "../tests/rust_workspace_self.rs",
       "source_target": "tests/rust_workspace_self.rs",
-      "role": "optional-repository-reference"
-    },
-    {
-      "from": "schemas/README.md",
-      "href": "../docs/python-imports.md",
-      "source_target": "docs/python-imports.md",
       "role": "optional-repository-reference"
     },
     {
@@ -1236,6 +1332,18 @@
       "from": "verification/README.md",
       "href": "request.json",
       "source_target": "verification/request.json",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/architecture/README.md",
+      "href": "../../tests/fixtures/architecture_suites.rs",
+      "source_target": "tests/fixtures/architecture_suites.rs",
+      "role": "optional-repository-reference"
+    },
+    {
+      "from": "verification/architecture/README.md",
+      "href": "../../CONTRIBUTING.md",
+      "source_target": "CONTRIBUTING.md",
       "role": "optional-repository-reference"
     },
     {

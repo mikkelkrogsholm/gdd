@@ -193,7 +193,17 @@ fn candidate(job: &Job<'_>) -> io::Result<Option<(String, String, Vec<String>)>>
         if receipt["attempt"] != attempt.id || receipt["package"] != attempt.package {
             return Err(invalid("The failed review does not identify this attempt."));
         }
-        if receipt["passed"] != false
+        // Ordering repair cannot resolve a review hold, even alongside a failed test.
+        if receipt["checks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|check| {
+                check
+                    .get("disposition")
+                    .is_some_and(|d| d != "clear" && d != "backlog")
+            })
+            || receipt["passed"] != false
             || !receipt["checks"]
                 .as_array()
                 .into_iter()

@@ -23,14 +23,17 @@ without starting an agent. The project's required checks apply at every level.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.5.0](https://github.com/mikkelkrogsholm/gdd/releases/tag/v2.5.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.6.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.6.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
-**New in 2.5.** Follow one action through Model, Verify and Coordinate in
-the CLI, viewer and agent skill. Focus now shows whether the next batch
-can start and what might prevent the whole plan from finishing. Independent
-packages can continue when another package loses its approval.
-[Read the Focus report](docs/focus.md#read-the-work-state) ·
-[Configure the file transport](docs/focus.md#use-approved-file-edits-with-host-run-checks) · [GDD skill](skills/gdd/SKILL.md#drive-development-with-focus)
+**New in 2.6.** Check [Rust workspace dependencies](verification/architecture/layers/README.md)
+against your ideal graph. The check covers declared package dependencies,
+not runtime calls. Use [verification inventories](HOST.md#verification-inventory)
+to catch changed inputs outside an agent's assignment.
+
+[Focus review findings](docs/focus.md#review-findings) let a local reviewer
+flag a contract violation or record an idea for later without adding work.
+Stop when the approved plan has current acceptance. See the
+[agent guide](skills/gdd/SKILL.md#when-to-stop) and [upgrade notes](CHANGELOG.md).
 
 ## Use GDD with an agent
 
@@ -40,7 +43,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.5.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.6.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -49,7 +52,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.5.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.6.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -76,8 +79,14 @@ For regular use, [install the portable skill](INSTALL.md#install-the-standalone-
 or point the agent at [SKILL.md](skills/gdd/SKILL.md) in a local checkout.
 The [agent guide](GDD.md) also works without a skill loader. The CLI runs
 locally. Your agent can plan changes, edit code and run your project's tests
-through the host. GDD contracts can describe code in any language. The
-built-in [import check](docs/python-imports.md) reads Python source.
+through the host. GDD contracts can describe code in any language.
+
+Check `code_observers` in `gdd capabilities` before choosing a built-in
+check. `gdd check-code` can compare [static Python imports](docs/python-imports.md)
+or [Rust workspace package declarations](verification/architecture/layers/README.md)
+with a reviewed boundary. The Rust check reads a trusted Cargo capture.
+For observed calls, [align a Graphify capture](docs/alignment.md) with
+reviewed graph IDs. Use host-run tests or traces to establish what ran.
 
 [See a handoff between two agents](docs/runtime-trials.md#rust-10-handoff)
 that changed the same project in separate sessions, including the limits
@@ -155,8 +164,9 @@ or [inspect the adversarial review](verification/workspaces/review.md).
 ### Check what agents actually build
 
 [GDD Guard](docs/guard.md) checks an exact Git tree against a reviewed model,
-code mapping and behavior tests. A missing required call can block integration
-even when the tests pass. A wrong calculation can fail with an unchanged graph.
+code mapping and behavior tests. A [forbidden package dependency](docs/guard.md#require-a-rust-package-boundary)
+or missing required call can block integration even when the tests pass.
+A wrong calculation can fail with an unchanged graph.
 Use it directly or install the optional Git or Worktrunk hooks. A trusted host
 can require a fresh check for workflow acceptance. Review the policy, code
 mapping and commands before enabling hooks. [Try the isolated Guard example](docs/guard.md#try-it-locally).
@@ -175,7 +185,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.5.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.6.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -253,6 +263,10 @@ succeed while an unrequested assessment remains open. Missing checks never
 become passing tests just because a plan exists.
 
 ### Proof-Driven Development (PDD)
+
+Keep worker access small. The host can [verify a larger set of files](HOST.md#verification-inventory)
+and reopen a decision when any selected source, test or contract changes.
+[See how GDD checks its own architecture](verification/architecture/README.md).
 
 The [PDD example](docs/pdd.md) checks whether a package matches a device.
 The answer must be true exactly when the two variant codes match. Inspect
@@ -382,7 +396,7 @@ across all 512 directed graphs on three actions. The proof covers specific
 decisions under stated assumptions. The parser, host and wider application
 need separate checks.
 
-[Reproduce the verification](verification/README.md) · [Read the latest repository review and its four rejected proof controls](evidence/gdd-self/review-2026-12-19.md)
+[Explore the seven self-models](verification/README.md) · [Architecture review](verification/architecture/audit.md) · [Earlier review and four rejected proof controls](evidence/gdd-self/review-2026-12-19.md)
 
 ## Read, contribute and extend
 
@@ -408,7 +422,7 @@ need separate checks.
 | --- | --- |
 | Plan a new project or resume work | [Agent entry](GDD.md) · [Portable skill](skills/gdd/SKILL.md) · [Tested environments](docs/runtime-trials.md) |
 | Modernize existing software | [Graphify](GRAPHIFY.md) · [Compare observed and intended architecture](docs/alignment.md) · [Review a change](docs/model-diff.md) |
-| Inspect a product | [Journeys, components and data](docs/PERSPECTIVES.md) · [Viewer](VIEWER.md) · [Open questions](docs/gaps.md) |
+| Inspect a product | [Journeys, components and data](docs/PERSPECTIVES.md) · [Viewer](VIEWER.md) · [Open questions](docs/gaps.md) · [Implementation coverage](docs/gaps.md#implementation-coverage) |
 | Review changes across repositories | [Workspaces](docs/workspaces.md) · [Guard and Worktrunk](docs/guard.md) · [Explore a workspace](VIEWER.md#explore-a-workspace) |
 | Coordinate work across agents | [Workflow](WORKFLOW.md) · [Lead](agents/gdd-lead.md) · [Worker](agents/gdd-worker.md) · [Work packages](docs/work-overview.md) · [Issues](docs/issues.md) |
 | Integrate GDD | [CLI and API](VALIDATOR.md) · [Schemas](schemas/README.md) · [Host](HOST.md) · [Python to Rust migration](docs/rust-migration.md) |

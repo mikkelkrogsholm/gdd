@@ -1,21 +1,183 @@
-//! Apply explicit policy to the existing descriptive alignment. Never treat
-//! successful extraction or a missing endpoint as evidence of compliance.
+//! Apply each selected observer to the candidate. A call observation cannot
+//! discharge a package rule, and a declaration cannot prove a call.
 use super::{
     Report, execute,
     git::Snapshot,
     invalid,
-    policy::{Architecture, Edge, Policy, edges},
+    policy::{Architecture, Edge, Installed, Packages, Policy, edges},
 };
+use crate::code_check::{PackageCheckOptions, check_packages};
 use crate::graphify::{
     self, GraphifyOptions,
     alignment::{Mapping, align},
 };
 use crate::report::CheckResult::{self, Fail, Pass, Unknown};
+use serde::Deserialize;
 use serde_json::Value;
-use std::io;
+use std::{fs, io, path::Path};
 
-pub(super) fn check(policy: &Policy, snapshot: &Snapshot, report: &mut Report) -> io::Result<()> {
-    let rules = &policy.graphify;
+pub(super) fn check(installed: &Installed, snapshot: &Snapshot, report: &mut Report) {
+    let policy = &installed.policy;
+    // The package observer only reads the frozen candidate. Run it before
+    // Graphify creates any files in the exported tree.
+    if let Some(packages) = &policy.packages
+        && let Err(error) = packages.check(installed, snapshot, report)
+    {
+        for id in &packages.rules {
+            report.add(&format!("packages.{id}"), Unknown, true, error.to_string());
+        }
+    }
+    if let Some(rules) = &policy.graphify
+        && let Err(error) = check_graphify(policy, rules, snapshot, report)
+    {
+        report.add("guard.graphify", Unknown, true, error.to_string());
+    }
+}
+
+impl Packages {
+    // The host controls this location across candidates. A digest binds one
+    // check to its input bytes but cannot attest to who produced the data.
+    pub(super) fn capture_bytes(&self) -> io::Result<Vec<u8>> {
+        if !self.capture.is_absolute()
+            || !self.capture.is_file()
+            || self.capture.canonicalize()? != self.capture
+            || self
+                .capture
+                .starts_with(std::env::current_dir()?.canonicalize()?)
+        {
+            return Err(invalid(
+                "The Cargo capture must be an existing, canonical, absolute file outside the worktree.",
+            ));
+        }
+        fs::read(&self.capture).map_err(|e| invalid(format!("Cannot read Cargo capture. {e}")))
+    }
+
+    fn assess(&self, model: &Path, snapshot: &Snapshot, capture: &[u8]) -> io::Result<Value> {
+        check_packages(
+            model,
+            PackageCheckOptions {
+                root: &snapshot.root().join(&self.root),
+                implementation: &self.implementation,
+                records: None,
+                scope: &self.rules,
+                capture,
+            },
+        )
+    }
+
+    pub(super) fn review(&self, model: &Path, snapshot: &Snapshot) -> io::Result<String> {
+        let capture = self.capture_bytes()?;
+        let observed = self.assess(model, snapshot, &capture)?;
+        // A known violation can be the starting point for a repair. An
+        // unresolved policy, member or binding cannot be approved.
+        let checks = observed["checks"]
+            .as_array()
+            .ok_or_else(|| invalid("Missing package checks."))?;
+        for rule in &self.rules {
+            let check = assessment(checks, rule)
+                .ok_or_else(|| invalid(format!("Missing assessment for {rule}.")))?;
+            if !matches!(check["result"].as_str(), Some("PASS" | "FAIL"))
+                || unresolved_binding(check)
+            {
+                return Err(invalid(format!(
+                    "Review the package policy, bindings and HEAD capture for {rule}. {}",
+                    check["reason"]
+                )));
+            }
+        }
+        if observed["declarations"]["capture"]["coverage"]["complete"] != true {
+            return Err(invalid("The HEAD capture has incomplete package coverage."));
+        }
+        if self.capture_bytes()? != capture {
+            return Err(invalid("Cargo capture changed during review."));
+        }
+        observed["binding_revision"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| invalid("Missing package binding revision."))
+    }
+
+    fn check(
+        &self,
+        installed: &Installed,
+        snapshot: &Snapshot,
+        report: &mut Report,
+    ) -> io::Result<()> {
+        let capture = self.capture_bytes()?;
+        let observed = self.assess(
+            &snapshot.root().join(&installed.policy.model),
+            snapshot,
+            &capture,
+        )?;
+        report.capture_revision = observed["capture_revision"].as_str().map(str::to_owned);
+        report.binding_revision = observed["binding_revision"].as_str().map(str::to_owned);
+        let checks = observed["checks"]
+            .as_array()
+            .ok_or_else(|| invalid("Missing package checks."))?;
+        if report.binding_revision != installed.binding_revision {
+            let result =
+                if report.binding_revision.is_none() || checks.iter().any(unresolved_binding) {
+                    Unknown
+                } else {
+                    Fail
+                };
+            report.add(
+                "guard.bindings",
+                result,
+                true,
+                "The package bindings cannot be matched to the reviewed implementation mapping.",
+            );
+        }
+        for rule in &self.rules {
+            let id = format!("packages.{rule}");
+            let Some(check) = assessment(checks, rule) else {
+                report.add(&id, Unknown, true, "Missing package assessment.");
+                continue;
+            };
+            let result = CheckResult::deserialize(&check["result"]).unwrap_or(Unknown);
+            let mut detail = check["reason"].as_str().unwrap_or_default().to_owned();
+            for hop in check["path"].as_array().into_iter().flatten() {
+                detail.push_str(&format!(
+                    " {} → {} ({}).",
+                    hop["from"], hop["to"], hop["evidence"]["resource"]
+                ));
+            }
+            report.add(&id, result, true, detail);
+        }
+        report.packages = Some(observed);
+        Ok(())
+    }
+}
+
+// An input error can cover several selected rules with one UNKNOWN.
+fn assessment<'a>(checks: &'a [Value], rule: &str) -> Option<&'a Value> {
+    checks.iter().find(|c| {
+        c["scope"].as_array().is_some_and(|scope| {
+            scope.iter().any(|id| id == rule) && (scope.len() == 1 || c["result"] == "UNKNOWN")
+        })
+    })
+}
+
+fn unresolved_binding(check: &Value) -> bool {
+    check["diagnostics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|diagnostic| {
+            matches!(
+                diagnostic["code"].as_str(),
+                Some("CODE_BINDING_AMBIGUOUS" | "CODE_BINDING_STALE" | "CODE_SELECTOR_UNSUPPORTED")
+            ) || (diagnostic["code"] == "CODE_BINDING_SOURCE_MISSING"
+                && diagnostic["location"]["file"].is_string())
+        })
+}
+
+fn check_graphify(
+    policy: &Policy,
+    rules: &Architecture,
+    snapshot: &Snapshot,
+    report: &mut Report,
+) -> io::Result<()> {
     let model = snapshot.root().join(&policy.model);
     let mapping = snapshot.root().join(&rules.mapping);
     let reviewed = Mapping::review(&model, &mapping)?;

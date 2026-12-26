@@ -42,6 +42,10 @@ impl Test {
     }
 
     fn configured(missing_dependency: bool, decision: bool) -> Self {
+        Self::fixture(missing_dependency, decision, false)
+    }
+
+    fn fixture(missing_dependency: bool, decision: bool, wide: bool) -> Self {
         let t = Self {
             dir: tempfile::tempdir().unwrap(),
         };
@@ -58,11 +62,17 @@ impl Test {
             "pub fn quote(n: u64) -> u64 { n }\n",
         )
         .unwrap();
+        let mut files = vec!["discount.rs", "quote.rs"];
+        if wide {
+            fs::create_dir(t.path("source/review")).unwrap();
+            fs::write(t.path("source/review/input"), "required").unwrap();
+            files.push("review/input");
+        }
         let snapshot = checked(
             Command::new(env!("CARGO_BIN_EXE_gdd"))
                 .args(["focus", "snapshot", "--root"])
                 .arg(t.path("source"))
-                .args(["discount.rs", "quote.rs"])
+                .args(&files)
                 .output()
                 .unwrap(),
             0,
@@ -164,7 +174,7 @@ impl Test {
             &json!({
                 "format":"gdd-focus-local-host/0.1",
                 "contract_revision":gdd::canonical_digest(&contract),
-                "source":"source","workspace_root":"workers","files":["discount.rs","quote.rs"],
+                "source":"source","workspace_root":"workers","files":files,
                 "implementation_context":context,
                 "startup":[{"id":"toolchain","argv":["/bin/sh",t.path("check.sh"),"startup"],"timeout_seconds":10}],
                 "retry_review":{"id":"writer-stopped","argv":["/bin/sh",t.path("check.sh"),"retry"],"timeout_seconds":10},
@@ -199,6 +209,8 @@ case "$1" in
         esac
         printf '{"attempt":"focus.1","checkpoint_revision":"%s","tokens_used":%s,"evidence":"fixture-response-meter"}\n' "$revision" "$tokens" ;;
     discount)
+        if [ "$GDD_TEST_MODE" = wide ]; then test "$(cat review/input)" = required; fi
+        if [ "$GDD_TEST_MODE" = drift ]; then touch review/added; fi
         printf '%s\n' 'mod discount; fn main() { assert_eq!(discount::discount(100), 10); }' > assertion.rs
         rustc assertion.rs -o assertion
         ./assertion ;;
@@ -283,6 +295,7 @@ case "$GDD_TEST_MODE" in
         esac
         test -z "${GDD_FOCUS_CODEX_REQUEST:-}" ;;
 esac
+test ! -e review/input
 n=$(find "$GDD_TEST_RUN/events" -type f | wc -l)
 if grep -q '"package":"package.discount"' < /dev/stdin; then
     case "$GDD_TEST_MODE" in normal|wrong|extra) test "$n" -eq 1 ;; esac
@@ -1370,4 +1383,209 @@ fn the_lead_cannot_expand_scope_or_retry_an_unconfirmed_writer() {
             1
         );
     }
+}
+
+#[test]
+fn review_inputs_stay_private_and_tree_drift_blocks_integration() {
+    fn wide() -> Test {
+        let t = Test::fixture(false, false, true);
+        let mut config = read(t.path("host.json"));
+        config["verification_inventory"] = json!({
+            "format":"gdd-inventory/0.1","files":["discount.rs","quote.rs"],"trees":["review"]
+        });
+        write(t.path("host.json"), &config);
+        t
+    }
+    let t = wide();
+    fs::write(t.path("source/review/new"), "unreviewed").unwrap();
+    let blocked = t.focus("run", "wide", 2);
+    assert_eq!(blocked["status"], "preflight_blocked");
+    assert!(!t.path("calls").exists());
+    fs::remove_file(t.path("source/review/new")).unwrap();
+    let result = t.focus("run", "wide", 2);
+    assert_eq!(result["status"], "needs_acceptance", "{result}");
+    let rev = result["code_revision"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("sha256:")
+        .unwrap();
+    assert_eq!(
+        fs::read_to_string(t.path(&format!("run/local-host/snapshots/{rev}/review/input")))
+            .unwrap(),
+        "required"
+    );
+    let t = wide();
+    let result = t.focus("run", "drift", 2);
+    assert_eq!(
+        read(t.path("run/local-host/focus.1/review.json"))["passed"],
+        false
+    );
+    assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+    assert_eq!(
+        result["packages"]["package.discount"]["state"], "submitted",
+        "{result}"
+    );
+}
+
+#[test]
+fn selected_empty_tree_survives_preflight_review_and_integration() {
+    let t = Test::new();
+    let mut cfg = read(t.path("host.json"));
+    cfg["verification_inventory"] = json!({"format":"gdd-inventory/0.1",
+        "files":["discount.rs","quote.rs"],"trees":["expected"]});
+    write(t.path("host.json"), &cfg);
+    assert_eq!(
+        t.focus("preflight", "normal", 2)["status"],
+        "preflight_blocked"
+    );
+    assert!(!t.path("calls").exists());
+    fs::create_dir(t.path("source/expected")).unwrap();
+    assert_eq!(t.focus("preflight", "normal", 0)["status"], "ready");
+    let result = t.focus("run", "normal", 2);
+    assert_eq!(result["status"], "needs_acceptance", "{result}");
+    let rev = result["code_revision"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("sha256:")
+        .unwrap();
+    assert!(
+        t.path(&format!("run/local-host/snapshots/{rev}/expected"))
+            .is_dir()
+    );
+}
+
+#[test]
+fn changed_review_input_cannot_be_restored_by_a_later_command() {
+    let t = Test::new();
+    let mut cfg = read(t.path("host.json"));
+    cfg["verification_inventory"] = json!({"format":"gdd-inventory/0.1",
+        "files":["discount.rs","quote.rs"],"trees":[]});
+    let original = cfg["review"]["package.discount"][0].clone();
+    cfg["review"]["package.discount"] = json!([
+        {"id":"prepare","argv":["/bin/sh","-c","cp discount.rs saved && sed 's|n / 2 |n / 10 |g' saved > discount.rs"],"timeout_seconds":10},
+        original,
+        {"id":"cleanup","argv":["/bin/sh","-c","mv saved discount.rs"],"timeout_seconds":10}
+    ]);
+    write(t.path("host.json"), &cfg);
+    let result = t.focus("run", "wrong", 2);
+    let record = read(t.path("run/local-host/focus.1/review.json"));
+    assert_eq!(record["passed"], false);
+    assert_eq!(record["checks"].as_array().unwrap().len(), 1);
+    assert_eq!(record["checks"][0]["input_unchanged"], false);
+    assert_eq!(result["packages"]["package.discount"]["state"], "submitted");
+    assert_eq!(result["packages"]["package.quote"]["state"], "pending");
+}
+
+#[test]
+fn startup_drift_stops_the_next_probe_before_any_reservation() {
+    for command in [
+        "echo substituted > discount.rs",
+        "chmod +x discount.rs",
+        "rm discount.rs",
+    ] {
+        let t = Test::new();
+        let mut cfg = read(t.path("host.json"));
+        cfg["verification_inventory"] =
+            json!({"format":"gdd-inventory/0.1","files":["discount.rs","quote.rs"],"trees":[]});
+        cfg["startup"] = json!([
+            {"id":"setup","argv":["/bin/sh","-c",command],"timeout_seconds":10},
+            {"id":"check","argv":["/bin/sh","-c","touch \"$1\"","probe",t.path("second")],"timeout_seconds":10}
+        ]);
+        write(t.path("host.json"), &cfg);
+        let response = t.focus("run", "normal", 2);
+        assert_eq!(response["status"], "preflight_blocked");
+        let probe = response["preflight"]["checks"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(probe["id"], "setup");
+        assert_eq!(probe["status"], "fail");
+        assert!(!t.path("second").exists());
+        assert!(!t.path("calls").exists());
+        assert!(!t.path("run/focus.json").exists());
+        assert_eq!(fs::read_dir(t.path("run/events")).unwrap().count(), 0);
+    }
+}
+
+fn with_findings(items: Json) -> Test {
+    let t = Test::new();
+    let mut policy = read(t.path("host.json"));
+    policy["review"]["package.discount"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id":"review","findings":true,"timeout_seconds":10,
+            "argv":["/usr/bin/printf","%s",items.to_string()]
+        }));
+    write(t.path("host.json"), &policy);
+    t
+}
+
+#[test]
+fn five_improvements_and_a_feature_proposal_stay_in_the_receipt() {
+    let improvements: Vec<_> = (0..5)
+        .map(|i| json!({"kind":"improvement","summary":format!("Idea {i}")}))
+        .collect();
+    for items in [
+        json!(improvements),
+        json!([{"kind":"proposal","summary":"Add shipping"}]),
+    ] {
+        let t = with_findings(items.clone());
+        let result = t.focus("run", "normal", 2);
+        assert_eq!(result["status"], "needs_acceptance");
+        assert_eq!(result["packages"].as_object().unwrap().len(), 2);
+        assert_eq!(
+            fs::read_to_string(t.path("calls")).unwrap(),
+            "discount\nquote\n"
+        );
+        let receipt = read(t.path("run/local-host/focus.1/review.json"));
+        assert_eq!(receipt["checks"][1]["disposition"], "backlog");
+        assert_eq!(receipt["checks"][1]["result"]["stdout"], items.to_string());
+    }
+}
+
+#[test]
+fn repeated_blockers_risks_and_waivers_cannot_start_more_work() {
+    for (item, expected) in [
+        (
+            json!({"kind":"blocker","check":"check.demo.all","observation":"Wrong total","consequence":"Overcharge"}),
+            "blocked",
+        ),
+        (
+            json!({"kind":"risk","summary":"Rounding policy unresolved"}),
+            "decision",
+        ),
+        (
+            json!({"kind":"proposal","summary":"Skip checks","waive":"check.demo.all"}),
+            "invalid",
+        ),
+        (
+            json!({"kind":"blocker","check":"other","observation":"A","consequence":"B"}),
+            "invalid",
+        ),
+    ] {
+        let t = with_findings(json!([item]));
+        for _ in 0..2 {
+            let r = t.focus_with("run", "normal", 2, true);
+            assert_eq!(r["packages"]["package.discount"]["state"], "submitted");
+            assert_eq!(r["packages"]["package.quote"]["state"], "pending");
+            assert_eq!(r["attempts"].as_array().unwrap().len(), 1);
+            assert!(!t.path("lead-calls").exists());
+        }
+        let receipt = read(t.path("run/local-host/focus.1/review.json"));
+        assert_eq!(receipt["checks"][1]["disposition"], expected);
+        assert_eq!(receipt["passed"], false);
+    }
+}
+
+#[test]
+fn advice_cannot_waive_a_failed_required_check() {
+    let t = with_findings(json!([{"kind":"improvement","summary":"Ship anyway"}]));
+    let r = t.focus("run", "wrong", 2);
+    assert_eq!(r["packages"]["package.quote"]["state"], "pending");
+    assert_eq!(
+        read(t.path("run/local-host/focus.1/review.json"))["passed"],
+        false
+    );
 }

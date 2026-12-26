@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.adoption sha256=8086f51624723f2a28637f3abdda5c2ca57f42d617cf94a6218406b0a14cb120 -->
+<!-- gdd-navigation/0.1 project=project.gdd.adoption sha256=6f6baa899a4198476d1c56cdb81630c5a25efdd8c067abcc07eacfd523a90605 -->
 # Using one graph throughout development
 
 Graph navigation for `project.gdd.adoption`.
@@ -12,6 +12,14 @@ Graph navigation for `project.gdd.adoption`.
 action · Load a fragmented graph.
 
 - [Using one graph throughout development · Using one graph throughout development / Load a fragmented graph](<./claims.md#load-a-fragmented-graph>) · contract (pinned)
+
+<a name="gdd-node-action.change"></a>
+
+### `action.change`
+
+action · Compare proposed intent.
+
+- [Using one graph throughout development · Using one graph throughout development / Compare proposed intent](<./claims.md#compare-proposed-intent>) · contract (pinned), provenance (pinned)
 
 <a name="gdd-node-action.commands"></a>
 
@@ -28,6 +36,22 @@ action · Discover and run a command.
 action · Follow a reviewed plan.
 
 - [Using one graph throughout development · Using one graph throughout development / Follow a reviewed plan](<./claims.md#follow-a-reviewed-plan>) · contract (pinned)
+
+<a name="gdd-node-action.coverage"></a>
+
+### `action.coverage`
+
+action · Check requirement coverage.
+
+- [Using one graph throughout development · Using one graph throughout development / Check requirement coverage](<./claims.md#check-requirement-coverage>) · contract (pinned), provenance (pinned)
+
+<a name="gdd-node-action.gaps"></a>
+
+### `action.gaps`
+
+action · Inspect graph gaps.
+
+- [Using one graph throughout development · Using one graph throughout development / Inspect graph gaps](<./claims.md#inspect-graph-gaps>) · contract (pinned), provenance (pinned)
 
 <a name="gdd-node-action.model"></a>
 
@@ -49,9 +73,17 @@ action · Check parallel work.
 
 ### `action.scale`
 
-action · Trace 500 repositories.
+action · Trace change across repositories.
 
 - [Using one graph throughout development · Using one graph throughout development / Trace 500 repositories](<./claims.md#trace-500-repositories>) · contract (pinned)
+
+<a name="gdd-node-action.sources"></a>
+
+### `action.sources`
+
+action · Trace a source.
+
+- [Using one graph throughout development · Using one graph throughout development / Trace a source](<./claims.md#trace-a-source>) · contract (pinned), provenance (pinned)
 
 <a name="gdd-node-action.verify"></a>
 
@@ -103,7 +135,7 @@ component · Check parallel work.
 
 ### `component.scale`
 
-component · Trace 500 repositories.
+component · Trace change across repositories.
 
 <a name="gdd-node-component.verify"></a>
 
@@ -123,6 +155,12 @@ component · Explore the current selection.
 
 rule · Graph capture preserves source locations, exact snapshot revisions and resolution errors across indexing changes.
 
+<a name="gdd-node-rule.change"></a>
+
+### `rule.change`
+
+rule · Compare proposed intent.
+
 <a name="gdd-node-rule.commands"></a>
 
 ### `rule.commands`
@@ -134,6 +172,18 @@ rule · CLI help and capabilities distinguish contract checks from Python import
 ### `rule.coordinate`
 
 rule · Inspection keeps the current run and starts zero workers. Reopening a stopped run shows outstanding work and never grants acceptance from log output. Focus carries host decisions through planning, dispatch and resume. Withdrawal prevents dependent work.
+
+<a name="gdd-node-rule.coverage"></a>
+
+### `rule.coverage`
+
+rule · Check requirement coverage.
+
+<a name="gdd-node-rule.gaps"></a>
+
+### `rule.gaps`
+
+rule · Inspect graph gaps.
 
 <a name="gdd-node-rule.model"></a>
 
@@ -151,7 +201,13 @@ rule · Package boundaries retain exact values and scope, and reject conflicting
 
 ### `rule.scale`
 
-rule · The detached index includes 500 pinned graphs. A one-hop query reads two catalogs and nodes. Reverse impact traverses 499 links and reports five products, 500 rules, 1000 scenarios and 500 checks.
+rule · A detached index preserves identity and bounded reads. Reverse impact reports all reachable consumers, products and checks within the requested limits and exposes incomplete traversal.
+
+<a name="gdd-node-rule.sources"></a>
+
+### `rule.sources`
+
+rule · Trace a source.
 
 <a name="gdd-node-rule.verify"></a>
 
@@ -177,6 +233,12 @@ scenario · Continue independent work.
 
 scenario · A duplicate node resolves to the wrong file or a path escapes the model directory.
 
+<a name="gdd-node-scenario.boundary.change"></a>
+
+### `scenario.boundary.change`
+
+scenario · The successor fragment is unavailable.
+
 <a name="gdd-node-scenario.boundary.commands"></a>
 
 ### `scenario.boundary.commands`
@@ -188,6 +250,18 @@ scenario · A Rust project is promised static import checks or a malformed descr
 ### `scenario.boundary.coordinate`
 
 scenario · A consumer reports a blocked package as integrated after restart. A package disappears with valid authority or starts after withdrawal.
+
+<a name="gdd-node-scenario.boundary.coverage"></a>
+
+### `scenario.boundary.coverage`
+
+scenario · A saved assessment drops an applicable obligation.
+
+<a name="gdd-node-scenario.boundary.gaps"></a>
+
+### `scenario.boundary.gaps`
+
+scenario · One owner edge is missing.
 
 <a name="gdd-node-scenario.boundary.model"></a>
 
@@ -207,6 +281,12 @@ scenario · Missing write ownership is silently converted to an empty list. A wi
 
 scenario · A shallow request loads the full chain or a dependency is silently omitted.
 
+<a name="gdd-node-scenario.boundary.sources"></a>
+
+### `scenario.boundary.sources`
+
+scenario · The approved digest no longer matches.
+
 <a name="gdd-node-scenario.boundary.verify"></a>
 
 ### `scenario.boundary.verify`
@@ -225,6 +305,12 @@ scenario · A folded self-loop disappears or an unrelated action replaces the se
 
 scenario · Expose predictable completion limits.
 
+<a name="gdd-node-scenario.concurrency.model"></a>
+
+### `scenario.concurrency.model`
+
+scenario · Two initializations compete for one location.
+
 <a name="gdd-node-scenario.context"></a>
 
 ### `scenario.context`
@@ -237,6 +323,12 @@ scenario · Keep shared rules local.
 
 scenario · The reviewed inputs for this task are available.
 
+<a name="gdd-node-scenario.normal.change"></a>
+
+### `scenario.normal.change`
+
+scenario · A known action is absent from a complete successor.
+
 <a name="gdd-node-scenario.normal.commands"></a>
 
 ### `scenario.normal.commands`
@@ -248,6 +340,18 @@ scenario · The reviewed inputs for this task are available.
 ### `scenario.normal.coordinate`
 
 scenario · The reviewed inputs for this task are available.
+
+<a name="gdd-node-scenario.normal.coverage"></a>
+
+### `scenario.normal.coverage`
+
+scenario · Only the first of two required items has a result.
+
+<a name="gdd-node-scenario.normal.gaps"></a>
+
+### `scenario.normal.gaps`
+
+scenario · An owner edge is restored in a complete fixture.
 
 <a name="gdd-node-scenario.normal.model"></a>
 
@@ -265,13 +369,19 @@ scenario · The reviewed inputs for this task are available.
 
 ### `scenario.normal.scale`
 
-scenario · The reviewed inputs for this task are available.
+scenario · A detached linear fixture has 500 pinned graphs and five products.
+
+<a name="gdd-node-scenario.normal.sources"></a>
+
+### `scenario.normal.sources`
+
+scenario · Two distinct headings share one page.
 
 <a name="gdd-node-scenario.normal.verify"></a>
 
 ### `scenario.normal.verify`
 
-scenario · The reviewed inputs for this task are available.
+scenario · A draft run has a defensive action override, a current plan and no receipts.
 
 <a name="gdd-node-scenario.normal.viewer"></a>
 
@@ -297,7 +407,181 @@ scenario · Keep approvals separate.
 
 scenario · Preserve current failures.
 
+<a name="gdd-node-scenario.retry.model"></a>
+
+### `scenario.retry.model`
+
+scenario · Retry the winning project after its files have been edited.
+
 ## Edges
+
+<a name="gdd-edge-edge.exercise.scenario.retry.model"></a>
+
+### `edge.exercise.scenario.retry.model`
+
+[`scenario.retry.model`](#gdd-node-scenario.retry.model) → [`action.model`](#gdd-node-action.model) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.retry.model"></a>
+
+### `edge.verify.scenario.retry.model`
+
+[`scenario.retry.model`](#gdd-node-scenario.retry.model) → [`rule.model`](#gdd-node-rule.model) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.concurrency.model"></a>
+
+### `edge.exercise.scenario.concurrency.model`
+
+[`scenario.concurrency.model`](#gdd-node-scenario.concurrency.model) → [`action.model`](#gdd-node-action.model) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.concurrency.model"></a>
+
+### `edge.verify.scenario.concurrency.model`
+
+[`scenario.concurrency.model`](#gdd-node-scenario.concurrency.model) → [`rule.model`](#gdd-node-rule.model) · verifies
+
+<a name="gdd-edge-edge.owner.sources"></a>
+
+### `edge.owner.sources`
+
+[`action.sources`](#gdd-node-action.sources) → [`component.model`](#gdd-node-component.model) · owned\_by
+
+<a name="gdd-edge-edge.constrain.sources"></a>
+
+### `edge.constrain.sources`
+
+[`rule.sources`](#gdd-node-rule.sources) → [`action.sources`](#gdd-node-action.sources) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.sources"></a>
+
+### `edge.exercise.scenario.normal.sources`
+
+[`scenario.normal.sources`](#gdd-node-scenario.normal.sources) → [`action.sources`](#gdd-node-action.sources) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.sources"></a>
+
+### `edge.verify.scenario.normal.sources`
+
+[`scenario.normal.sources`](#gdd-node-scenario.normal.sources) → [`rule.sources`](#gdd-node-rule.sources) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.sources"></a>
+
+### `edge.exercise.scenario.boundary.sources`
+
+[`scenario.boundary.sources`](#gdd-node-scenario.boundary.sources) → [`action.sources`](#gdd-node-action.sources) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.sources"></a>
+
+### `edge.verify.scenario.boundary.sources`
+
+[`scenario.boundary.sources`](#gdd-node-scenario.boundary.sources) → [`rule.sources`](#gdd-node-rule.sources) · verifies
+
+<a name="gdd-edge-edge.owner.gaps"></a>
+
+### `edge.owner.gaps`
+
+[`action.gaps`](#gdd-node-action.gaps) → [`component.model`](#gdd-node-component.model) · owned\_by
+
+<a name="gdd-edge-edge.constrain.gaps"></a>
+
+### `edge.constrain.gaps`
+
+[`rule.gaps`](#gdd-node-rule.gaps) → [`action.gaps`](#gdd-node-action.gaps) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.gaps"></a>
+
+### `edge.exercise.scenario.normal.gaps`
+
+[`scenario.normal.gaps`](#gdd-node-scenario.normal.gaps) → [`action.gaps`](#gdd-node-action.gaps) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.gaps"></a>
+
+### `edge.verify.scenario.normal.gaps`
+
+[`scenario.normal.gaps`](#gdd-node-scenario.normal.gaps) → [`rule.gaps`](#gdd-node-rule.gaps) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.gaps"></a>
+
+### `edge.exercise.scenario.boundary.gaps`
+
+[`scenario.boundary.gaps`](#gdd-node-scenario.boundary.gaps) → [`action.gaps`](#gdd-node-action.gaps) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.gaps"></a>
+
+### `edge.verify.scenario.boundary.gaps`
+
+[`scenario.boundary.gaps`](#gdd-node-scenario.boundary.gaps) → [`rule.gaps`](#gdd-node-rule.gaps) · verifies
+
+<a name="gdd-edge-edge.owner.change"></a>
+
+### `edge.owner.change`
+
+[`action.change`](#gdd-node-action.change) → [`component.model`](#gdd-node-component.model) · owned\_by
+
+<a name="gdd-edge-edge.constrain.change"></a>
+
+### `edge.constrain.change`
+
+[`rule.change`](#gdd-node-rule.change) → [`action.change`](#gdd-node-action.change) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.change"></a>
+
+### `edge.exercise.scenario.normal.change`
+
+[`scenario.normal.change`](#gdd-node-scenario.normal.change) → [`action.change`](#gdd-node-action.change) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.change"></a>
+
+### `edge.verify.scenario.normal.change`
+
+[`scenario.normal.change`](#gdd-node-scenario.normal.change) → [`rule.change`](#gdd-node-rule.change) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.change"></a>
+
+### `edge.exercise.scenario.boundary.change`
+
+[`scenario.boundary.change`](#gdd-node-scenario.boundary.change) → [`action.change`](#gdd-node-action.change) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.change"></a>
+
+### `edge.verify.scenario.boundary.change`
+
+[`scenario.boundary.change`](#gdd-node-scenario.boundary.change) → [`rule.change`](#gdd-node-rule.change) · verifies
+
+<a name="gdd-edge-edge.owner.coverage"></a>
+
+### `edge.owner.coverage`
+
+[`action.coverage`](#gdd-node-action.coverage) → [`component.verify`](#gdd-node-component.verify) · owned\_by
+
+<a name="gdd-edge-edge.constrain.coverage"></a>
+
+### `edge.constrain.coverage`
+
+[`rule.coverage`](#gdd-node-rule.coverage) → [`action.coverage`](#gdd-node-action.coverage) · constrains
+
+<a name="gdd-edge-edge.exercise.scenario.normal.coverage"></a>
+
+### `edge.exercise.scenario.normal.coverage`
+
+[`scenario.normal.coverage`](#gdd-node-scenario.normal.coverage) → [`action.coverage`](#gdd-node-action.coverage) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.normal.coverage"></a>
+
+### `edge.verify.scenario.normal.coverage`
+
+[`scenario.normal.coverage`](#gdd-node-scenario.normal.coverage) → [`rule.coverage`](#gdd-node-rule.coverage) · verifies
+
+<a name="gdd-edge-edge.exercise.scenario.boundary.coverage"></a>
+
+### `edge.exercise.scenario.boundary.coverage`
+
+[`scenario.boundary.coverage`](#gdd-node-scenario.boundary.coverage) → [`action.coverage`](#gdd-node-action.coverage) · exercises
+
+<a name="gdd-edge-edge.verify.scenario.boundary.coverage"></a>
+
+### `edge.verify.scenario.boundary.coverage`
+
+[`scenario.boundary.coverage`](#gdd-node-scenario.boundary.coverage) → [`rule.coverage`](#gdd-node-rule.coverage) · verifies
 
 <a name="gdd-edge-edge.exercise.scenario.normal.model"></a>
 

@@ -1,5 +1,23 @@
 # How GDD checks its own decisions
 
+## Find the right graph
+
+Start with [the architecture roadmap](architecture/README.md) to work on
+code observers, or open [the workspace](workspace.json) to trace a change
+across the seven members. Each graph owns its local IDs and PDD plans.
+Use qualified IDs in the workspace.
+
+| Question | Start here |
+|---|---|
+| What does the developer need to do? | [Model, Verify and Coordinate](adoption/claims.md) |
+| What can a code observation establish? | [Architecture and guarded acceptance](architecture/claims.md) |
+| Can this result count? | [Decision kernel](wiki/decisions.md) |
+| How is the PDD result delivered? | [CLI](cli/claims.md) and [renderer](pdd-output/claims.md) |
+| Can a worker start or resume? | [Execution](execution/README.md) |
+| What must be rechecked across graphs? | [Workspaces](workspaces/claims.md) |
+
+## Decision kernel
+
 Can an old success still count after the code changes? GDD answers this twice.
 First Verus checks the Rust decision for every combination of facts. Then
 Rust tests call the validator with an actual recorded success, change the
@@ -32,9 +50,9 @@ Model, Verify, Coordinate and package decisions.
 cargo test --locked -p gdd --test rust_vision_host -- --ignored --nocapture
 ```
 
-The host runs 20 named Rust tests, checks for each success, captures the
-selected inputs and issues temporary receipts covering 17 controls. It
-requires strict PASS for all four plans and UNKNOWN after changing only
+The host runs 32 named Rust tests, checks for each success, captures the
+selected inputs and issues temporary receipts covering 25 controls. It
+requires strict PASS for eight plans and UNKNOWN after changing only
 the requested code revision. The checked-in ledger keeps plans only.
 These are execution tests. The Verus claims below have separate scope.
 
@@ -50,8 +68,11 @@ The established Verus proof below concerns the decision kernel.
 
 The optional [workspace](workspace.json) connects the other contracts to
 the decision graph. Read the [pre-implementation challenges](workspaces/claims.md),
-then [replay the renderer change](workspaces/experiment.md) to compare a
-prediction with observed CLI and library behavior. The [workspace guide](../docs/workspaces.md)
+review the [baseline architecture comparison](architecture/audit.md) and
+run the [implementation coverage checks](../docs/gaps.md#implementation-coverage)
+for [architecture](architecture/coverage.json) and [Focus](execution/coverage.json).
+The [historical renderer experiment](workspaces/experiment.md) compares a
+four-member prediction with observed CLI and library behavior. The [workspace guide](../docs/workspaces.md)
 describes the index, query and trust boundaries. These tests leave the
 original decision contracts and their proof scope intact.
 

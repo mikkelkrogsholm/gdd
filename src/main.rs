@@ -89,8 +89,10 @@ enum Command {
         #[command(subcommand)]
         command: work_cli::IssueCommand,
     },
-    /// Check explicit architecture constraints against static Python imports.
+    /// Check Python imports or Rust package declarations against architecture rules.
     CheckCode(check_code_cli::Args),
+    /// Bind host-supplied Cargo metadata to a workspace inventory without running Cargo.
+    CaptureCargo(check_code_cli::CaptureArgs),
     /// Import, verify, recover or propose from Graphify observations.
     Graphify {
         #[command(subcommand)]
@@ -164,15 +166,26 @@ enum Command {
         #[arg(long, allow_negative_numbers = true)]
         scope: Vec<String>,
     },
-    /// Find structural gaps and source-backed review questions.
+    /// Find structural gaps, review questions and optional implementation gaps.
     Gaps {
+        #[arg(value_name = "MODEL")]
         path: PathBuf,
-        /// Exit 1 when structural findings or review questions remain open.
+        /// Exit 1 when any finding remains open.
         #[arg(long)]
         check: bool,
         /// Check the selected nodes and their context. Repeat to combine scopes.
         #[arg(long)]
         scope: Vec<String>,
+        /// Check every expected file against each listed action's comparison inputs.
+        /// Supply a gdd-implementation-coverage/0.1 JSON map for one workspace graph.
+        #[arg(long, value_name = "MAP", requires = "index", conflicts_with = "scope")]
+        implementation: Option<PathBuf>,
+        /// Local directory of the complete workspace index built for this model.
+        #[arg(long, requires = "implementation")]
+        index: Option<String>,
+        /// Report a gap if this repository-relative file is absent from the map. Repeat per file.
+        #[arg(long, value_name = "PATH", requires = "implementation")]
+        changed: Vec<String>,
         #[arg(long)]
         output: Option<PathBuf>,
     },
@@ -323,7 +336,8 @@ fn capabilities() -> io::Result<()> {
                 "check_execution": "host",
                 "rust_test_example": "cargo test"
             },
-            "code_observers": [check_code_cli::capabilities()],
+            "code_observers": check_code_cli::capabilities(),
+            "code_check_alternatives": check_code_cli::ALTERNATIVES,
             "focus": gdd::focus::capabilities()
         }),
     )
@@ -367,6 +381,7 @@ fn run() -> io::Result<ExitCode> {
         Command::Workflow { command } => return workflow_cli::run(command),
         Command::Focus { command } => return focus_cli::run(command),
         Command::CheckCode(args) => return check_code_cli::run(args),
+        Command::CaptureCargo(args) => check_code_cli::capture(args)?,
         Command::Graphify { command } => return graphify_cli::run(command),
         Command::Pdd(args) => return pdd_cli::show(args),
         Command::Coverage(args) => return coverage_cli::show(args),
@@ -417,10 +432,19 @@ fn run() -> io::Result<ExitCode> {
         Command::Gaps {
             path,
             scope,
+            implementation,
+            index,
+            changed,
             output,
             check,
         } => {
-            let report = gdd::gaps::check(&cli_path(path), &scope)?;
+            let path = cli_path(path);
+            let report = match (implementation, index) {
+                (Some(map), Some(index)) => {
+                    gdd::gaps::check_implementation(&path, &cli_path(map), &index, &changed)?
+                }
+                _ => gdd::gaps::check(&path, &scope)?,
+            };
             write_output(output.map(cli_path).as_deref(), &report)?;
             if check && report.open_count() > 0 {
                 return Ok(ExitCode::FAILURE);

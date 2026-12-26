@@ -10,7 +10,7 @@ follows [the contributor instructions](AGENTS.md).
 1. Identify the requested outcome, project root and permitted actions. Read the
    local instructions. Look for a manifest, records and wiki before creating
    anything. Reuse an existing model even if its filename differs from `gdd.json`.
-2. Run `gdd --version` and `gdd capabilities` if available. The [2.5.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.5.0/INSTALL.md)
+2. Run `gdd --version` and `gdd capabilities` if available. The [2.6.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.6.0/INSTALL.md)
    includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
    without installing the tools. Report which checks you could actually run.
 3. Pick the question you need to answer. Use the same model, action ID and
@@ -77,10 +77,11 @@ as open evidence. If a dispatched worker stops, the host can use
 Reconcile any partial changes and the actual worker state before retrying.
 Preserve the distinction between formal proof, testing, analysis and review.
 A project can use any language or checker. Only a trusted host executes
-selected checks and supplies current evidence. For Rust use the project's
-approved Cargo tests. The built-in `check-code` observer covers static Python
-imports. Inspect `code_observers` in capabilities for supported profiles and
-target options. Verus is optional.
+selected checks and supplies current evidence. Inspect `code_observers`
+in capabilities before choosing an architecture check. Use `check-code` for
+static Python imports or [Rust package declarations](verification/architecture/layers/README.md)
+from approved Cargo metadata. Use the project's tests for behavior.
+Verus is optional.
 See [how GDD checks its own decisions](verification/README.md) for a
 worked example of combining proof, regression tests and independent controls.
 

@@ -9,6 +9,7 @@ pub fn capabilities() -> Json {
     json!({
         "contract_format":"gdd-focus/0.1",
         "doctor_command":"gdd focus doctor --format json",
+        "supervised_brief":"gdd focus brief MODEL --run RUN --package PACKAGE --attempt ATTEMPT",
         "codex_transport_field":"codex_transport",
         "codex_transports":["exec", "app-server", "app-server-files"],
         "codex_file_transport":{

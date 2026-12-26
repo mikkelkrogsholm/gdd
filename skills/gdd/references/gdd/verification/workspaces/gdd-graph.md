@@ -1,4 +1,4 @@
-<!-- gdd-navigation/0.1 project=project.gdd.workspaces sha256=2926962744209d6cd74a3cbf8503e200c0e9aeb94914324e6b4fe7db4877b6c5 -->
+<!-- gdd-navigation/0.1 project=project.gdd.workspaces sha256=4bb15ec135a996927a305aa5cda700b10df7d18d8dc64a89a8ee066f13913763 -->
 # Workspace contracts
 
 Graph navigation for `project.gdd.workspaces`.
@@ -327,18 +327,24 @@ scenario · All reviewed inputs are present.
 
 ### `edge.view.slice`
 
-[`action.view`](#gdd-node-action.view) → [`action.slice`](#gdd-node-action.slice) · calls
+[`action.view`](#gdd-node-action.view) → [`action.slice`](#gdd-node-action.slice) · depends\_on
 
 <a name="gdd-edge-edge.impact.slice"></a>
 
 ### `edge.impact.slice`
 
-[`action.impact`](#gdd-node-action.impact) → [`action.slice`](#gdd-node-action.slice) · calls
+[`action.impact`](#gdd-node-action.impact) → [`action.slice`](#gdd-node-action.slice) · depends\_on
 
 <a name="gdd-edge-edge.compare.slice"></a>
 
 ### `edge.compare.slice`
 
-[`action.compare`](#gdd-node-action.compare) → [`action.slice`](#gdd-node-action.slice) · calls
+[`action.compare`](#gdd-node-action.compare) → [`action.slice`](#gdd-node-action.slice) · depends\_on
+
+<a name="gdd-edge-edge.slice.capture"></a>
+
+### `edge.slice.capture`
+
+[`action.slice`](#gdd-node-action.slice) → [`action.capture`](#gdd-node-action.capture) · depends\_on
 
 ## Questions

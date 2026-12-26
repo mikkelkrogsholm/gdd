@@ -2,6 +2,25 @@
 
 A reviewed alignment connects code observations to stable IDs in an existing GDD model. A component can span several files, and a single legacy function can serve multiple intended actions. Start with the part you are changing. Other nodes can remain sketches.
 
+## Choose the evidence
+
+Check `gdd capabilities` and `gdd check-code --help` for installed observers.
+Use the route that answers the question.
+
+| Question | Route |
+| --- | --- |
+| Does one Python component import another? | [`python-imports/0.1`](python-imports.md) checks static imports under one source root against reviewed component bindings and explicit import constraints. |
+| Does one Rust package declare a dependency on another? | [`rust-package-declarations/0.1`](../verification/architecture/layers/README.md) checks direct or transitive bans on normal, unconditional, non-optional workspace path dependencies. Supply a trusted Cargo capture, manifest bindings and a pinned policy. |
+| Which code relationships did an extractor report? | Use `gdd graphify align` with a [validated import](../GRAPHIFY.md) and a reviewed mapping of symbols and relations. Preserve direction, confidence and ambiguity. |
+| Which functions actually ran? | Have the trusted host run approved tests with tracing on the selected revision. Report which inputs and paths remain untested. |
+
+If a built-in profile is missing, keep that claim UNKNOWN. You can still
+review the mapping and run approved host checks. [Guard](guard.md) can
+enforce selected Graphify or Rust package rules alongside behavior tests.
+A structural match alone grants no approval.
+
+## Align a Graphify capture
+
 Save this example as `alignment.json` in a working directory. It aligns observations from the repository's reservation example to the concert model.
 
 ```json

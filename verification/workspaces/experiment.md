@@ -1,5 +1,10 @@
 # A change to GDD's own PDD report
 
+This is a historical four-member experiment. Use the complete
+`654bd4e0f9d30329dcd0e8cbd5fd8d0d987bc132` checkout for the replay below.
+The [current review](../architecture/audit.md) uses additional members.
+The renderer now also affects `adoption::action.verify`.
+
 ## Prediction recorded before the renderer edit
 
 The [independent challenges](claims.md) predate the implementation. The

@@ -28,9 +28,7 @@ fn registry(root: &Path) -> Value {
         "products":{"app":{"title":"App","roots":["client::action.match"]}}})
 }
 
-#[test]
-fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
-    let dir = tempfile::tempdir().unwrap();
+fn library_registry() -> Value {
     // The published source archive contains the library and CLI, not the viewer.
     let mut registry: Value =
         serde_json::from_slice(include_bytes!("../verification/workspace.json")).unwrap();
@@ -43,10 +41,11 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
         .as_object_mut()
         .unwrap()
         .remove("product.workspace");
-    registry["links"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|e| e["id"] != "link.consumers" && e["id"] != "link.trace");
+    registry["links"].as_array_mut().unwrap().retain(|e| {
+        !["from", "to"]
+            .iter()
+            .any(|side| e[*side].as_str().unwrap().starts_with("workspace::"))
+    });
     registry["graphs"]["adoption"]["bindings"]
         .as_object_mut()
         .unwrap()
@@ -56,7 +55,269 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
                 .unwrap()
                 .starts_with("crates/viewer/")
         });
-    let mut reader = publish(dir.path(), &registry, "index");
+    registry
+}
+
+#[test]
+fn observer_changes_reopen_advertising_and_guarded_acceptance() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut reader = publish(dir.path(), &library_registry(), "index");
+    assert!(reader.index.gaps.is_empty());
+    for (profile, consumer) in [("rust", "assess"), ("python", "assess"), ("align", "guard")] {
+        let seed = format!("architecture::action.{profile}");
+        let slice = workspace::impact(&mut reader, &[seed], Options::default()).unwrap();
+        assert!(slice.complete);
+        for check in [
+            "adoption::check.commands",
+            "architecture::check.discover",
+            "architecture::check.accept",
+            "architecture::check.guard",
+            &format!("architecture::check.{consumer}"),
+        ] {
+            assert!(
+                slice.checks.iter().any(|id| id == check),
+                "{profile} missed {check}"
+            );
+        }
+        for other in ["rust", "python", "align"] {
+            let id = format!("architecture::action.{other}");
+            assert_eq!(slice.nodes.contains_key(&id), profile == other);
+        }
+    }
+}
+
+fn selected_inputs(root: &Path, paths: &[&str]) -> Value {
+    let mut registry = library_registry();
+    registry["repositories"]["gdd"]["path"] = json!(".");
+    for member in registry["graphs"].as_object_mut().unwrap().values_mut() {
+        let model = Path::new(member["model"].as_str().unwrap());
+        let folder = model.parent().unwrap();
+        for asset in ["gdd.json", "records.json", "claims.md", "wiki/decisions.md"] {
+            let path = folder.join(asset);
+            if path.exists() {
+                fs::create_dir_all(root.join(path.parent().unwrap())).unwrap();
+                fs::copy(&path, root.join(&path)).unwrap();
+            }
+        }
+        member["bindings"]
+            .as_object_mut()
+            .unwrap()
+            .retain(|_, b| paths.contains(&b["path"].as_str().unwrap()));
+    }
+    for path in paths {
+        let target = root.join(path);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::copy(path, target).unwrap();
+    }
+    registry
+}
+
+#[test]
+fn cross_check_faults_change_the_expected_workspace_conclusions() {
+    // These are independent predictions. A direct binding alone is insufficient.
+    let snapshot_consumers: &[&str] = &[
+        "architecture::action.snapshot",
+        "architecture::action.guard",
+        "architecture::action.accept",
+        "architecture::action.discover",
+    ];
+    let cases: &[(&str, &str, &[&str])] = &[
+        (
+            "src/model/host.rs",
+            "architecture::scenario.mode.snapshot",
+            snapshot_consumers,
+        ),
+        (
+            "tests/rust_inventory.rs",
+            "architecture::scenario.selection.snapshot",
+            snapshot_consumers,
+        ),
+        (
+            "tests/rust_acceptance_inventory.rs",
+            "architecture::scenario.permission.accept",
+            &["architecture::action.accept"],
+        ),
+        (
+            "tests/rust_architecture_mutations.rs",
+            "architecture::scenario.cases.discover",
+            &["architecture::action.discover"],
+        ),
+        (
+            "src/cli/check_code.rs",
+            "architecture::scenario.route.discover",
+            &["architecture::action.discover"],
+        ),
+        (
+            "src/guard/git.rs",
+            "architecture::scenario.branch.guard",
+            &[
+                "architecture::action.guard",
+                "architecture::action.accept",
+                "architecture::action.discover",
+            ],
+        ),
+        (
+            "src/graphify.rs",
+            "architecture::scenario.provider.align",
+            &[
+                "architecture::action.align",
+                "architecture::action.guard",
+                "architecture::action.accept",
+                "architecture::action.discover",
+            ],
+        ),
+        (
+            "skills/gdd/SKILL.md",
+            "architecture::scenario.skill.discover",
+            &["architecture::action.discover"],
+        ),
+        (
+            "src/focus/local_host.rs",
+            "execution::scenario.review.preflight",
+            &["execution::action.preflight"],
+        ),
+        (
+            "src/cli/focus.rs",
+            "execution::scenario.cli.brief",
+            &["execution::action.brief"],
+        ),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let inputs = cases.iter().map(|case| case.0).collect::<Vec<_>>();
+    let registry = selected_inputs(root, &inputs);
+    let mut before = publish(root, &registry, "before");
+    for (i, (path, subject, expected)) in cases.iter().enumerate() {
+        let file = root.join(path);
+        fs::write(&file, "Change just one input.").unwrap();
+        let mut after = publish(root, &registry, &format!("after-{i}"));
+        fs::copy(path, &file).unwrap();
+        let report = workspace::compare(&mut before, &mut after, &[]).unwrap();
+        assert!(report.gaps.is_empty(), "{:?}", report.gaps);
+        for id in *expected {
+            let item = &report.conclusions[*id];
+            assert_eq!(item.basis, "RECHECK", "{id} for {path}");
+            assert!(
+                item.changed_inputs.iter().any(|key| key == subject),
+                "{id} for {path}"
+            );
+        }
+        assert_eq!(
+            report.conclusions["architecture::action.python"].basis,
+            "UNCHANGED"
+        );
+    }
+}
+
+#[test]
+fn reviewed_implementation_paths_reach_their_actions() {
+    let dir = tempfile::tempdir().unwrap();
+    let _published = publish(dir.path(), &library_registry(), "index");
+    let index = dir.path().join("index");
+    // Keep an independent reviewed diff. Reading paths from the expectations
+    // would silently drop a change whenever a row was removed.
+    let architecture = [
+        "tests/rust_focus_local_host.rs",
+        "tests/rust_guard_acceptance.rs",
+        "tests/rust_architecture.rs",
+        "tests/rust_layers.rs",
+        "tests/rust_implementation_gaps.rs",
+        "src/focus/local_host.rs",
+        "src/model/host.rs",
+        "tests/rust_inventory.rs",
+        "tests/rust_acceptance_inventory.rs",
+        "tests/rust_architecture_mutations.rs",
+    ];
+    let execution = [
+        "src/focus/local_host.rs",
+        "src/focus/local_host/checkpoint.rs",
+        "tests/rust_focus_local_host.rs",
+    ];
+    for (name, paths) in [
+        ("architecture", architecture.as_slice()),
+        ("execution", execution.as_slice()),
+    ] {
+        let base = Path::new("verification").join(name);
+        let changed = paths
+            .iter()
+            .map(|path| path.to_string())
+            .collect::<Vec<_>>();
+        let check = |map: &Path| {
+            gdd::gaps::check_implementation(
+                &base.join("gdd.json"),
+                map,
+                index.to_str().unwrap(),
+                &changed,
+            )
+            .unwrap()
+        };
+        let path = base.join("coverage.json");
+        let report = check(&path);
+        assert_eq!(report.open_count(), 0, "{:?}", report.findings);
+        let map: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let missing = dir.path().join("missing.json");
+        for path in paths {
+            let mut reduced = map.clone();
+            reduced["expectations"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|row| row["path"] != *path);
+            fs::write(&missing, reduced.to_string()).unwrap();
+            let report = check(&missing);
+            assert_eq!(report.open_count(), 1);
+            assert_eq!(report.findings[0].target, *path);
+            assert_eq!(report.findings[0].key, "UNMAPPED_CHANGE");
+        }
+    }
+}
+
+#[test]
+fn guard_policy_change_reopens_only_its_declared_consumers() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let file = "src/guard/architecture.rs";
+    let registry = selected_inputs(root, &[file]);
+    let mut before = publish(root, &registry, "before");
+    let forecast = workspace::impact(
+        &mut before,
+        &["architecture::rule.guard".into()],
+        Options::default(),
+    )
+    .unwrap();
+    fs::write(root.join(file), "// A changed input.\n").unwrap();
+    let mut after = publish(root, &registry, "after");
+    let actual = workspace::compare(&mut before, &mut after, &[]).unwrap();
+    assert!(forecast.complete && actual.gaps.is_empty());
+    let expected = [
+        "adoption::action.commands",
+        "architecture::action.accept",
+        "architecture::action.discover",
+        "architecture::action.guard",
+    ];
+    let predicted: Vec<_> = forecast
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.node.kind == "action")
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert_eq!(predicted, expected);
+    let changed: Vec<_> = actual
+        .conclusions
+        .iter()
+        .filter(|(_, c)| c.basis == "RECHECK")
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert_eq!(changed, expected);
+    assert_eq!(
+        actual.conclusions["architecture::action.python"].basis,
+        "UNCHANGED"
+    );
+}
+
+#[test]
+fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut reader = publish(dir.path(), &library_registry(), "index");
     for seed in [
         "reports::rule.render",
         "reports::check.render",
@@ -85,7 +346,11 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
     assert!(slice.nodes.contains_key("adoption::scenario.phases"));
     assert_eq!(
         slice.products.keys().collect::<Vec<_>>(),
-        ["product.adoption", "product.execution"]
+        [
+            "product.adoption",
+            "product.architecture",
+            "product.execution"
+        ]
     );
     assert_eq!(
         slice
@@ -97,6 +362,8 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
         [
             "adoption::action.coordinate",
             "adoption::action.model",
+            "adoption::action.viewer",
+            "architecture::action.accept",
             "decisions::action.authority",
             "execution::action.advance",
             "execution::action.brief",
@@ -120,6 +387,7 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
         slice.products.keys().collect::<Vec<_>>(),
         [
             "product.adoption",
+            "product.architecture",
             "product.cli",
             "product.execution",
             "product.library"
@@ -140,6 +408,7 @@ fn requirement_and_test_seeds_reach_consumers_without_joining_siblings() {
             .collect::<Vec<_>>(),
         [
             "adoption::action.coordinate",
+            "adoption::action.viewer",
             "execution::action.advance",
             "execution::action.brief",
             "execution::action.dispatch",
@@ -405,4 +674,189 @@ fn partial_published_slices_round_trip_in_every_direction() {
     let text = String::from_utf8(change.stdout).unwrap();
     assert!(text.contains("UNCHANGED client::action.match"));
     assert!(text.contains("Product roots") && text.contains("app"));
+}
+
+#[test]
+fn shared_verifiers_and_injections_reopen_each_consumer() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let paths = [
+        "tests/fixtures/architecture_suites.rs",
+        "tests/rust_architecture_host.rs",
+        "tests/rust_architecture_mutations.rs",
+    ];
+    let registry = selected_inputs(root, &paths);
+    let mut before = publish(root, &registry, "before");
+    for (i, path) in paths.iter().enumerate() {
+        let dest = root.join(path);
+        fs::write(&dest, "Independent control changed").unwrap();
+        let mut after = publish(root, &registry, &format!("post-{i}"));
+        fs::copy(path, dest).unwrap();
+        let report = workspace::compare(&mut before, &mut after, &[]).unwrap();
+        assert!(report.gaps.is_empty());
+        for action in [
+            "capture", "python", "rust", "align", "assess", "guard", "snapshot", "accept",
+            "discover",
+        ] {
+            let recheck = i != 2 || matches!(action, "guard" | "align" | "accept" | "discover");
+            assert_eq!(
+                report.conclusions[&format!("architecture::action.{action}")].basis,
+                if recheck { "RECHECK" } else { "UNCHANGED" },
+                "{path} {action}"
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn executable_bindings_reopen_trusted_and_ordinary_workspaces() {
+    use std::os::unix::fs::PermissionsExt;
+    for trusted in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let data = registry(root);
+        let manifest = root.join("workspace.json");
+        fs::write(&manifest, data.to_string()).unwrap();
+        let trust = root.join("trust.json");
+        fs::write(
+            &trust,
+            json!({"api":{"context":"context.json","files":["service.rs"]}}).to_string(),
+        )
+        .unwrap();
+        fs::write(
+            root.join("context.json"),
+            json!({"implementation":"implementation.library"}).to_string(),
+        )
+        .unwrap();
+        let build = |mode, name: &str| {
+            fs::set_permissions(
+                root.join("provider/service.rs"),
+                fs::Permissions::from_mode(mode),
+            )
+            .unwrap();
+            let result = workspace::build(
+                &manifest,
+                &root.join(name),
+                trusted.then_some(trust.as_path()),
+            )
+            .unwrap();
+            assert!(result.index.gaps.is_empty(), "{:?}", result.index.gaps);
+            result
+        };
+        let mut before = build(0o644, "before");
+        let mut after = build(0o755, "after");
+        let id = "api::action.match";
+        let a = before.node(id).unwrap().binding.as_ref().unwrap();
+        let b = after.node(id).unwrap().binding.as_ref().unwrap();
+        assert_eq!(a.sha256, b.sha256);
+        assert_eq!((a.execute_bits, b.execute_bits), (Some(0), Some(0o111)));
+        let report = workspace::compare(&mut before, &mut after, &[]).unwrap();
+        for action in [id, "client::action.match"] {
+            assert_eq!(report.conclusions[action].basis, "RECHECK");
+        }
+        let mut slice = workspace::query(&mut after, &[id.into()], Options::default()).unwrap();
+        Slice::read(&serde_json::to_vec(&slice).unwrap()).unwrap();
+        slice
+            .nodes
+            .get_mut(id)
+            .unwrap()
+            .node
+            .binding
+            .as_mut()
+            .unwrap()
+            .execute_bits = Some(0o644);
+        assert!(Slice::read(&serde_json::to_vec(&slice).unwrap()).is_err());
+    }
+}
+
+#[test]
+fn each_reviewed_target_reopens_its_consumers() {
+    mod reviewed {
+        include!("fixtures/architecture_suites.rs");
+        pub(super) fn targets() -> impl Iterator<Item = (&'static str, &'static str)> {
+            SUITES.iter().flat_map(|suite| {
+                assert!(!suite.controls.is_empty());
+                suite.tests.iter().map(|(path, _)| (*path, suite.id))
+            })
+        }
+    }
+    let mut consumers = std::collections::BTreeMap::<_, std::collections::BTreeSet<_>>::new();
+    for (path, action) in reviewed::targets() {
+        consumers.entry(path).or_default().insert(action);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let paths = consumers.keys().copied().collect::<Vec<_>>();
+    let coverage: Value =
+        serde_json::from_slice(include_bytes!("../verification/architecture/coverage.json"))
+            .unwrap();
+    let expectations = coverage["expectations"].as_array().unwrap();
+    for (path, actions) in &consumers {
+        let row = expectations
+            .iter()
+            .find(|row| row["path"] == *path)
+            .unwrap_or_else(|| panic!("Missing target expectation for {path}"));
+        for action in actions {
+            assert!(
+                row["actions"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(format!("action.{action}"))),
+                "{path} lacks {action} coverage"
+            );
+        }
+    }
+    let registry = selected_inputs(root, &paths);
+    let mut before = publish(root, &registry, "before");
+    for (i, (path, actions)) in consumers.into_iter().enumerate() {
+        let file = root.join(path);
+        fs::write(&file, "Changed verification target").unwrap();
+        let mut after = publish(root, &registry, &format!("changed-{i}"));
+        fs::copy(path, &file).unwrap();
+        let report = workspace::compare(&mut before, &mut after, &[]).unwrap();
+        assert!(report.gaps.is_empty());
+        for action in actions {
+            assert_eq!(
+                report.conclusions[&format!("architecture::action.{action}")].basis,
+                "RECHECK",
+                "{path} must reopen {action}"
+            );
+        }
+    }
+}
+
+#[test]
+fn build_inputs_reopen_their_consumers() {
+    let files = [
+        ("Cargo.toml", "guard"),
+        ("Cargo.lock", "rust"),
+        ("tests/fixtures/architecture_build.rs", "capture"),
+        ("tests/rust_build_chain.rs", "snapshot"),
+        ("verification/architecture/inventory.json", "snapshot"),
+        ("skills/gdd/scripts/catalog.template", "snapshot"),
+        ("skills/gdd/scripts/src/sync.rs", "snapshot"),
+        ("skills/gdd/scripts/Cargo.lock", "snapshot"),
+        ("skills/gdd/scripts/Cargo.toml", "snapshot"),
+        ("skills/gdd/agents/openai.yaml", "discover"),
+        ("schemas/validator-inputs.schema.json", "discover"),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let paths = files.map(|(path, _)| path);
+    let registry = selected_inputs(root, &paths);
+    let mut before = publish(root, &registry, "before");
+    for (i, (path, owner)) in files.iter().enumerate() {
+        let dest = root.join(path);
+        fs::write(&dest, "Changed input").unwrap();
+        let mut after = publish(root, &registry, &format!("after-{i}"));
+        fs::copy(path, dest).unwrap();
+        let report = workspace::compare(&mut before, &mut after, &[]).unwrap();
+        assert!(report.gaps.is_empty());
+        assert_eq!(
+            report.conclusions[&format!("architecture::action.{owner}")].basis,
+            "RECHECK",
+            "{path}"
+        );
+    }
 }

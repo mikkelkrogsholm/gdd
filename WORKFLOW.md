@@ -198,6 +198,15 @@ the patch, changed files, and review. The file list must match the submission an
 within the write area. The host supplies the resulting `code_revision` in its
 separate host context. A worker's own hash claim cannot prove it.
 
+For a supervised dispatch, wait for the worker to stop writing. Freeze
+the submission into a separate candidate tree and record its file hashes.
+Run the controls there with a dedicated build directory. Compare every
+approved byte with the proposed integration before publishing it. A late
+edit needs a new review. Preserve the previous run if integration has
+already been recorded. Revalidate the actual base and every affected
+assignment before continuing. A list of owned filenames alone cannot
+detect a late change to their contents.
+
 Two workers can start at C0. After the first integration from C0→C1, the second
 integration must use C1→C2, even when the worker's original base was C0.
 
@@ -263,3 +272,15 @@ Review execution and quality remain the host/agent's responsibility; existing
 integration review.evidence_uri can refer to the revision-bound advisory artifact.
 Precise blocking checks remain independent. Request/plan/event format remains 0.1,
 and preserved 0.2 plans/runs keep their original semantics.
+
+## Keep the worker packet separate from acceptance
+
+Pin the reviewed [verification inventory](HOST.md#verification-inventory)
+before planning. Use its complete revision for every integration. Workers
+receive only their read and write resources. If a new input is needed,
+review the selection and prepare a fresh base and plan. Reconcile the old
+journal before dispatching more work. For checks requiring `gdd_inventory`,
+supply the current integrated root and reviewed policy in the trusted host
+context. A replay can return the original receipt after drift. Read
+`status.acceptance_current` on replay or `acceptance_current` on workflow
+status to determine whether that decision still holds.

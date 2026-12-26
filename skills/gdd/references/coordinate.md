@@ -17,6 +17,19 @@ independently reviewed integrations to release successors. The lead agrees
 on the goal and priorities with the operator and coordinates the workers.
 Each worker receives one package and its scoped context.
 
+Before planning, inspect `required_environment`. If it includes `gdd_inventory`,
+approve the complete [host inventory](gdd/HOST.md#verification-inventory).
+Pin its revision with `gdd focus snapshot --root SOURCE --inventory FILE`.
+Give the local host the selection as `verification_inventory` and the expanded
+`files`. Keep packet access separate. Recheck the retained integrated root
+before using an old receipt. If a file outside the packet changes, verify
+the new revision before accepting it. Check `acceptance_current` on resume.
+Refresh old policy-only inventory evidence with the current host. Unix
+execute bits affect the revision. Keep review inputs unchanged between
+commands. If `guard.inventory` blocks acceptance, compare the selected tree
+on HEAD with the retained root and reverify the integrated inputs. Supply
+reviewed changes independently to [implementation coverage](gdd/docs/gaps.md#implementation-coverage).
+
 For an overview of existing work, use `gdd work MODEL --run RUN` from the
 normal project session. Use `gdd focus preview` to inspect the next batch
 when a reviewed contract exists. Runtime discovery and preflight apply
@@ -79,9 +92,17 @@ when the task calls for starting a worker. [Read the work state](gdd/docs/focus.
    Direct implementation requires the operator to change that assignment.
    The lead records new discoveries in the wiki and proposes graph
    or plan changes when they need a new decision. Builds without Focus can
-   use the ordinary GDD workflow with a trusted host.
+   use the ordinary GDD workflow with a trusted host. For a separately
+   approved host-supervised workflow, look for `focus.supervised_brief`
+   in capabilities. After recording a dispatch, give the worker
+   `gdd focus brief MODEL --run RUN --package PACKAGE --attempt ATTEMPT`.
+   The host tracks usage. A run with a Focus ledger retains its own
+   recovery path and cannot use this command.
    [Recover stopped work](gdd/docs/focus.md#continue-a-stopped-package)
-5. **Verify and close.** Check the integrated revision against the planned
+5. **Verify and close.** Confirm the writer stopped. Review a frozen copy
+   with its own build outputs, compare file hashes again before integration,
+   and recheck any late edit before releasing dependent work. Preserve
+   earlier attempts. Check the integrated revision against the planned
    PDD controls. Record actual results and preserve missing or stale
    evidence as UNKNOWN. `needs_acceptance` means the integrations are in
    place and acceptance still needs evidence and authority. For questions

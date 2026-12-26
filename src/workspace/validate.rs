@@ -1,6 +1,9 @@
 //! Check cross-field invariants without fetching anything outside a projection.
 use super::*;
-use crate::{bundle::valid_hash, guard::relative, valid_id};
+use crate::{
+    bundle::{repository::relative, valid_hash},
+    valid_id,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn revision(value: &str) -> bool {
@@ -88,7 +91,12 @@ impl Index {
 impl Locator {
     pub(super) fn validate(&self, clean: bool) -> io::Result<()> {
         relative(&self.path)?;
-        if self.symbol.trim().is_empty() || !self.sha256.as_deref().map_or(!clean, valid_hash) {
+        if self.symbol.trim().is_empty()
+            || !self.sha256.as_deref().map_or(!clean, valid_hash)
+            || self
+                .execute_bits
+                .is_some_and(|bits| bits & !0o111 != 0 || self.sha256.is_none())
+        {
             return Err(invalid("Invalid workspace binding."));
         }
         Ok(())

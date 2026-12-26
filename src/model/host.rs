@@ -1,11 +1,13 @@
 //! Explicit trusted-caller operations for code snapshots and immutable evidence.
 
 mod execute;
+mod inventory;
 pub mod process;
 #[cfg(feature = "verus")]
 pub mod verus;
 
 pub use execute::{CheckCommand, execute_check, execute_check_v01};
+pub use inventory::VerificationInventory;
 
 use super::{get, inspection, semantics, string, strings};
 use crate::bundle::{self, Bundle, DocumentKind, open_regular};
@@ -20,15 +22,47 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
+/// Read a trusted, absolute evidence path without following symlinks.
+/// The same size and file policy applies before dispatch and on replay.
+pub fn retained_file(path: &Path) -> io::Result<Vec<u8>> {
+    const LIMIT: u64 = 8 * 1024 * 1024;
+    let mut parts = path.components();
+    if !path.is_absolute()
+        || parts
+            .clone()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(invalid(
+            "Expected an absolute review or evidence file path.",
+        ));
+    }
+    #[cfg(windows)]
+    parts.next();
+    parts.next();
+    let relative = parts.as_path();
+    let root = path.ancestors().last().unwrap();
+    let file = open_regular(root, relative)?;
+    let mut bytes = Vec::new();
+    if file.take(LIMIT + 1).read_to_end(&mut bytes)? as u64 > LIMIT {
+        return Err(invalid("Retained evidence exceeds 8 MiB."));
+    }
+    Ok(bytes)
+}
+
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-/// File hashes have no prefix. The revision hashes the canonical JSON file map.
+const SNAPSHOT_WITH_MODES: &str = "gdd-code-snapshot/0.2";
+
+/// Content bindings stay byte-based. The revision also binds Unix execute bits
+/// when present. Selections without executable files retain the 0.1 wire format.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CodeSnapshot {
     pub format: &'static str,
     pub files: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub execute_bits: BTreeMap<String, u32>,
     pub revision: String,
 }
 
@@ -62,16 +96,39 @@ pub fn snapshot_code(root: &Path, files: &[&str]) -> io::Result<CodeSnapshot> {
         }
     }
     let mut hashes = BTreeMap::new();
+    #[cfg(unix)]
+    let mut execute_bits = BTreeMap::new();
+    #[cfg(not(unix))]
+    let execute_bits = BTreeMap::new();
     for name in names {
         let mut file = open_regular(&root, Path::new(name))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let bits = file.metadata()?.permissions().mode() & 0o111;
+            if bits != 0 {
+                execute_bits.insert(name.to_owned(), bits);
+            }
+        }
         let mut hasher = Sha256::new();
         io::copy(&mut file, &mut hasher)?;
         hashes.insert(name.to_owned(), format!("{:x}", hasher.finalize()));
     }
+    let (format, identity) = if execute_bits.is_empty() {
+        ("gdd-code-snapshot/0.1", json!(hashes))
+    } else {
+        (
+            SNAPSHOT_WITH_MODES,
+            json!({
+                "format":SNAPSHOT_WITH_MODES,"files":hashes,"execute_bits":execute_bits
+            }),
+        )
+    };
     Ok(CodeSnapshot {
-        format: "gdd-code-snapshot/0.1",
-        revision: crate::canonical_digest(&json!(hashes)),
+        format,
+        revision: crate::canonical_digest(&identity),
         files: hashes,
+        execute_bits,
     })
 }
 

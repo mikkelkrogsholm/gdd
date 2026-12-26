@@ -236,6 +236,12 @@ structural comparison. Each graph's model and ledger revisions cover the
 entire member, which can conservatively trigger extra reviews. A new caller
 alone does not change the provider's inputs.
 
+On Unix each resolved binding also carries numeric `execute_bits` from
+`mode & 0o111`, including zero. The content digest remains byte-based.
+Changes to permissions reopen consumers, including in trusted builds.
+Older publications and non-Unix hosts lack this observation. Rebuild both
+sides on Unix before drawing conclusions about executable permissions.
+
 By default no host testimony is supplied. An action's `evidence` is null
 and implementation remains `UNKNOWN`, even when historical evidence exists.
 A trusted publisher can pass `--trust HOSTS.json` to `build`. This file
@@ -316,3 +322,13 @@ could support continuously updated relationships in a later service.
 The present experiment needs reproducible snapshots and selective reads.
 It does not measure live update latency, real organization-wide workloads,
 authenticated HTTPS deployments or automated dependency discovery.
+
+## Check what changes can invalidate
+
+Use [implementation coverage](gaps.md#implementation-coverage) to compare
+an independent list of expected file-to-action relationships with a current
+index. Keep the map separate from the workspace bindings. For a trusted
+member requiring [a verification inventory](../HOST.md#verification-inventory),
+use a complete worktree and supply the full host file set. Publication
+rechecks that member root. A sparse pinned Git selection cannot establish
+the absence of added files and reports a trust gap for that context.

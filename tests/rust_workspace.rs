@@ -29,17 +29,28 @@ fn fixture(dir: &Path) {
     .unwrap();
 }
 
-fn git(dir: &Path, args: &[&str]) -> String {
-    let mut cmd = Command::new("git");
+fn command(dir: &Path, program: &str, index: Option<&Path>) -> Command {
+    let mut cmd = Command::new(program);
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().starts_with("GIT_") {
             cmd.env_remove(name);
         }
     }
-    let output = cmd
-        .current_dir(dir)
+    if let Some(path) = index {
+        cmd.env("GIT_INDEX_FILE", path);
+    }
+    cmd.current_dir(dir)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", dir.join("empty.gitconfig"))
+        .env("GIT_CONFIG_GLOBAL", dir.join("empty.gitconfig"));
+    cmd
+}
+
+fn git(dir: &Path, args: &[&str]) -> String {
+    git_index(dir, args, None)
+}
+
+fn git_index(dir: &Path, args: &[&str], index: Option<&Path>) -> String {
+    let output = command(dir, "git", index)
         .args([
             "-c",
             "user.name=Workspace test",
@@ -183,6 +194,146 @@ fn pinned_repositories() {
     assert_eq!(
         fs::read_to_string(app.join("ui/service.rs")).unwrap(),
         "dirty"
+    );
+
+    // Missing paths in the pin cannot be supplied by untracked files. Keep
+    // the unaffected member from the same repository available for queries.
+    fs::write(app.join("api/untracked.rs"), b"working tree only").unwrap();
+    data["graphs"]["api"]["bindings"]["action.match"]["path"] = json!("api/untracked.rs");
+    let partial = build(root, &data, "missing-file");
+    assert_eq!(
+        partial.index.graphs["api"].missing_files,
+        ["api/untracked.rs"]
+    );
+    assert!(
+        partial
+            .index
+            .gaps
+            .iter()
+            .any(|g| g.contains("api/untracked.rs"))
+    );
+    assert_eq!(partial.index.graphs["ui"].revision, app_commit);
+    let response = run(
+        root,
+        &["query", "missing-file", "--scope", "api::action.match"],
+        2,
+    );
+    assert_eq!(response["complete"], false);
+
+    fs::copy(app.join("api/model.gdd.json"), app.join("api/other.json")).unwrap();
+    data["graphs"]["api"]["model"] = json!("api/other.json");
+    let partial = build(root, &data, "missing-model");
+    assert!(!partial.index.graphs.contains_key("api"));
+    assert!(
+        partial
+            .index
+            .gaps
+            .iter()
+            .any(|g| g.contains("api/other.json"))
+    );
+    assert_eq!(partial.index.graphs["ui"].revision, app_commit);
+}
+
+#[test]
+fn staged_guard_and_named_workspace_use_distinct_git_selections() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let named = root.join("named");
+    let foreign = root.join("foreign");
+    for (repo, bytes) in [(&named, "committed"), (&foreign, "other repository")] {
+        fixture(repo);
+        fs::write(repo.join("service.rs"), bytes).unwrap();
+        write(
+            repo.join("mapping.json"),
+            &json!({
+                "format":"gdd-code-alignment/0.1","project":"project.variant","source_id":"source.graphify",
+                "bindings":[{"id":"code.match","targets":["action.match","component.variant"],
+                    "selectors":[{"symbol":{"file":"service.rs","label":"matches()"}}]}],
+                "relations":{"owned_by":"owned_by"}
+            }),
+        );
+        git(repo, &["init", "-q"]);
+        git(repo, &["add", "."]);
+        git(repo, &["commit", "-qm", "Fixture"]);
+    }
+    let pin = git(&named, &["rev-parse", "HEAD"]);
+    assert_ne!(pin, git(&foreign, &["rev-parse", "HEAD"]));
+    write(
+        named.join("policy.json"),
+        &json!({
+            "format":"gdd-guard/0.1","model":"model.gdd.json","scope":["action.match"],
+            "graphify":{"root":".","mapping":"mapping.json","required":["edge.owner"]},
+            "tests":[{"id":"test.behavior","argv":["git","--version"],"cwd":"."}],
+            "protect":["service.rs"],"code_files":["service.rs"]
+        }),
+    );
+    let install = command(&named, env!("CARGO_BIN_EXE_gdd"), None)
+        .args(["guard", "install", "--policy", "policy.json"])
+        .output()
+        .unwrap();
+    assert!(install.status.success(), "{install:?}");
+
+    let hook = named.join(".git/hook-index");
+    let hook_git = |args: &[&str]| git_index(&named, args, Some(&hook));
+    let file = named.join("service.rs");
+    fs::write(&file, "ordinary index").unwrap();
+    git(&named, &["add", "service.rs"]);
+    hook_git(&["read-tree", "HEAD"]);
+    let hook_bytes = b"hook index\r\n\0\xff";
+    fs::write(&file, hook_bytes).unwrap();
+    hook_git(&["add", "service.rs"]);
+    assert_eq!(
+        hook_git(&["rev-parse", ":service.rs"]),
+        git(&named, &["hash-object", "--no-filters", "service.rs"])
+    );
+    let hook_tree = hook_git(&["write-tree"]);
+    assert_ne!(hook_tree, git(&named, &["write-tree"]));
+    assert_ne!(hook_tree, git(&named, &["rev-parse", "HEAD^{tree}"]));
+    let files = json!({"service.rs":gdd::sha256(hook_bytes)}).to_string();
+    let expected_revision = format!("sha256:{}", gdd::sha256(files.as_bytes()));
+    fs::write(&file, "working tree").unwrap();
+
+    // The protected file must block the staged check before external tools run.
+    let staged = command(&named, env!("CARGO_BIN_EXE_gdd"), Some(&hook))
+        .args(["guard", "check", "--staged", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(staged.status.code(), Some(1), "{staged:?}");
+    let report: Value = serde_json::from_slice(&staged.stdout).unwrap();
+    assert_eq!(report["candidate"], json!({"tree":hook_tree,"commit":null}));
+    assert_eq!(report["evidence_revision"], expected_revision);
+    assert!(
+        report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["id"] == "guard.protected" && c["result"] == "FAIL")
+    );
+
+    let mut data = registry(&["named"]);
+    data["repositories"]["named"]["revision"] = json!("HEAD");
+    write(root.join("workspace.json"), &data);
+    let output = command(&root, env!("CARGO_BIN_EXE_gdd"), Some(&hook))
+        .env("GIT_DIR", foreign.join(".git"))
+        .env("GIT_WORK_TREE", &foreign)
+        .args(["workspace", "build", "workspace.json", "--output", "index"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let summary: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(summary["index"]["graphs"]["named"]["revision"], pin);
+    let mut reader = Reader::open(
+        root.join("index").to_str().unwrap(),
+        summary["revision"].as_str(),
+    )
+    .unwrap();
+    let id = action("named");
+    let result =
+        workspace::impact(&mut reader, std::slice::from_ref(&id), Options::default()).unwrap();
+    assert!(result.complete);
+    assert_eq!(
+        result.nodes[&id].node.binding.as_ref().unwrap().sha256,
+        Some(gdd::sha256(b"committed"))
     );
 }
 

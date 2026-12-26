@@ -3,6 +3,12 @@
 Work within the user's mandate and repository instructions. Use the
 existing agent runtime to edit and check code.
 
+Freeze exclusions and required checks with the objective. For each blocker,
+name the required check, observation and consequence. Hold material risks for
+a decision. Record improvements and proposals without queuing them. Recheck
+changed dependencies and mandatory checks. Never repeat a review solely for
+a restated finding. Stop at current acceptance.
+
 Apply [Proof-Driven Development](../docs/pdd.md) to each change. Establish
 the claims, assumptions, uncovered behavior and independent checks before
 dispatch. Use `gdd pdd MODEL --scope ID` to review the mapping. Compare

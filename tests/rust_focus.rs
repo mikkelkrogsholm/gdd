@@ -429,6 +429,7 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
         policy["agents"]["lead"]["thinking_budget"] = json!("medium");
         let r = report(execute(d, &policy));
         assert_eq!(r["status"], "accepted");
+        assert_eq!(r["acceptance_current"], true);
         assert_eq!(r["spent_tokens"], 135);
         let meter = monitor(d).focus.unwrap();
         assert_eq!(
@@ -471,7 +472,10 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
         assert_eq!(team["budget"]["max_tokens"], 20000);
         assert_eq!(team["agents"]["lead"]["sub_agents"], json!(["implementer"]));
         assert_eq!(team["agents"]["lead"]["max_iterations"], 8);
-        assert_eq!(stopped(execute(d, &policy))["status"], "accepted_recorded");
+        let replay = stopped(execute(d, &policy));
+        assert_eq!(replay["status"], "accepted_recorded");
+        assert_eq!(replay["batch"], json!([]));
+        assert_eq!(fs::read_dir(d.join("run/events")).unwrap().count(), 10);
         assert_eq!(calls(d), 3);
     }
 
@@ -560,6 +564,8 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
             for _ in 0..2 {
                 let r = stopped(execute(d, &p));
                 assert_eq!(r["status"], "budget");
+                assert_eq!(r["acceptance_current"], false);
+                assert_eq!(r["batch"], json!([]));
                 assert_eq!(r["remaining_tokens"], remaining);
                 assert_eq!(r["overrun_tokens"], over);
             }
@@ -846,4 +852,64 @@ fn preview_distinguishes_start_from_completion() {
             .any(|b| b["package"] == p["queue"][1]["package"] && b["bytes"] == bytes(large))
     );
     assert_eq!(late["attempts"], json!([]));
+}
+
+#[test]
+fn supervised_briefs_require_a_current_dispatch_and_cannot_take_over_focus() {
+    let dir = run_dir();
+    let run = dir.path().join("run");
+    let preview = report(focus(dir.path(), &policy(), "preview").output().unwrap());
+    let expected = &preview["batch"][0]["brief"];
+    let package = expected["package"].as_str().unwrap();
+    let attempt = expected["attempt"].as_str().unwrap();
+    let model = Path::new(FIXTURE).join("model.gdd.json");
+    let read = |file: &Path, id: &str, size: &str| {
+        Command::new(env!("CARGO_BIN_EXE_gdd"))
+            .args(["focus", "brief"])
+            .arg(file)
+            .arg("--run")
+            .arg(&run)
+            .args(["--package", package, "--attempt", id, "--brief-bytes", size])
+            .output()
+            .unwrap()
+    };
+    assert!(!read(&model, attempt, "32000").status.success());
+    let dispatch = json!({"type":"dispatch","package":package,
+        "attempt":attempt,"idempotency_key":"lead.dispatch",
+        "expected_revision":preview["workflow_revision"]});
+    let event = gdd::input::parse_json(&dispatch.to_string()).unwrap();
+    let host = gdd::input::parse_json(include_str!(
+        "../examples/agent-native/host.implementation.json"
+    ))
+    .unwrap();
+    assert!(
+        gdd::workflow_run::advance_run(&model, &run, &event, Some(&host))
+            .unwrap()
+            .applied
+    );
+    let revision = || {
+        gdd::workflow_run::load_journal(&run)
+            .unwrap()
+            .revision()
+            .to_owned()
+    };
+    let before = revision();
+    assert_eq!(&report(read(&model, attempt, "32000")), expected);
+    assert!(!read(&model, "other", "32000").status.success());
+    assert!(!read(&model, attempt, "1").status.success());
+    assert!(
+        !read(
+            Path::new("verification/architecture/gdd.json"),
+            attempt,
+            "32000"
+        )
+        .status
+        .success()
+    );
+    let ledger = run.join("focus.json");
+    assert!(!ledger.exists());
+    fs::write(&ledger, b"preserve").unwrap();
+    assert!(!read(&model, attempt, "32000").status.success());
+    assert_eq!(fs::read(&ledger).unwrap(), b"preserve");
+    assert_eq!(revision(), before);
 }

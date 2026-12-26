@@ -1,0 +1,94 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.layers",
+  "records": {
+    "binding.cli": {
+      "kind": "binding",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "role": "code",
+      "implementation": "implementation.gdd",
+      "targets": [
+        "component.core"
+      ],
+      "resource": "Cargo.toml",
+      "selector": {
+        "kind": "whole-document"
+      },
+      "status": "planned"
+    },
+    "binding.viewer": {
+      "kind": "binding",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "role": "code",
+      "implementation": "implementation.gdd",
+      "targets": [
+        "component.viewer"
+      ],
+      "resource": "crates/viewer/Cargo.toml",
+      "selector": {
+        "kind": "whole-document"
+      },
+      "status": "planned"
+    },
+    "binding.conformance": {
+      "kind": "binding",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "role": "code",
+      "implementation": "implementation.gdd",
+      "targets": [
+        "component.clients"
+      ],
+      "resource": "crates/conformance/Cargo.toml",
+      "selector": {
+        "kind": "whole-document"
+      },
+      "status": "planned"
+    },
+    "binding.tutorial": {
+      "kind": "binding",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "role": "code",
+      "implementation": "implementation.gdd",
+      "targets": [
+        "component.clients"
+      ],
+      "resource": "docs/tutorial/rust/Cargo.toml",
+      "selector": {
+        "kind": "whole-document"
+      },
+      "status": "planned"
+    },
+    "binding.concert": {
+      "kind": "binding",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "role": "code",
+      "implementation": "implementation.gdd",
+      "targets": [
+        "component.clients"
+      ],
+      "resource": "examples/concert-app/Cargo.toml",
+      "selector": {
+        "kind": "whole-document"
+      },
+      "status": "planned"
+    },
+    "check.headless": {
+      "kind": "check",
+      "description": "Check the package boundary and its reverse on a host-approved Cargo capture.",
+      "spec_revision": "sha256:0557ff2948c3598c700d98f7875d0525189a0a4acbce1f7223599558a8a3dbac",
+      "scope": [
+        "rule.headless",
+        "scenario.normal",
+        "scenario.reverse"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "cargo"
+      ],
+      "negative_controls": [
+        "reversed-direction",
+        "changed-lock"
+      ]
+    }
+  }
+}

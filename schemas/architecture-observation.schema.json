@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GDD architecture observation 0.1",
+  "description": "A typed capture over frozen inputs. The Rust validator checks order, cross-references, provenance and freshness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "context", "context_revision", "endpoints", "facts", "coverage"],
+  "properties": {
+    "format": {"const": "gdd-architecture-observation/0.1"},
+    "context": {"$ref": "#/$defs/context"},
+    "context_revision": {"$ref": "#/$defs/revision"},
+    "endpoints": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/endpoint"}},
+    "facts": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fact"}},
+    "coverage": {"$ref": "#/$defs/coverage"}
+  },
+  "if": {"properties": {"coverage": {"properties": {"complete": {"const": true}}}}},
+  "then": {
+    "properties": {
+      "context": {"properties": {"inventory": {"minItems": 1}}},
+      "facts": {"items": {"properties": {"direction": {"const": "source_to_target"}}}}
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*(?![\\s\\S])"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "revision": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}(?![\\s\\S])"},
+    "resource": {
+      "type": "string",
+      "pattern": "^(?![a-zA-Z]:)(?:(?!\\.{1,2}(?:/|(?![\\s\\S])))[^/\\\\]+/)*(?!\\.{1,2}(?![\\s\\S]))[^/\\\\]+(?![\\s\\S])"
+    },
+    "pointer": {"type": ["string", "null"], "pattern": "^(?:/(?:[^~]|~[01])*)?(?![\\s\\S])"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "producer", "version", "profile"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "producer": {"enum": ["python", "rust", "graphify"]},
+        "version": {"$ref": "#/$defs/text"},
+        "profile": {"$ref": "#/$defs/text"}
+      },
+      "allOf": [
+        {"if": {"properties": {"producer": {"const": "python"}}},
+         "then": {"properties": {"profile": {"const": "python-imports/0.1"}}}},
+        {"if": {"properties": {"producer": {"const": "rust"}}},
+         "then": {"properties": {"profile": {"const": "rust-package-declarations/0.1"}}}},
+        {"if": {"properties": {"producer": {"const": "graphify"}}},
+         "then": {"properties": {"profile": {"enum": ["graphify-0.9.75-ast", "graphify-0.9.75-node-link", "graphify-node-link-v1"]}}}},
+        {"if": {"properties": {"profile": {"enum": ["graphify-0.9.75-ast", "graphify-0.9.75-node-link"]}}},
+         "then": {"properties": {"version": {"const": "0.9.75"}}}}
+      ]
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "implementation", "source_root", "configuration_revision", "inventory"],
+      "properties": {
+        "source": {"$ref": "#/$defs/source"},
+        "implementation": {"$ref": "#/$defs/id"},
+        "source_root": {"$ref": "#/$defs/text"},
+        "configuration_revision": {"$ref": "#/$defs/revision"},
+        "inventory": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["resource", "sha256"],
+            "properties": {
+              "resource": {"$ref": "#/$defs/resource"},
+              "sha256": {"$ref": "#/$defs/hash"}
+            }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "resource"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "resource": {"$ref": "#/$defs/resource"},
+        "pointer": {"$ref": "#/$defs/pointer"}
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "relation", "direction", "evidence"],
+      "properties": {
+        "from": {"$ref": "#/$defs/text"},
+        "to": {"$ref": "#/$defs/text"},
+        "relation": {"enum": ["imports", "declares_package", "mapped_graphify"]},
+        "direction": {"enum": ["source_to_target", "unknown"]},
+        "direction_basis": {"type": ["string", "null"], "pattern": "\\S"},
+        "graphify": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["producer_relation", "mapped_relation"],
+          "properties": {
+            "producer_relation": {"$ref": "#/$defs/text"},
+            "mapped_relation": {"$ref": "#/$defs/text"},
+            "confidence": {"type": ["string", "null"], "pattern": "\\S"}
+          }
+        },
+        "evidence": {"$ref": "#/$defs/evidence"}
+      },
+      "allOf": [
+        {"if": {"properties": {"relation": {"const": "mapped_graphify"}}},
+         "then": {"required": ["graphify"], "properties": {"graphify": {"type": "object"}}},
+         "else": {"properties": {"graphify": {"type": "null"}, "direction": {"const": "source_to_target"}}}},
+        {"if": {"properties": {"direction": {"const": "source_to_target"}}},
+         "then": {"required": ["direction_basis"], "properties": {"direction_basis": {"type": "string"}}},
+         "else": {"properties": {"direction_basis": {"type": "null"}}}}
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context_revision", "resource"],
+      "properties": {
+        "context_revision": {"$ref": "#/$defs/revision"},
+        "resource": {"$ref": "#/$defs/resource"},
+        "pointer": {"$ref": "#/$defs/pointer"},
+        "line": {"type": ["integer", "null"], "minimum": 1, "maximum": 18446744073709551615},
+        "column": {"type": ["integer", "null"], "minimum": 0, "maximum": 18446744073709551615}
+      },
+      "if": {"required": ["column"], "properties": {"column": {"type": "integer"}}},
+      "then": {"required": ["line"], "properties": {"line": {"type": "integer"}}}
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complete", "limits"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "limits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
+      },
+      "if": {"properties": {"complete": {"const": false}}},
+      "then": {"properties": {"limits": {"minItems": 1}}}
+    }
+  }
+}

@@ -45,6 +45,13 @@ informative `gdd-code-observation/0.1` static Python observer output. It is
 outside the GDD core and does not extend `gdd-report/0.2` or establish trusted
 implementation evidence. See [the Python profile](../docs/python-imports.md).
 
+[architecture-observation.schema.json](architecture-observation.schema.json)
+describes shared typed facts. [package-policy.schema.json](package-policy.schema.json)
+describes a separate pinned declaration ban. See the [workspace
+example](../verification/architecture/layers/README.md) for the corresponding
+capture and Rust report. Validation of the outer format alone cannot
+establish freshness, identities, or completeness.
+
 | Schema | Document |
 | --- | --- |
 | gdd.schema.json | GDD 0.3 model manifest and safely loaded YAML/JSON |
