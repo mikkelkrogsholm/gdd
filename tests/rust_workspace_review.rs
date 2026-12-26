@@ -28,6 +28,13 @@ fn registry(root: &Path) -> Value {
         "products":{"app":{"title":"App","roots":["client::action.match"]}}})
 }
 
+// Cargo distributes the standalone skill separately. Keep every binding in
+// checkout tests even if an expected file has accidentally been deleted.
+fn available_in_distribution(path: &str) -> bool {
+    !Path::new("Cargo.toml.orig").is_file()
+        || !(path.starts_with("skills/gdd/scripts/") || path == "skills/gdd/agents/openai.yaml")
+}
+
 fn library_registry() -> Value {
     // The published source archive contains the library and CLI, not the viewer.
     let mut registry: Value =
@@ -46,6 +53,10 @@ fn library_registry() -> Value {
             .iter()
             .any(|side| e[*side].as_str().unwrap().starts_with("workspace::"))
     });
+    registry["graphs"]["architecture"]["bindings"]
+        .as_object_mut()
+        .unwrap()
+        .retain(|_, binding| available_in_distribution(binding["path"].as_str().unwrap()));
     registry["graphs"]["adoption"]["bindings"]
         .as_object_mut()
         .unwrap()
@@ -251,10 +262,16 @@ fn reviewed_implementation_paths_reach_their_actions() {
             )
             .unwrap()
         };
-        let path = base.join("coverage.json");
+        let mut map: Value =
+            serde_json::from_slice(&fs::read(base.join("coverage.json")).unwrap()).unwrap();
+        map["expectations"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|row| available_in_distribution(row["path"].as_str().unwrap()));
+        let path = dir.path().join("coverage.json");
+        fs::write(&path, map.to_string()).unwrap();
         let report = check(&path);
         assert_eq!(report.open_count(), 0, "{:?}", report.findings);
-        let map: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
         let missing = dir.path().join("missing.json");
         for path in paths {
             let mut reduced = map.clone();
@@ -843,7 +860,11 @@ fn build_inputs_reopen_their_consumers() {
     ];
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let paths = files.map(|(path, _)| path);
+    let files: Vec<_> = files
+        .into_iter()
+        .filter(|(path, _)| available_in_distribution(path))
+        .collect();
+    let paths: Vec<_> = files.iter().map(|(path, _)| *path).collect();
     let registry = selected_inputs(root, &paths);
     let mut before = publish(root, &registry, "before");
     for (i, (path, owner)) in files.iter().enumerate() {

@@ -59,10 +59,10 @@ fn the_portable_skill_preview_matches_the_current_cli() {
     let scratch = tempfile::tempdir().unwrap();
     let standalone = Path::new("skills/gdd/references/gdd");
     // The Rust source archive contains the canonical example and guide.
-    let assets = if Path::new("skills/gdd").is_dir() {
-        standalone
-    } else {
+    let assets = if Path::new("Cargo.toml.orig").is_file() {
         Path::new(".")
+    } else {
+        standalone
     };
     let guide = fs::read_to_string(assets.join("docs/focus.md")).unwrap();
     assert_eq!(
