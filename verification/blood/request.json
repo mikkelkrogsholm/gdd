@@ -1,0 +1,130 @@
+{
+  "format": "gdd-work-request/0.1",
+  "id": "work.blood",
+  "objective": "Check selected Blood calls and test outcomes against explicit requirements.",
+  "implementation": "implementation.gdd",
+  "base_code_revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "packages": [
+    {
+      "id": "package.capture",
+      "scope": [
+        "action.capture"
+      ],
+      "read_resources": [
+        "verification/blood/claims.md",
+        "verification/blood/gdd.json",
+        "verification/blood/records.json"
+      ],
+      "write_resources": [
+        "src/model/code_check/mod.rs",
+        "src/model/code_check/blood.rs"
+      ],
+      "workspace": "worktrees/blood-capture",
+      "deliverables": [
+        "Accept only a pinned, revision-matched Blood capture without executing the producer."
+      ],
+      "integration_plan": "Run check.capture and independently compare the outcomes described in Capture a revision."
+    },
+    {
+      "id": "package.calls",
+      "scope": [
+        "action.calls"
+      ],
+      "read_resources": [
+        "verification/blood/claims.md",
+        "verification/blood/gdd.json",
+        "verification/blood/records.json",
+        "src/model/code_check/blood.rs"
+      ],
+      "write_resources": [
+        "src/model/code_check/blood/calls.rs"
+      ],
+      "workspace": "worktrees/blood-calls",
+      "deliverables": [
+        "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage."
+      ],
+      "integration_plan": "Run check.calls and independently compare the outcomes described in Check direct calls."
+    },
+    {
+      "id": "package.tests",
+      "scope": [
+        "action.tests"
+      ],
+      "read_resources": [
+        "verification/blood/claims.md",
+        "verification/blood/gdd.json",
+        "verification/blood/records.json",
+        "src/model/code_check/blood.rs"
+      ],
+      "write_resources": [
+        "src/model/code_check/blood/tests.rs"
+      ],
+      "workspace": "worktrees/blood-tests",
+      "deliverables": [
+        "Only a fresh attributable result for every required test on the selected revision can pass."
+      ],
+      "integration_plan": "Run check.tests and independently compare the outcomes described in Verify named tests."
+    },
+    {
+      "id": "package.accept",
+      "scope": [
+        "action.accept"
+      ],
+      "read_resources": [
+        "verification/blood/claims.md",
+        "verification/blood/gdd.json",
+        "verification/blood/records.json",
+        "src/model/code_check/blood.rs"
+      ],
+      "write_resources": [
+        "src/main.rs",
+        "src/cli/check_code.rs",
+        "Cargo.toml",
+        "VALIDATOR.md",
+        "tests/blood.rs",
+        "tests/blood/fixture.rs",
+        "tests/blood/main.blood",
+        "tests/blood/package.blood",
+        "tests/rust_focus.rs",
+        "tests/rust_guard_packages.rs",
+        "skills/gdd/scripts/src/sync.rs",
+        "tests/rust_init.rs",
+        "skills/gdd/SKILL.md",
+        "README.md",
+        "verification/blood/README.md"
+      ],
+      "workspace": "worktrees/blood-accept",
+      "deliverables": [
+        "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects."
+      ],
+      "integration_plan": "Run check.accept and independently compare the outcomes described in Coordinate acceptance."
+    }
+  ],
+  "serialized": [
+    [
+      "package.capture",
+      "package.calls"
+    ],
+    [
+      "package.capture",
+      "package.tests"
+    ],
+    [
+      "package.calls",
+      "package.accept"
+    ],
+    [
+      "package.tests",
+      "package.accept"
+    ]
+  ],
+  "integration": {
+    "owner": "actor.lead",
+    "checks": [
+      "check.capture",
+      "check.calls",
+      "check.tests",
+      "check.accept"
+    ]
+  }
+}

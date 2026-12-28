@@ -1,7 +1,8 @@
-//! Assess static Python imports or Cargo package declarations against selected rules.
+//! Assess Python, Rust and Blood observations against selected rules.
 
 mod assess;
 mod bindings;
+pub mod blood;
 mod glob;
 mod inventory;
 mod runtime;
@@ -10,8 +11,8 @@ pub use runtime::PythonRuntime;
 
 use super::{Model, get, inspection, semantics, string};
 use crate::observation::{
-    Capture, CaptureError, Context, Coverage, Direction, Endpoint, Evidence, Fact, PYTHON_PROFILE,
-    Relation,
+    BanCoverage, Capture, CaptureError, Context, Coverage, Direction, Endpoint, Evidence, Fact,
+    PYTHON_PROFILE, Relation,
 };
 use crate::python_imports::{Edge, ImportSite};
 use crate::{bundle, python_imports, report::CheckResult, validation};
@@ -429,7 +430,7 @@ fn assess_sources(
     report["edges"] = json!(edges);
     report["checks"] = json!(checks);
     report["advisory"] = advisory;
-    report["result"] = overall.into();
+    report["result"] = json!(overall);
     Ok(report)
 }
 
@@ -496,9 +497,9 @@ fn assess_rules(
     edges: &[Edge<'_>],
     diagnostics: &[Value],
     coverage: Option<&Coverage>,
-) -> (Vec<Value>, &'static str) {
+) -> (Vec<Value>, CheckResult) {
     let adjacency = out_edges(edges);
-    let mut overall = "PASS";
+    let mut results = Vec::new();
     let mut checks = Vec::new();
     for (number, c) in constraints.iter().enumerate() {
         let rule = c["rule"].as_str().unwrap();
@@ -538,17 +539,12 @@ fn assess_rules(
             d["location"]["column"] = edge.column.into();
             ds.push(d);
         }
-        let verdict = if !path.is_empty() {
-            "FAIL"
-        } else if supported && coverage.is_some_and(|coverage| coverage.complete) {
-            "PASS"
-        } else {
-            "UNKNOWN"
-        };
-        if overall == "PASS" || verdict == "FAIL" {
-            overall = verdict;
-        }
-        checks.push(json!({"check_id":format!("code.rule.{number}"),"dimension":"integration","result":verdict,"reason":"Observed static Python imports against an explicit forbid constraint.","scope":[rule],"diagnostics":ds,"path":path}));
+        let verdict = coverage
+            .filter(|_| supported)
+            .map_or(BanCoverage::Unusable, |c| BanCoverage::current(c.complete))
+            .decide(!path.is_empty());
+        results.push(verdict);
+        checks.push(json!({"check_id":format!("code.rule.{number}"),"dimension":"integration","result":verdict,"reason":"Observed static Python imports between components against an explicit forbid constraint.","scope":[rule],"diagnostics":ds,"path":path}));
     }
-    (checks, overall)
+    (checks, crate::decision::required(&results))
 }

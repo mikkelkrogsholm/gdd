@@ -20,14 +20,20 @@ it. A digest cannot show that the producer told the truth.
 set -eu
 out=$(mktemp -d)
 model=verification/architecture/layers/gdd.json
-cargo metadata --offline --locked --format-version 1 --no-deps > "$out/metadata.json"
-gdd capture-cargo --root . --metadata "$out/metadata.json" \
-  --cargo-version "$(cargo --version)" --output "$out/capture.json"
+gdd capture-cargo --root . --cargo "$(command -v cargo)" --output "$out/capture.json"
 gdd check-code "$model" --root . --implementation implementation.gdd \
   --scope rule.headless --profile rust-package-declarations/0.1 \
   --capture "$out/capture.json"
 gdd pdd "$model" --scope action.check --format text
 ```
+
+The host compares the workspace manifests and lock before and after Cargo
+runs offline with `--locked --format-version 1 --no-deps`. A changed
+inventory aborts capture. Keep the checkout immutable throughout. Equal
+endpoints cannot exclude a transient edit followed by restoration.
+External `--metadata` with `--cargo-version` remains available for reviewed
+host output. It cannot detect metadata collected before a manifest change.
+Never pair old metadata with a fresh inventory.
 
 The expected result is PASS. Both the viewer and conformance checker
 declare the core. The core declares neither. The independent PDD evidence

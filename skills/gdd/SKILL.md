@@ -1,6 +1,6 @@
 ---
 name: gdd
-description: Use Graph-Driven Development (GDD) to model an intended system or rewrite, verify changes with Proof-Driven Development (PDD), or coordinate approved work with GDD Focus, Docker Agent or Codex. Use for GDD impact analysis, Rust package boundaries, Python imports, Graphify imports and alignment, EU requirement profiles and resuming stopped work.
+description: Use Graph-Driven Development (GDD) to model an intended system or rewrite, verify changes with Proof-Driven Development (PDD), or coordinate approved work with GDD Focus, Docker Agent or Codex. Use for GDD impact analysis, Rust package boundaries, Python imports, Blood checks, Graphify imports and alignment, EU requirement profiles and resuming stopped work.
 ---
 
 # Graph-Driven Development
@@ -59,15 +59,34 @@ pin the [full selection](references/gdd/HOST.md#verification-inventory) with
 For an [architecture question](references/existing-code.md#choose-an-architecture-check),
 inspect `code_observers` in `gdd capabilities` and `gdd check-code --help`.
 Discovery starts no workers. Use only a listed profile for the requested
-relation.
+relation. Check `traversal_unit` and `reach` before choosing a rule.
+
+| Profile | Traversal unit | Reach |
+| --- | --- | --- |
+| `python-imports/0.1` | component | direct, transitive |
+| `rust-package-declarations/0.1` | package | direct, transitive |
+| `blood/0.1` | function | direct |
+
+Python joins files mapped to the same component. Rust requires continuous
+package IDs. A stale input or conflicting reports on the selected edge
+leave the decision UNKNOWN. Partial coverage cannot establish absence.
 
 - [Rust package declarations](references/gdd/verification/architecture/layers/README.md)
   use `rust-package-declarations/0.1`. Select a pinned ban with `--scope`,
   bind member manifests to components and supply the reviewed output of
   `gdd capture-cargo` with `--capture`.
-  This covers normal, unconditional, non-optional workspace path dependencies.
+  On a trusted frozen host prefer `gdd capture-cargo --root . --cargo "$(command -v cargo)" --output capture.json`.
+  External metadata requires independent freshness checks. This covers
+  normal, unconditional, non-optional workspace path dependencies.
 - [Static Python imports](references/gdd/docs/python-imports.md) use
   `python-imports/0.1` with a Python root and reviewed source bindings.
+- [Blood 0.0.25](references/gdd/verification/blood/README.md) uses `blood/0.1`.
+  Pin one query per rule. Only a trusted isolated host may run
+  `gdd capture-blood`. Use `--capture` offline to check the approved result.
+  Direct bans cover the static graph. PASS needs two distinct functions in
+  one package, an unskipped outline and agreeing direct and full caller
+  reports. A lone empty list stays UNKNOWN. A type check cannot replace
+  a named test or authorize integration.
 - For external observations use [`gdd graphify align`](references/gdd/docs/alignment.md)
   with reviewed symbols and relations. If a profile or coverage is missing,
   leave that claim UNKNOWN and continue with mapping and approved host checks.

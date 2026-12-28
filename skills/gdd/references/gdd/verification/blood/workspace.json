@@ -1,0 +1,17 @@
+{
+  "format": "gdd-workspace/0.1",
+  "id": "workspace.blood",
+  "repositories": {"gdd": {"path": "../..", "revision": "worktree"}},
+  "graphs": {
+    "blood": {"repository": "gdd", "model": "verification/blood/gdd.json"},
+    "architecture": {"repository": "gdd", "model": "verification/architecture/gdd.json"},
+    "execution": {"repository": "gdd", "model": "verification/execution/gdd.json"}
+  },
+  "links": [
+    {"id":"link.capture","from":"blood::action.capture","relation":"depends_on","to":"architecture::action.capture","basis":"declared","source":"verification/blood/claims.md, Capture a revision"},
+    {"id":"link.calls","from":"blood::action.calls","relation":"depends_on","to":"architecture::action.assess","basis":"declared","source":"verification/blood/claims.md, Check direct calls"},
+    {"id":"link.guard","from":"blood::action.accept","relation":"depends_on","to":"architecture::action.guard","basis":"declared","source":"verification/blood/claims.md, Coordinate acceptance"},
+    {"id":"link.advance","from":"blood::action.accept","relation":"depends_on","to":"execution::action.advance","basis":"declared","source":"verification/blood/claims.md, Coordinate acceptance"}
+  ],
+  "products":{"product.blood":{"title":"Blood support","roots":["blood::action.accept"]}}
+}

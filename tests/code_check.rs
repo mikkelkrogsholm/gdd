@@ -801,3 +801,15 @@ fn malformed_runtime_descriptors_have_no_fallback() {
         assert!(PythonRuntime::from_json(bad.as_bytes()).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn python_rejects_an_ordinal_on_whole_document_bindings() {
+    let p = Project::new("direct");
+    let file = p.dir.path().join("records.json");
+    let mut records: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    records["records"]["binding.api"]["selector"]["ordinal"] = json!(2);
+    write(&file, &records);
+    assert_eq!(p.report()["result"], "UNKNOWN");
+    fs::write(p.source.join("api.py"), "import storage").unwrap();
+    assert_eq!(p.report()["result"], "UNKNOWN");
+}

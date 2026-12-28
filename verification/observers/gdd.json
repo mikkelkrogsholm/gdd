@@ -1,0 +1,885 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.observers",
+    "title": "Observer conformance",
+    "goal": "Use one evidence decision for three distinct observer profiles.",
+    "scope": "Static bans and evidence boundaries for Python, Rust and Blood.",
+    "verification_profile": {
+      "format": "gdd-verification/0.1",
+      "default": "defensive"
+    }
+  },
+  "nodes": {
+    "component.observers": {
+      "kind": "component",
+      "description": "Use one evidence decision for three distinct observer profiles.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.contract",
+        "action.inputs",
+        "action.decision",
+        "action.tools",
+        "action.discovery"
+      ],
+      "boundary": {
+        "responsibility": "Use one evidence decision for three distinct observer profiles.",
+        "rationale": "Each language supplies its own facts and scope.",
+        "excludes": [
+          "Launching project code or granting approval."
+        ]
+      }
+    },
+    "action.contract": {
+      "kind": "action",
+      "description": "Define the observer contract.",
+      "maturity": "specified",
+      "behavior": "Every obligation must name a check, counterexample and reproducible source.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Every obligation must name a check, counterexample and reproducible source."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A mandatory plan or source is missing.",
+            "scenarios": [
+              "scenario.boundary.contract"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Observer conformance / Define the observer contract"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.contract"
+        }
+      }
+    },
+    "rule.contract": {
+      "kind": "rule",
+      "description": "Define the observer contract.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Every obligation must name a check, counterexample and reproducible source.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.contract": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.contract": {
+      "kind": "scenario",
+      "description": "Five targeted rules have fresh plans.",
+      "scenario": {
+        "category": "normal",
+        "given": "Five targeted rules have fresh plans.",
+        "when": "Define the observer contract.",
+        "then": "Every obligation must name a check, counterexample and reproducible source."
+      }
+    },
+    "scenario.boundary.contract": {
+      "kind": "scenario",
+      "description": "A mandatory plan or source is missing.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A mandatory plan or source is missing.",
+        "when": "Define the observer contract.",
+        "then": "Withhold approval until the discrepancy is resolved."
+      }
+    },
+    "action.inputs": {
+      "kind": "action",
+      "description": "Check the inputs.",
+      "maturity": "specified",
+      "behavior": "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "An old dependency list accompanies a changed manifest.",
+            "scenarios": [
+              "scenario.boundary.inputs"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Observer conformance / Check the inputs"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.inputs"
+        }
+      }
+    },
+    "rule.inputs": {
+      "kind": "rule",
+      "description": "Check the inputs.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.inputs": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.inputs": {
+      "kind": "scenario",
+      "description": "Current inputs agree on the selected relation.",
+      "scenario": {
+        "category": "normal",
+        "given": "Current inputs agree on the selected relation.",
+        "when": "Check the inputs.",
+        "then": "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection."
+      }
+    },
+    "scenario.boundary.inputs": {
+      "kind": "scenario",
+      "description": "An old dependency list accompanies a changed manifest.",
+      "scenario": {
+        "category": "boundary",
+        "given": "An old dependency list accompanies a changed manifest.",
+        "when": "Check the inputs.",
+        "then": "Withhold approval until the discrepancy is resolved."
+      }
+    },
+    "action.decision": {
+      "kind": "action",
+      "description": "Decide a ban.",
+      "maturity": "specified",
+      "behavior": "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "No edge was seen under partial coverage.",
+            "scenarios": [
+              "scenario.boundary.decision"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Observer conformance / Decide a ban"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.decision"
+        }
+      }
+    },
+    "rule.decision": {
+      "kind": "rule",
+      "description": "Decide a ban.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.decision": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.decision": {
+      "kind": "scenario",
+      "description": "An independent witness survives unrelated uncertainty.",
+      "scenario": {
+        "category": "normal",
+        "given": "An independent witness survives unrelated uncertainty.",
+        "when": "Decide a ban.",
+        "then": "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown."
+      }
+    },
+    "scenario.boundary.decision": {
+      "kind": "scenario",
+      "description": "No edge was seen under partial coverage.",
+      "scenario": {
+        "category": "boundary",
+        "given": "No edge was seen under partial coverage.",
+        "when": "Decide a ban.",
+        "then": "Withhold approval until the discrepancy is resolved."
+      }
+    },
+    "action.tools": {
+      "kind": "action",
+      "description": "Verify language boundaries.",
+      "maturity": "specified",
+      "behavior": "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Disconnected packages share a component.",
+            "scenarios": [
+              "scenario.boundary.tools"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Observer conformance / Verify language boundaries"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.tools"
+        }
+      }
+    },
+    "rule.tools": {
+      "kind": "rule",
+      "description": "Verify language boundaries.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.tools": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.tools": {
+      "kind": "scenario",
+      "description": "A forbidden edge is added and removed.",
+      "scenario": {
+        "category": "normal",
+        "given": "A forbidden edge is added and removed.",
+        "when": "Verify language boundaries.",
+        "then": "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs."
+      }
+    },
+    "scenario.boundary.tools": {
+      "kind": "scenario",
+      "description": "Disconnected packages share a component.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Disconnected packages share a component.",
+        "when": "Verify language boundaries.",
+        "then": "Withhold approval until the discrepancy is resolved."
+      }
+    },
+    "action.discovery": {
+      "kind": "action",
+      "description": "Describe supported relations.",
+      "maturity": "specified",
+      "behavior": "Each advertised profile names its traversal unit, reach and limits without running a producer.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Each advertised profile names its traversal unit, reach and limits without running a producer."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "An unsupported query or missing tool is requested.",
+            "scenarios": [
+              "scenario.boundary.discovery"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Observer conformance / Describe supported relations"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.discovery"
+        }
+      }
+    },
+    "rule.discovery": {
+      "kind": "rule",
+      "description": "Describe supported relations.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Each advertised profile names its traversal unit, reach and limits without running a producer.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.discovery": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.discovery": {
+      "kind": "scenario",
+      "description": "All three profiles match help and the portable skill.",
+      "scenario": {
+        "category": "normal",
+        "given": "All three profiles match help and the portable skill.",
+        "when": "Describe supported relations.",
+        "then": "Each advertised profile names its traversal unit, reach and limits without running a producer."
+      }
+    },
+    "scenario.boundary.discovery": {
+      "kind": "scenario",
+      "description": "An unsupported query or missing tool is requested.",
+      "scenario": {
+        "category": "boundary",
+        "given": "An unsupported query or missing tool is requested.",
+        "when": "Describe supported relations.",
+        "then": "Withhold approval until the discrepancy is resolved."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.action.contract.component.observers",
+      "from": "action.contract",
+      "to": "component.observers",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.contract.action.contract",
+      "from": "rule.contract",
+      "to": "action.contract",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.contract.action.contract",
+      "from": "scenario.normal.contract",
+      "to": "action.contract",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.contract.rule.contract",
+      "from": "scenario.normal.contract",
+      "to": "rule.contract",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.contract.action.contract",
+      "from": "scenario.boundary.contract",
+      "to": "action.contract",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.contract.rule.contract",
+      "from": "scenario.boundary.contract",
+      "to": "rule.contract",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.action.inputs.component.observers",
+      "from": "action.inputs",
+      "to": "component.observers",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.inputs.action.inputs",
+      "from": "rule.inputs",
+      "to": "action.inputs",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.inputs.action.inputs",
+      "from": "scenario.normal.inputs",
+      "to": "action.inputs",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.inputs.rule.inputs",
+      "from": "scenario.normal.inputs",
+      "to": "rule.inputs",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.inputs.action.inputs",
+      "from": "scenario.boundary.inputs",
+      "to": "action.inputs",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.inputs.rule.inputs",
+      "from": "scenario.boundary.inputs",
+      "to": "rule.inputs",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.dep.inputs",
+      "from": "action.inputs",
+      "to": "action.contract",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.decision.component.observers",
+      "from": "action.decision",
+      "to": "component.observers",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.decision.action.decision",
+      "from": "rule.decision",
+      "to": "action.decision",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.decision.action.decision",
+      "from": "scenario.normal.decision",
+      "to": "action.decision",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.decision.rule.decision",
+      "from": "scenario.normal.decision",
+      "to": "rule.decision",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.decision.action.decision",
+      "from": "scenario.boundary.decision",
+      "to": "action.decision",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.decision.rule.decision",
+      "from": "scenario.boundary.decision",
+      "to": "rule.decision",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.dep.decision",
+      "from": "action.decision",
+      "to": "action.inputs",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.tools.component.observers",
+      "from": "action.tools",
+      "to": "component.observers",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.tools.action.tools",
+      "from": "rule.tools",
+      "to": "action.tools",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.tools.action.tools",
+      "from": "scenario.normal.tools",
+      "to": "action.tools",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.tools.rule.tools",
+      "from": "scenario.normal.tools",
+      "to": "rule.tools",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.tools.action.tools",
+      "from": "scenario.boundary.tools",
+      "to": "action.tools",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.tools.rule.tools",
+      "from": "scenario.boundary.tools",
+      "to": "rule.tools",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.dep.tools",
+      "from": "action.tools",
+      "to": "action.decision",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.discovery.component.observers",
+      "from": "action.discovery",
+      "to": "component.observers",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.discovery.action.discovery",
+      "from": "rule.discovery",
+      "to": "action.discovery",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.discovery.action.discovery",
+      "from": "scenario.normal.discovery",
+      "to": "action.discovery",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.discovery.rule.discovery",
+      "from": "scenario.normal.discovery",
+      "to": "rule.discovery",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.discovery.action.discovery",
+      "from": "scenario.boundary.discovery",
+      "to": "action.discovery",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.discovery.rule.discovery",
+      "from": "scenario.boundary.discovery",
+      "to": "rule.discovery",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.dep.discovery",
+      "from": "action.discovery",
+      "to": "action.tools",
+      "relation": "depends_on"
+    }
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "Observer conformance",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "24a92f3fd0687723f58f83c7b71be318dad221377858f971b87f821cf3766862"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

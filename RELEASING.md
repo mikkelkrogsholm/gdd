@@ -1,6 +1,6 @@
 # Versions and releases
 
-**GDD 2.6.0 checks Rust workspace declarations and supports [structured Focus review](docs/focus.md#review-findings).**
+**GDD 2.7.0 adds [Blood support](verification/blood/README.md), trusted Cargo collection and [shared observer decisions](verification/observers/tools.md).**
 GDD 2.4 includes [approved file edits with host-run checks](docs/focus.md#use-approved-file-edits-with-host-run-checks) for both Codex Focus routes.
 GDD 2.3 includes [observed Codex budget stops](docs/focus.md#codex-budget-enforcement-and-accounting) and [reviewed retries](docs/focus.md#continue-a-stopped-package).
 GDD 2.1 includes [focused execution](docs/focus.md) and [live run monitoring](docs/work-overview.md).
@@ -13,11 +13,11 @@ GDD tracks these version lines independently.
 
 | Surface | Current version | Meaning |
 | --- | --- | --- |
-| Rust crate and CLI | `gdd` 2.6.0 in Cargo.toml | Current source package and command-line tools |
+| Rust crate and CLI | `gdd` 2.7.0 in Cargo.toml | Current source package and command-line tools |
 | Tagged Python package and CLI | 0.8.0 | Released Python APIs and HTML generation in the [v0.8.0 checkout](https://github.com/mikkelkrogsholm/gdd/tree/0dbb10b8c193f55c9777405de3f4ae22ac2d0825) |
 | GDD standard | Draft 0.3; explicit 0.2 support | Document schemas and interpretation contracts |
 | Tagged HTML viewer renderer | 0.4.0 | Generated HTML renderer; profile remains `gdd-viewer-html/0.1` |
-| Desktop app, conformance runner and skill verifier | 2.6.0 | Tools shipped from this release |
+| Desktop app, conformance runner and skill verifier | 2.7.0 | Tools shipped from this release |
 | Native view generator | 0.1.0 | Portable desktop artifact with profile `gdd-viewer-native/0.1` |
 
 Git tags identify **package releases** and use `vMAJOR.MINOR.PATCH`, starting
@@ -88,9 +88,9 @@ HTML implementations. Update the relevant row when its contract changes.
 
 | Surface | Current identifier or version | Version changes when |
 | --- | --- | --- |
-| Rust crate / CLI | `gdd` 2.6.0 in Cargo.toml | Native tool behavior or Rust API changes |
+| Rust crate / CLI | `gdd` 2.7.0 in Cargo.toml | Native tool behavior or Rust API changes |
 | Tagged package / CLI / public Python API | 0.8.0 | Distributed behavior or public API changes; package rules above apply |
-| Desktop viewer, conformance runner, portable skill and verifier | 2.6.0 | Versioned with the package, independently of generated views |
+| Desktop viewer, conformance runner, portable skill and verifier | 2.7.0 | Versioned with the package, independently of generated views |
 | CLI discovery | `gdd-capabilities/1` | Required discovery fields or their meaning change |
 | PDD | `gdd-pdd/0.1` | Meaning of claim plans, checks or evidence gates changes |
 | [Verification profiles](docs/verification-profiles.md) | `gdd-verification/0.1` in a 0.3 manifest | Level requirements, override precedence or evidence semantics change |

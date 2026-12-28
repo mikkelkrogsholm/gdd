@@ -68,7 +68,7 @@ pub(super) fn select(
             continue;
         };
         entry["component"] = component.into();
-        if get(record, "selector").is_none_or(|s| string(s, "kind") != "whole-document") {
+        if !whole_document(record) {
             result.diagnostics.push(diagnostic(
                 "CODE_SELECTOR_UNSUPPORTED",
                 "The Python profile requires whole-document bindings.",

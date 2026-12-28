@@ -140,8 +140,9 @@ unavailable (UNKNOWN). See [consumer input limits](docs/consumer-input-limits.md
 | parallel | Separate plan assessment of completeness declarations, base, locked contracts, read/write files, declared isolation, integration owner/checks, and serialization |
 | import.graphify | [The Graphify adapter](GRAPHIFY.md) validates the persisted graph schema or a selected historical profile, raw integrity, multiedges, references, direction, and observation projection. Unsupported schemas and unclear direction yield UNKNOWN |
 | visualization | [Offline renderer](VIEWER.md); `--view FILE` checks the exact artifact/profile against the current model revision. Without input/with an unknown profile: UNKNOWN |
-| capture-cargo | Seal host-provided metadata with a workspace inventory. Runs no Cargo command. |
-| check-code | Check [static Python imports](docs/python-imports.md) or [Rust package declarations](verification/architecture/layers/README.md) with reviewed bindings and explicit boundary rules. |
+| capture-blood | Run a pinned Blood compiler on a trusted isolated host. Named tests can execute project code. |
+| capture-cargo | Collect and seal on a trusted host with `--cargo`, or import independently verified external metadata. |
+| check-code | Check [static Python imports](docs/python-imports.md), [Rust package declarations](verification/architecture/layers/README.md) or [Blood observations](verification/blood/README.md) against reviewed contracts. |
 
 Extensions use exact manifest versions and byte hashes. The generic declarative Draft 2020-12 profile checks `data_schema`, endpoints, and context/dependency/effect, including targets of active local schema references. There is no implicit substitutability with core kinds. Custom implementation readiness requires a separate profile and therefore yields UNKNOWN. Remote schema references are never fetched. Schema/data depth exceeding the runtime validator's capacity yields UNKNOWN. `--unsupported-extension example.sensors` makes missing consumer support explicit.
 
@@ -162,6 +163,11 @@ scenarios shared with the selected action still apply. See the
 
 ## Observe Rust package declarations
 
+Prefer `gdd capture-cargo --root . --cargo "$(command -v cargo)" --output capture.json`
+on a trusted frozen host. This compares the manifest and lock inventory
+before and after collection. Manual `--metadata` import cannot detect changes
+between producing the input and handing it to GDD.
+
 Select `rust-package-declarations/0.1` with an explicit rule scope and an
 approved `--capture`. Use a targeted architecture rule referencing one
 digest-pinned policy file. A ban follows actual package IDs and returns
@@ -169,6 +175,16 @@ a continuous witness for a violation. Passing this check establishes only
 the selected declaration boundary. Missing inputs leave it UNKNOWN.
 See the [working example](verification/architecture/layers/README.md)
 for the trusted capture steps and the limit on supported dependency kinds.
+
+## Assess Blood observations
+
+Select `blood/0.1` with one targeted rule and a reviewed capture from
+`gdd capture-blood`. The reader checks the package inventory offline.
+A named test requires a fresh individual result. A direct call can violate
+a ban. PASS for absence requires unique distinct functions, an unskipped
+outline and matching direct and full traversal results within one package.
+An empty list alone stays UNKNOWN. See the [policy format
+and host workflow](verification/blood/README.md).
 
 ## Observe actual Python import relationships
 

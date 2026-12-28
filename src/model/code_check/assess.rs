@@ -3,7 +3,7 @@
 
 use super::{admit_records, bindings, diagnostic, unknown};
 use crate::model::{Model, flag, get, inspection, items, semantics, string};
-use crate::observation::{Capture, Context, Fact, RUST_PROFILE};
+use crate::observation::{BanCoverage, Capture, Context, Fact, RUST_PROFILE};
 use crate::report::CheckResult;
 use crate::{bundle, decision, input, rust_packages, validation};
 use serde::{Deserialize, Serialize};
@@ -107,6 +107,7 @@ impl<'a> PackageGraph<'a> {
         if queue.is_empty() || !self.components.values().any(|&component| component == to) {
             return (CheckResult::Unknown, Vec::new());
         }
+        let coverage = BanCoverage::current(self.complete);
         while let Some(member) = queue.pop_front() {
             for &edge in self.outgoing.get(member).into_iter().flatten() {
                 let next = edge.to.as_str();
@@ -120,7 +121,7 @@ impl<'a> PackageGraph<'a> {
                         cursor = &prior.from;
                     }
                     path.reverse();
-                    return (CheckResult::Fail, path);
+                    return (coverage.decide(true), path);
                 }
                 if reach == Reach::Transitive
                     && let Entry::Vacant(slot) = previous.entry(next)
@@ -130,12 +131,7 @@ impl<'a> PackageGraph<'a> {
                 }
             }
         }
-        let result = if self.complete {
-            CheckResult::Pass
-        } else {
-            CheckResult::Unknown
-        };
-        (result, Vec::new())
+        (coverage.decide(false), Vec::new())
     }
 }
 

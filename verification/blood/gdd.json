@@ -1,0 +1,722 @@
+{
+  "format": "gdd/0.3",
+  "project": {
+    "id": "project.gdd.blood",
+    "title": "Blood support",
+    "goal": "Check selected Blood calls and test outcomes against explicit requirements.",
+    "scope": "Optional offline Rust reader for host-captured Blood 0.0.25 facts, named checks and existing acceptance gates.",
+    "verification_profile": {
+      "format": "gdd-verification/0.1",
+      "default": "defensive"
+    }
+  },
+  "nodes": {
+    "component.blood": {
+      "kind": "component",
+      "description": "Interpret host observations for Blood projects.",
+      "maturity": "specified",
+      "interfaces": [
+        "action.capture",
+        "action.calls",
+        "action.tests",
+        "action.accept"
+      ],
+      "boundary": {
+        "responsibility": "Interpret host observations for Blood projects.",
+        "rationale": "Blood tooling evolves independently of the Rust validator.",
+        "excludes": [
+          "Launching project code or granting approval."
+        ]
+      }
+    },
+    "action.capture": {
+      "kind": "action",
+      "description": "Capture a revision.",
+      "maturity": "specified",
+      "behavior": "Accept only a pinned, revision-matched Blood capture without executing the producer.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Accept only a pinned, revision-matched Blood capture without executing the producer."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "A source or compiler changes after capture.",
+            "scenarios": [
+              "scenario.boundary.capture"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Blood support / Capture a revision"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.capture"
+        }
+      }
+    },
+    "rule.capture": {
+      "kind": "rule",
+      "description": "Capture a revision.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Accept only a pinned, revision-matched Blood capture without executing the producer.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.capture": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.capture": {
+      "kind": "scenario",
+      "description": "The producer and all selected inputs match the reviewed fixture.",
+      "scenario": {
+        "category": "normal",
+        "given": "The producer and all selected inputs match the reviewed fixture.",
+        "when": "Capture a revision.",
+        "then": "Read the captured facts without invoking Blood."
+      }
+    },
+    "scenario.boundary.capture": {
+      "kind": "scenario",
+      "description": "A source or compiler changes after capture.",
+      "scenario": {
+        "category": "boundary",
+        "given": "A source or compiler changes after capture.",
+        "when": "Capture a revision.",
+        "then": "Report UNKNOWN and preserve the original capture."
+      }
+    },
+    "action.calls": {
+      "kind": "action",
+      "description": "Check direct calls.",
+      "maturity": "specified",
+      "behavior": "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The direct report is empty without full traversal and binding evidence.",
+            "scenarios": [
+              "scenario.boundary.calls"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Blood support / Check direct calls"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.calls"
+        }
+      }
+    },
+    "rule.calls": {
+      "kind": "rule",
+      "description": "Check direct calls.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.calls": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.calls": {
+      "kind": "scenario",
+      "description": "The pricing total directly calls the forbidden quote function.",
+      "scenario": {
+        "category": "normal",
+        "given": "The pricing total directly calls the forbidden quote function.",
+        "when": "Check direct calls.",
+        "then": "Report FAIL with caller, callee and location."
+      }
+    },
+    "scenario.boundary.calls": {
+      "kind": "scenario",
+      "description": "The direct report is empty without full traversal and binding evidence.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The direct report is empty without full traversal and binding evidence.",
+        "when": "Check direct calls.",
+        "then": "Report UNKNOWN for absence."
+      }
+    },
+    "action.tests": {
+      "kind": "action",
+      "description": "Verify named tests.",
+      "maturity": "specified",
+      "behavior": "Only a fresh attributable result for every required test on the selected revision can pass.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Only a fresh attributable result for every required test on the selected revision can pass."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "Only a cached aggregate or a successful type check remains.",
+            "scenarios": [
+              "scenario.boundary.tests"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Blood support / Verify named tests"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.tests"
+        }
+      }
+    },
+    "rule.tests": {
+      "kind": "rule",
+      "description": "Verify named tests.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Only a fresh attributable result for every required test on the selected revision can pass.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.tests": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.tests": {
+      "kind": "scenario",
+      "description": "The greeting and price checks execute on the frozen fixture.",
+      "scenario": {
+        "category": "normal",
+        "given": "The greeting and price checks execute on the frozen fixture.",
+        "when": "Verify named tests.",
+        "then": "Record both outcomes and verify the price mutation fails before restoration."
+      }
+    },
+    "scenario.boundary.tests": {
+      "kind": "scenario",
+      "description": "Only a cached aggregate or a successful type check remains.",
+      "scenario": {
+        "category": "boundary",
+        "given": "Only a cached aggregate or a successful type check remains.",
+        "when": "Verify named tests.",
+        "then": "Keep the missing test evidence UNKNOWN."
+      }
+    },
+    "action.accept": {
+      "kind": "action",
+      "description": "Coordinate acceptance.",
+      "maturity": "specified",
+      "behavior": "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects.",
+      "contract": {
+        "input": {
+          "capture": {
+            "type": "object"
+          },
+          "selection": {
+            "type": "object"
+          }
+        },
+        "context": {},
+        "output": {
+          "type": "object"
+        },
+        "errors": {},
+        "preconditions": [],
+        "postconditions": [
+          "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects."
+        ],
+        "external_effects": [],
+        "effects_complete": true,
+        "dependencies_complete": true,
+        "risks": {
+          "authorization": {
+            "relevant": false,
+            "rationale": "The report grants no authority.",
+            "scenarios": []
+          },
+          "idempotency": {
+            "relevant": false,
+            "rationale": "Assessment reads the same frozen inputs without publication.",
+            "scenarios": []
+          },
+          "concurrency": {
+            "relevant": false,
+            "rationale": "The decision reads a single captured revision.",
+            "scenarios": []
+          },
+          "atomicity": {
+            "relevant": false,
+            "rationale": "The decision commits no state.",
+            "scenarios": []
+          },
+          "boundaries": {
+            "relevant": true,
+            "rationale": "The captured callee changes after acceptance.",
+            "scenarios": [
+              "scenario.boundary.accept"
+            ]
+          }
+        },
+        "error_cases": {}
+      },
+      "source_refs": [
+        {
+          "source": "source.claims",
+          "purpose": "contract",
+          "selector": {
+            "kind": "markdown-heading",
+            "value": "Blood support / Coordinate acceptance"
+          }
+        }
+      ],
+      "annotations": {
+        "gdd.roadmap": {
+          "baseline": "planned",
+          "package": "package.accept"
+        }
+      }
+    },
+    "rule.accept": {
+      "kind": "rule",
+      "description": "Coordinate acceptance.",
+      "maturity": "specified",
+      "rule": {
+        "category": "invariant",
+        "scope": "targeted",
+        "statement": "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects.",
+        "blocking": true,
+        "verification": [
+          "rust-tests"
+        ]
+      },
+      "annotations": {
+        "gdd.pdd": {
+          "rust-tests": {
+            "kind": "test",
+            "claims": {
+              "action.accept": [
+                0
+              ]
+            },
+            "assumptions": [
+              "The reviewer controls the fixture, independent oracle and captured revision."
+            ],
+            "outside": [
+              "Unobserved executions, other profiles and authorization to integrate."
+            ]
+          }
+        }
+      }
+    },
+    "scenario.normal.accept": {
+      "kind": "scenario",
+      "description": "Current checks and authority cover the integrated version.",
+      "scenario": {
+        "category": "normal",
+        "given": "Current checks and authority cover the integrated version.",
+        "when": "Coordinate acceptance.",
+        "then": "Accept once and stop."
+      }
+    },
+    "scenario.boundary.accept": {
+      "kind": "scenario",
+      "description": "The captured callee changes after acceptance.",
+      "scenario": {
+        "category": "boundary",
+        "given": "The captured callee changes after acceptance.",
+        "when": "Coordinate acceptance.",
+        "then": "Reopen affected obligations and preserve unrelated eligibility."
+      }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge.action.capture.component.blood",
+      "from": "action.capture",
+      "to": "component.blood",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.capture.action.capture",
+      "from": "rule.capture",
+      "to": "action.capture",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.capture.action.capture",
+      "from": "scenario.normal.capture",
+      "to": "action.capture",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.capture.rule.capture",
+      "from": "scenario.normal.capture",
+      "to": "rule.capture",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.capture.action.capture",
+      "from": "scenario.boundary.capture",
+      "to": "action.capture",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.capture.rule.capture",
+      "from": "scenario.boundary.capture",
+      "to": "rule.capture",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.action.calls.component.blood",
+      "from": "action.calls",
+      "to": "component.blood",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.calls.action.calls",
+      "from": "rule.calls",
+      "to": "action.calls",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.calls.action.calls",
+      "from": "scenario.normal.calls",
+      "to": "action.calls",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.calls.rule.calls",
+      "from": "scenario.normal.calls",
+      "to": "rule.calls",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.calls.action.calls",
+      "from": "scenario.boundary.calls",
+      "to": "action.calls",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.calls.rule.calls",
+      "from": "scenario.boundary.calls",
+      "to": "rule.calls",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.action.calls.action.capture",
+      "from": "action.calls",
+      "to": "action.capture",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.tests.component.blood",
+      "from": "action.tests",
+      "to": "component.blood",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.tests.action.tests",
+      "from": "rule.tests",
+      "to": "action.tests",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.tests.action.tests",
+      "from": "scenario.normal.tests",
+      "to": "action.tests",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.tests.rule.tests",
+      "from": "scenario.normal.tests",
+      "to": "rule.tests",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.tests.action.tests",
+      "from": "scenario.boundary.tests",
+      "to": "action.tests",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.tests.rule.tests",
+      "from": "scenario.boundary.tests",
+      "to": "rule.tests",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.action.tests.action.capture",
+      "from": "action.tests",
+      "to": "action.capture",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.accept.component.blood",
+      "from": "action.accept",
+      "to": "component.blood",
+      "relation": "owned_by"
+    },
+    {
+      "id": "edge.rule.accept.action.accept",
+      "from": "rule.accept",
+      "to": "action.accept",
+      "relation": "constrains"
+    },
+    {
+      "id": "edge.scenario.normal.accept.action.accept",
+      "from": "scenario.normal.accept",
+      "to": "action.accept",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.normal.accept.rule.accept",
+      "from": "scenario.normal.accept",
+      "to": "rule.accept",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.scenario.boundary.accept.action.accept",
+      "from": "scenario.boundary.accept",
+      "to": "action.accept",
+      "relation": "exercises"
+    },
+    {
+      "id": "edge.scenario.boundary.accept.rule.accept",
+      "from": "scenario.boundary.accept",
+      "to": "rule.accept",
+      "relation": "verifies"
+    },
+    {
+      "id": "edge.action.accept.action.calls",
+      "from": "action.accept",
+      "to": "action.calls",
+      "relation": "depends_on"
+    },
+    {
+      "id": "edge.action.accept.action.tests",
+      "from": "action.accept",
+      "to": "action.tests",
+      "relation": "depends_on"
+    }
+  ],
+  "sources": {
+    "source.claims": {
+      "role": "knowledge",
+      "title": "Blood support",
+      "uri": "claims.md",
+      "format": "text/markdown",
+      "normative": true,
+      "revision": {
+        "sha256": "b259a91c8cf58a9af4872be1191eb3b260b835a48e68dc6d6601e35cd539fed9"
+      }
+    }
+  },
+  "record_files": [
+    "records.json"
+  ]
+}

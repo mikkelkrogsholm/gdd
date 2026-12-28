@@ -89,10 +89,12 @@ enum Command {
         #[command(subcommand)]
         command: work_cli::IssueCommand,
     },
-    /// Check Python imports or Rust package declarations against architecture rules.
+    /// Check Python imports, Rust package declarations or trusted Blood observations.
     CheckCode(check_code_cli::Args),
-    /// Bind host-supplied Cargo metadata to a workspace inventory without running Cargo.
+    /// Collect Cargo metadata on a trusted host or seal reviewed external metadata.
     CaptureCargo(check_code_cli::CaptureArgs),
+    /// Run the explicitly approved Blood compiler on a trusted package, including selected tests.
+    CaptureBlood(check_code_cli::BloodArgs),
     /// Import, verify, recover or propose from Graphify observations.
     Graphify {
         #[command(subcommand)]
@@ -381,6 +383,7 @@ fn run() -> io::Result<ExitCode> {
         Command::Workflow { command } => return workflow_cli::run(command),
         Command::Focus { command } => return focus_cli::run(command),
         Command::CheckCode(args) => return check_code_cli::run(args),
+        Command::CaptureBlood(args) => check_code_cli::capture_blood(args)?,
         Command::CaptureCargo(args) => check_code_cli::capture(args)?,
         Command::Graphify { command } => return graphify_cli::run(command),
         Command::Pdd(args) => return pdd_cli::show(args),

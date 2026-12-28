@@ -23,17 +23,18 @@ without starting an agent. The project's required checks apply at every level.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.6.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.6.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.7.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.7.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
-**New in 2.6.** Check [Rust workspace dependencies](verification/architecture/layers/README.md)
-against your ideal graph. The check covers declared package dependencies,
-not runtime calls. Use [verification inventories](HOST.md#verification-inventory)
-to catch changed inputs outside an agent's assignment.
+**New in 2.7.** Check [Blood](verification/blood/README.md) functions against
+direct call bans and verify named tests with Blood 0.0.25. For Rust,
+[collect Cargo metadata](verification/architecture/layers/README.md)
+and check the workspace inventory in one command. Run `gdd capabilities`
+to see which relationships each observer can check.
 
-[Focus review findings](docs/focus.md#review-findings) let a local reviewer
-flag a contract violation or record an idea for later without adding work.
-Stop when the approved plan has current acceptance. See the
-[agent guide](skills/gdd/SKILL.md#when-to-stop) and [upgrade notes](CHANGELOG.md).
+The [three observers](verification/observers/tools.md) share one rule for
+bans. A current violation fails the check. Absence passes only with
+complete coverage of the selected relationship. Missing or conflicting
+evidence about that relationship leaves it UNKNOWN.
 
 ## Use GDD with an agent
 
@@ -43,7 +44,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.6.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.7.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -52,7 +53,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.6.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.7.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -85,7 +86,12 @@ Check `code_observers` in `gdd capabilities` before choosing a built-in
 check. `gdd check-code` can compare [static Python imports](docs/python-imports.md)
 or [Rust workspace package declarations](verification/architecture/layers/README.md)
 with a reviewed boundary. The Rust check reads a trusted Cargo capture.
-For observed calls, [align a Graphify capture](docs/alignment.md) with
+For [Blood 0.0.25](verification/blood/README.md), use a trusted capture to
+check a named test, a type check or a ban on a direct static call.
+Read `traversal_unit` and `reach` before comparing results. Python follows
+components, Rust follows continuous package paths and Blood checks one
+direct function edge.
+For other observed calls, [align a Graphify capture](docs/alignment.md) with
 reviewed graph IDs. Use host-run tests or traces to establish what ran.
 
 [See a handoff between two agents](docs/runtime-trials.md#rust-10-handoff)
@@ -185,7 +191,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.6.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.7.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -267,6 +273,8 @@ become passing tests just because a plan exists.
 Keep worker access small. The host can [verify a larger set of files](HOST.md#verification-inventory)
 and reopen a decision when any selected source, test or contract changes.
 [See how GDD checks its own architecture](verification/architecture/README.md).
+[Blood support and verification criteria](verification/blood/README.md) ·
+[Observer conformance and real tool checks](verification/observers/tools.md).
 
 The [PDD example](docs/pdd.md) checks whether a package matches a device.
 The answer must be true exactly when the two variant codes match. Inspect

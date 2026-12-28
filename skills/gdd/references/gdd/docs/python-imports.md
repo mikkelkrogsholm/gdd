@@ -37,7 +37,10 @@ constraint:
   policy: forbid
 ```
 
-Direct means one observed component edge. Transitive means a nonempty path;
+A whole-document binding with a heading ordinal is unresolved.
+Direct means one observed component edge. Two different files bound to
+the same intermediate component can join two import edges. A Rust package
+path instead requires the same package at the join. Transitive means a nonempty path;
 a self-prohibition requires an actual self-edge or cycle. Each failed rule
 reports one deterministic shortest witness, including every edge's source file,
 one-based line, zero-based UTF-8 byte column, module and destination file.

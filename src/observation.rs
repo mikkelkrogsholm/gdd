@@ -14,6 +14,67 @@ pub const FORMAT: &str = "gdd-architecture-observation/0.1";
 pub const PYTHON_PROFILE: &str = "python-imports/0.1";
 pub const RUST_PROFILE: &str = "rust-package-declarations/0.1";
 
+pub const BLOOD_PROFILE: &str = "blood/0.1";
+
+/// Capabilities of a static ban. A named test or type check has no graph reach.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct BanProfile {
+    pub relation: &'static str,
+    pub traversal_unit: &'static str,
+    pub reach: &'static [&'static str],
+}
+
+pub fn ban_profile(profile: &str) -> Option<BanProfile> {
+    let paths = &["direct", "transitive"];
+    Some(match profile {
+        PYTHON_PROFILE => BanProfile {
+            relation: "imports",
+            traversal_unit: "component",
+            reach: paths,
+        },
+        RUST_PROFILE => BanProfile {
+            relation: "declares_package",
+            traversal_unit: "package",
+            reach: paths,
+        },
+        BLOOD_PROFILE => BanProfile {
+            relation: "calls",
+            traversal_unit: "function",
+            reach: &["direct"],
+        },
+        _ => return None,
+    })
+}
+
+/// Coverage for one selected rule, after checking input revisions and bindings.
+/// Unrelated gaps do not invalidate a current witness. A stale input or a
+/// contradiction about that witness makes the evidence unusable.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BanCoverage {
+    Unusable,
+    Partial,
+    Complete,
+}
+
+impl BanCoverage {
+    pub fn current(complete: bool) -> Self {
+        if complete {
+            Self::Complete
+        } else {
+            Self::Partial
+        }
+    }
+
+    pub fn decide(self, witnessed: bool) -> CheckResult {
+        match (self, witnessed) {
+            (Self::Unusable, _) => CheckResult::Unknown,
+            (_, true) => CheckResult::Fail,
+            (Self::Complete, false) => CheckResult::Pass,
+            (Self::Partial, false) => CheckResult::Unknown,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Producer {

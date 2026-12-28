@@ -378,7 +378,11 @@ fn discovery_works_outside_a_project_and_matches_real_commands() {
         .collect::<Vec<_>>();
     assert_eq!(
         profiles,
-        ["python-imports/0.1", "rust-package-declarations/0.1"]
+        [
+            "python-imports/0.1",
+            "rust-package-declarations/0.1",
+            "blood/0.1"
+        ]
     );
     let check = String::from_utf8(invoke(&["check-code", "--help"])).unwrap();
     for observer in observers {
@@ -504,4 +508,48 @@ fn discovery_does_not_launch_tools_or_workers() {
             fs::read_to_string(&marker)
         );
     }
+}
+
+#[test]
+fn observer_discovery_and_skill_match_the_three_traversals() {
+    let output = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .arg("capabilities")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let info: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let skill = include_str!("../skills/gdd/SKILL.md");
+    let rows = info["code_observers"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    for (profile, relation, unit, reach) in [
+        (
+            "python-imports/0.1",
+            "imports",
+            "component",
+            "direct, transitive",
+        ),
+        (
+            "rust-package-declarations/0.1",
+            "declares_package",
+            "package",
+            "direct, transitive",
+        ),
+        ("blood/0.1", "calls", "function", "direct"),
+    ] {
+        let row = rows.iter().find(|r| r["profile"] == profile).unwrap();
+        assert_eq!(row["relation"], relation);
+        assert_eq!(row["traversal_unit"], unit);
+        assert_eq!(
+            row["reach"],
+            serde_json::json!(reach.split(", ").collect::<Vec<_>>())
+        );
+        let matches = |doc: &str| {
+            doc.lines()
+                .any(|line| line == format!("| `{profile}` | {unit} | {reach} |"))
+        };
+        assert!(matches(skill));
+        assert!(!matches(&skill.replace(profile, "retired")));
+    }
+    assert!(skill.contains("capture-cargo --root . --cargo "));
+    assert!(gdd::observation::ban_profile("unsupported/1").is_none());
 }

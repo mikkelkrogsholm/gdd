@@ -13,7 +13,7 @@ install directory. If you have the release source, start in its root directory
 and skip the clone. The CLI works on its own. The viewer is optional.
 
 ```sh
-git clone --branch v2.6.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.7.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 ```
 
@@ -30,7 +30,7 @@ gdd --version
 gdd capabilities
 ```
 
-Expect `gdd 2.6.0` and a JSON report named `gdd-capabilities/1`. Set the same
+Expect `gdd 2.7.0` and a JSON report named `gdd-capabilities/1`. Set the same
 PATH in the shell that launches your agent. If another installation still wins,
 check `type -a gdd` and the agent's environment. Keep the release, its agent
 skill and the project model format visible in handoffs.
@@ -121,16 +121,16 @@ place. To try the upgrade alongside your current installation, run the
 following from a directory outside the existing checkout.
 
 ```sh
-git clone --branch v2.6.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.6.0
-cd gdd-2.6.0
-GDD_INSTALL_ROOT="$HOME/.local/gdd-2.6.0"
+git clone --branch v2.7.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git gdd-2.7.0
+cd gdd-2.7.0
+GDD_INSTALL_ROOT="$HOME/.local/gdd-2.7.0"
 cargo install --locked --path . --root "$GDD_INSTALL_ROOT"
 export PATH="$GDD_INSTALL_ROOT/bin:$PATH"
 gdd --version
 gdd capabilities
 ```
 
-Check for `gdd 2.6.0` and `verification_profiles` in the capabilities report.
+Check for `gdd 2.7.0` and `verification_profiles` in the capabilities report.
 Install the viewer and runner from the same directory if you use them.
 Update the agent skill separately, then restart the agent so it sees the new
 skill and PATH. Update all readers before adding a profile or recording the

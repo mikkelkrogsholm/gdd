@@ -1,6 +1,6 @@
 [package]
 name = "gdd"
-version = "2.6.0"
+version = "2.7.0"
 edition = "2024"
 license = "MIT"
 description = "Model software contracts, plan checks and track evidence for agent-driven development"
@@ -16,7 +16,7 @@ include = [
     "/agents/*.md", "/docs/inspection.md", "/docs/model-diff.md", "/docs/PERSPECTIVES.md", "/schemas/README.md",
     "/src/model/code_check/reference-cpython-3.11.15-linux-aarch64.json",
     "/src/**/*.rs", "/schemas/*.schema.json", "/extensions/product-0.1.json",
-    "/templates/project/*.json", "/templates/project/SOURCES.md", "/templates/wiki/project.md", "/tests/*.rs", "/tests/fixtures/*.rs", "/tests/fixtures/focus/*.sh",
+    "/templates/project/*.json", "/templates/project/SOURCES.md", "/templates/wiki/project.md", "/tests/*.rs", "/tests/blood/**", "/tests/fixtures/*.rs", "/tests/fixtures/focus/*.sh",
     "/docs/tutorial/refined.gdd.json", "/docs/tutorial/evidence.gdd.json", "/examples/tutorial_prepare.rs",
     "/examples/tutorial_plan/*.rs", "/examples/tutorial_evidence/*.rs", "/docs/tutorial.md",
     "/docs/pdd.md", "/docs/verification-profiles.md", "/examples/pdd/**", "/examples/verus_host.rs",
@@ -24,7 +24,7 @@ include = [
     "/docs/coverage.md", "/src/coverage/*.json", "/examples/coverage/**",
     "/docs/guard.md", "/templates/guard/wt.toml", "/examples/guard/*.json",
     "/docs/workspaces.md", "/examples/workspaces/workspace.json", "/verification/cli/**", "/verification/pdd-output/**", "/verification/workspaces/**",
-    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**", "/verification/adoption/**", "/verification/architecture/**",
+    "/verification/*.json", "/verification/*.md", "/verification/*.rs", "/verification/wiki/*.md", "/verification/execution/**", "/verification/adoption/**", "/verification/architecture/**", "/verification/blood/**", "/verification/observers/**",
     "/examples/*.gdd.yaml", "/examples/note.fragment.yaml", "/examples/*.gddview",
     "/examples/concert*.records.yaml", "/examples/concert.snapshot.json",
     "/examples/illustrative.report.json", "/examples/sources/legacy-concert.gdd.yaml",

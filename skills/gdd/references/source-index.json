@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "c6116acf6d7f9078a2f9cdb37d02dd7c1e40539b9e3ca756355eeaded8be3ede",
+      "sha256": "5bf4183bb727e129cedecb89edcae91f1de7229a312beada7cc947e03f603833",
       "bytes": 9184
     },
     {
@@ -39,8 +39,8 @@
     {
       "path": "references/gdd/VALIDATOR.md",
       "source": "VALIDATOR.md",
-      "sha256": "c9a29ce7ccfc1612d8270e25639c2b07e099f443e846ed3f367a532d18d0d7bf",
-      "bytes": 23455
+      "sha256": "e8fe9fa97269f47d89e9ee0f7b3a14c658d8f3ead8619c9ec94c23f832e1166b",
+      "bytes": 24413
     },
     {
       "path": "references/gdd/VIEWER.md",
@@ -135,8 +135,8 @@
     {
       "path": "references/gdd/docs/python-imports.md",
       "source": "docs/python-imports.md",
-      "sha256": "d32260bce068778b8c3e9e6b32bac256a95584b084ab07828e0133c071d7d428",
-      "bytes": 10984
+      "sha256": "ab85589ee471362816f7f84541ad77b09d4de090222241587fe1977816c150b7",
+      "bytes": 11202
     },
     {
       "path": "references/gdd/docs/verification-profiles.md",
@@ -639,8 +639,8 @@
     {
       "path": "references/gdd/verification/architecture/layers/README.md",
       "source": "verification/architecture/layers/README.md",
-      "sha256": "b81cabf2bca2c222706f5cd4ad99391d0b3f2312596686850a8cb6244e6ff72d",
-      "bytes": 3288
+      "sha256": "3c51c4ae611636578bbef6dcdf16df31ba5aeaa680e81ac8febce0cd29fd88d9",
+      "bytes": 3641
     },
     {
       "path": "references/gdd/verification/architecture/layers/boundary.json",
@@ -671,6 +671,48 @@
       "source": "verification/architecture/request.json",
       "sha256": "7a513819c9dc4fd687b66c78183749e1ddec382d788f3e6c9498759f336bd43c",
       "bytes": 11311
+    },
+    {
+      "path": "references/gdd/verification/blood/README.md",
+      "source": "verification/blood/README.md",
+      "sha256": "de8f2254f6e052c6f8050bcb61f6fdfb3a669d5971f5a567743e5b5be67e13b5",
+      "bytes": 7721
+    },
+    {
+      "path": "references/gdd/verification/blood/claims.md",
+      "source": "verification/blood/claims.md",
+      "sha256": "b259a91c8cf58a9af4872be1191eb3b260b835a48e68dc6d6601e35cd539fed9",
+      "bytes": 3305
+    },
+    {
+      "path": "references/gdd/verification/blood/gdd-graph.md",
+      "source": "verification/blood/gdd-graph.md",
+      "sha256": "55bae36b1eaa725ac8c9333c07f16739d51f2007e68b0a45e16891cc343eb581",
+      "bytes": 8899
+    },
+    {
+      "path": "references/gdd/verification/blood/gdd.json",
+      "source": "verification/blood/gdd.json",
+      "sha256": "feadac8b83ec9736727131b20081bb4640b504d85c59856989310fd68b02bf90",
+      "bytes": 21391
+    },
+    {
+      "path": "references/gdd/verification/blood/records.json",
+      "source": "verification/blood/records.json",
+      "sha256": "e80ef35feb1c2262f7dd27b247152baeee0ab9480e30609d3a083c50d90b5058",
+      "bytes": 3042
+    },
+    {
+      "path": "references/gdd/verification/blood/request.json",
+      "source": "verification/blood/request.json",
+      "sha256": "07010bf91757b0991c798d6550313e00d2e89f2aa1b341577bb1c51eb9d1d738",
+      "bytes": 3844
+    },
+    {
+      "path": "references/gdd/verification/blood/workspace.json",
+      "source": "verification/blood/workspace.json",
+      "sha256": "a7468311e9113475403d02a4bafa3a3b4c37adaa78287874d08af4a9e8221039",
+      "bytes": 1289
     },
     {
       "path": "references/gdd/verification/cli/claims.md",

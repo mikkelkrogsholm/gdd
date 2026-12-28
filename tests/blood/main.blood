@@ -1,0 +1,16 @@
+namespace pricing
+
+pub fn greet() -> str {
+    "hello from pricing\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(greet())?
+}
+
+test "greets" {
+    assert greet() == "hello from pricing\n"
+}
+
+pub fn total() -> u64 { price.quote() }
+test "price_is_correct" { assert total() == 42 }

@@ -1,0 +1,133 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.observers",
+  "records": {
+    "check.contract": {
+      "kind": "check",
+      "description": "Every obligation must name a check, counterexample and reproducible source.",
+      "spec_revision": "sha256:2ce3f8bfff97839870043473a7d766aa569c30fcf757569656a6e27873cd1430",
+      "scope": [
+        "rule.contract",
+        "scenario.normal.contract",
+        "scenario.boundary.contract"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory",
+        "python",
+        "cargo"
+      ],
+      "negative_controls": [
+        "missing-plan",
+        "stale-source"
+      ]
+    },
+    "check.inputs": {
+      "kind": "check",
+      "description": "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection.",
+      "spec_revision": "sha256:2ce3f8bfff97839870043473a7d766aa569c30fcf757569656a6e27873cd1430",
+      "scope": [
+        "rule.inputs",
+        "scenario.normal.inputs",
+        "scenario.boundary.inputs"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory",
+        "python",
+        "cargo"
+      ],
+      "negative_controls": [
+        "ordinal",
+        "mixed-cargo",
+        "impossible-line",
+        "conflict"
+      ]
+    },
+    "check.decision": {
+      "kind": "check",
+      "description": "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown.",
+      "spec_revision": "sha256:2ce3f8bfff97839870043473a7d766aa569c30fcf757569656a6e27873cd1430",
+      "scope": [
+        "rule.decision",
+        "scenario.normal.decision",
+        "scenario.boundary.decision"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory",
+        "python",
+        "cargo"
+      ],
+      "negative_controls": [
+        "partial",
+        "stale",
+        "contradictory",
+        "unrelated-limit"
+      ]
+    },
+    "check.tools": {
+      "kind": "check",
+      "description": "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs.",
+      "spec_revision": "sha256:2ce3f8bfff97839870043473a7d766aa569c30fcf757569656a6e27873cd1430",
+      "scope": [
+        "rule.tools",
+        "scenario.normal.tools",
+        "scenario.boundary.tools"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory",
+        "python",
+        "cargo"
+      ],
+      "negative_controls": [
+        "disconnected",
+        "indirect",
+        "reversed",
+        "restored"
+      ]
+    },
+    "check.discovery": {
+      "kind": "check",
+      "description": "Each advertised profile names its traversal unit, reach and limits without running a producer.",
+      "spec_revision": "sha256:2ce3f8bfff97839870043473a7d766aa569c30fcf757569656a6e27873cd1430",
+      "scope": [
+        "rule.discovery",
+        "scenario.normal.discovery",
+        "scenario.boundary.discovery"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory",
+        "python",
+        "cargo"
+      ],
+      "negative_controls": [
+        "missing-tool",
+        "unknown-profile",
+        "stale-skill"
+      ]
+    }
+  }
+}

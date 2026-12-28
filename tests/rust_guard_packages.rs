@@ -468,3 +468,40 @@ fn guarded_acceptance_rechecks_the_host_implementation_and_capture() {
     expect(&mixed, PACKAGE, "UNKNOWN");
     expect(&mixed, "guard.implementation", "FAIL");
 }
+
+#[path = "blood/fixture.rs"]
+mod blood;
+
+#[test]
+fn guard_requires_current_blood_evidence() {
+    let repo = Repo::new();
+    let d = &repo.root;
+    let capture = repo.host.path().join("approved.json");
+    let mut policy = repo.policy();
+    policy["code_files"] = json!([
+        "Cargo.toml",
+        "Cargo.lock",
+        "actual",
+        "pricing/main.blood",
+        "pricing/package.blood",
+        "pricing/price.blood"
+    ]);
+    policy["tests"].as_array_mut().unwrap().push(json!({"id":"test.blood","argv":[GDD,"check-code","model.json","--implementation","implementation.app","--scope","rule.headless","--root","pricing","--profile","blood/0.1","--capture",capture],"cwd":"."}));
+    let c = blood::sample(d, json!({"kind":"test","name":blood::NAME}), blood::named());
+    fs::write(&capture, c.to_string()).unwrap();
+    repo.git(&["add", "."]);
+    repo.git(&["commit", "-qm", "Pricing"]);
+    repo.install(&policy);
+    repo.guard(&["check"], 0);
+    blood::price(d, 41);
+    repo.git(&["add", "."]);
+    repo.guard(&["check", "--staged"], 1);
+    blood::price(d, 42);
+    repo.git(&["add", "."]);
+    repo.guard(&["check"], 0);
+    let c = blood::sample(d, blood::ban(), blood::calls());
+    blood::read(d, &c, 1);
+    fs::write(capture, c.to_string()).unwrap();
+    repo.git(&["add", "."]);
+    repo.guard(&["check", "--staged"], 1);
+}

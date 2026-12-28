@@ -5,6 +5,32 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.7.0 — December 28, 2026
+
+The CLI, library, viewer, conformance runner and skill move to 2.7.0.
+The draft standard stays at 0.3. Existing 0.2 models remain supported.
+
+### Added
+
+- [Blood 0.0.25 support](verification/blood/README.md) with trusted
+  `capture-blood` and offline `check-code --profile blood/0.1`. Verify
+  type checks, fresh named tests and direct static call bans. An empty
+  caller list alone cannot clear a ban.
+- [Observer conformance](verification/observers/tools.md) with shared
+  decisions and permanent counterexamples. `gdd capabilities` reports
+  traversal units and reach for Python components, Rust workspace
+  packages and Blood functions.
+- [Trusted Cargo collection](verification/architecture/layers/README.md)
+  with `capture-cargo --cargo`. A changed manifest or lock inventory
+  during collection stops publication. External `--metadata` imports
+  still require the host to verify freshness independently.
+
+### Fixed
+
+- A heading ordinal on a whole-document Python binding now leaves the
+  affected mapping unresolved. Blood call checks reject impossible source
+  lines and contradictory evidence about the selected edge.
+
 ## 2.6.0 — December 27, 2026
 
 The CLI, library, viewer, conformance runner and skill move to 2.6.0.

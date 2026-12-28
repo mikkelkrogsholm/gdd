@@ -410,3 +410,28 @@ fn trusted_host_real_cargo_metadata() {
     assert!(result.capture.coverage.complete);
     assert!(!root.join("sentinel").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn cargo_collection_rejects_drift_before_sealing() {
+    use std::{os::unix::fs::PermissionsExt, process::Command};
+    let t = fixture();
+    let root = t.path();
+    let exe = root.join("producer");
+    fs::write(root.join("metadata.json"), bytes(&metadata(root))).unwrap();
+    fs::write(&exe,"#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'cargo 1.94.0'; exit; fi\necho '# changed' >> a/Cargo.toml\ncat metadata.json\n").unwrap();
+    fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .current_dir(root)
+        .args(["capture-cargo", "--root", ".", "--cargo"])
+        .arg(exe)
+        .args(["--output", "new.json"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("changed during Cargo collection"),
+        "{out:?}"
+    );
+    assert!(!root.join("new.json").exists());
+}

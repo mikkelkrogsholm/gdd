@@ -431,3 +431,17 @@ fn graphify_keeps_mapping_confidence_and_direction_basis() {
         read(&serde_json::to_vec(&capture).unwrap(), &capture.context).unwrap();
     }
 }
+
+#[test]
+fn shared_ban_table_preserves_only_current_witnesses() {
+    use CheckResult::{Fail, Pass, Unknown};
+    use gdd::observation::BanCoverage::*;
+    for (state, absent, present) in [
+        (Unusable, Unknown, Unknown),
+        (Partial, Unknown, Fail),
+        (Complete, Pass, Fail),
+    ] {
+        assert_eq!(state.decide(false), absent);
+        assert_eq!(state.decide(true), present);
+    }
+}

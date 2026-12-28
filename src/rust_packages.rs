@@ -88,17 +88,52 @@ struct Dependency<'a> {
     path: Option<&'a str>,
 }
 
+/// Trusted collection only. Preserve the executable name for rustup proxies.
+/// A host importing external bytes with prepare must independently ensure freshness.
+pub fn collect(root: &Path, cargo: &Path) -> Result<Vec<u8>, String> {
+    use host::process::{Execution, collect_group};
+    use std::{process::Command, time::Duration};
+    if !cargo.is_absolute() {
+        return Err("Select an absolute trusted Cargo executable.".into());
+    }
+    let root = checked_root(root)?;
+    let before = inventory(&root)?;
+    let run = |args: &[&str]| {
+        let mut cmd = Command::new(cargo);
+        cmd.current_dir(&root).args(args);
+        match collect_group(cmd, Duration::from_secs(120)).map_err(|e| e.to_string())? {
+            Execution::Completed(out) if out.status.success() => Ok(out.stdout),
+            _ => Err(format!("Cargo {} did not complete successfully.", args[0])),
+        }
+    };
+    let version = String::from_utf8(run(&["--version"])?).map_err(|e| e.to_string())?;
+    let metadata = run(&[&["metadata"][..], &OPTIONS].concat())?;
+    if inventory(&root)? != before {
+        return Err("Workspace changed during Cargo collection. Discard this capture.".into());
+    }
+    seal(&root, &version, &metadata, before)
+}
+
 /// Wrap raw Cargo format 1 metadata and the output of `cargo --version`.
 /// The inventory includes all Cargo.toml files, even for excluded packages
 /// and virtual workspace roots, and the workspace Cargo.lock.
 /// The scan skips .git and target directories, rejects symbolic links and
 /// stops above 200,000 visited entries or 64 MiB of manifest and lock bytes.
 pub fn prepare(root: &Path, cargo_version: &str, metadata: &[u8]) -> Result<Vec<u8>, String> {
-    let source_root = crate::receipt_path(&checked_root(root)?).map_err(|e| e.to_string())?;
+    let root = checked_root(root)?;
+    seal(&root, cargo_version, metadata, inventory(&root)?)
+}
+
+fn seal(
+    root: &Path,
+    cargo_version: &str,
+    metadata: &[u8],
+    inventory: Inventory,
+) -> Result<Vec<u8>, String> {
+    let source_root = crate::receipt_path(root).map_err(|e| e.to_string())?;
     let cargo_version = cargo_version.trim().to_owned();
     let metadata = input::read_ordered_json(metadata).map_err(|e| e.to_string())?;
     let parsed = Metadata::read(&metadata, &source_root, &cargo_version)?;
-    let inventory = inventory(root)?;
     let members = member_ids(&parsed.members(&inventory)?);
     let envelope = Envelope {
         format: FORMAT.into(),

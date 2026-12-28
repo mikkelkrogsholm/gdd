@@ -143,6 +143,13 @@ drift detection, not a signature, authorization, or new execution evidence.
 | `verification/architecture/layers/records.json` | [verification/architecture/layers/records.json](gdd/verification/architecture/layers/records.json) |
 | `verification/architecture/records.json` | [verification/architecture/records.json](gdd/verification/architecture/records.json) |
 | `verification/architecture/request.json` | [verification/architecture/request.json](gdd/verification/architecture/request.json) |
+| `verification/blood/README.md` | [verification/blood/README.md](gdd/verification/blood/README.md) |
+| `verification/blood/claims.md` | [verification/blood/claims.md](gdd/verification/blood/claims.md) |
+| `verification/blood/gdd-graph.md` | [verification/blood/gdd-graph.md](gdd/verification/blood/gdd-graph.md) |
+| `verification/blood/gdd.json` | [verification/blood/gdd.json](gdd/verification/blood/gdd.json) |
+| `verification/blood/records.json` | [verification/blood/records.json](gdd/verification/blood/records.json) |
+| `verification/blood/request.json` | [verification/blood/request.json](gdd/verification/blood/request.json) |
+| `verification/blood/workspace.json` | [verification/blood/workspace.json](gdd/verification/blood/workspace.json) |
 | `verification/cli/claims.md` | [verification/cli/claims.md](gdd/verification/cli/claims.md) |
 | `verification/cli/gdd-graph.md` | [verification/cli/gdd-graph.md](gdd/verification/cli/gdd-graph.md) |
 | `verification/cli/gdd.json` | [verification/cli/gdd.json](gdd/verification/cli/gdd.json) |

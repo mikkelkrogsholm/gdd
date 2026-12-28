@@ -1,0 +1,156 @@
+{
+  "format": "gdd-work-request/0.1",
+  "id": "work.observers",
+  "objective": "Use one evidence decision for three distinct observer profiles.",
+  "implementation": "implementation.gdd",
+  "base_code_revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "packages": [
+    {
+      "id": "package.contract",
+      "scope": [
+        "action.contract"
+      ],
+      "read_resources": [
+        "verification/blood/claims.md"
+      ],
+      "write_resources": [
+        "verification/observers/claims.md",
+        "verification/observers/gdd.json",
+        "verification/observers/records.json",
+        "verification/observers/gdd-graph.md",
+        "verification/observers/request.json",
+        "tests/observer_contract.rs"
+      ],
+      "workspace": "worktrees/observer-contract",
+      "deliverables": [
+        "Every obligation must name a check, counterexample and reproducible source."
+      ],
+      "integration_plan": "Run check.contract on the frozen candidate."
+    },
+    {
+      "id": "package.inputs",
+      "scope": [
+        "action.inputs"
+      ],
+      "read_resources": [
+        "verification/observers/claims.md"
+      ],
+      "write_resources": [
+        "src/model/code_check/bindings.rs",
+        "src/model/code_check/blood/calls.rs",
+        "src/model/code_check/blood.rs",
+        "src/rust_packages.rs",
+        "src/cli/check_code.rs",
+        "src/main.rs",
+        "tests/blood.rs",
+        "tests/code_check.rs",
+        "tests/rust_packages.rs"
+      ],
+      "workspace": "worktrees/observer-inputs",
+      "deliverables": [
+        "Reject ambiguous selectors, inconsistent call evidence, impossible positions and drift during Cargo collection."
+      ],
+      "integration_plan": "Run check.inputs on the frozen candidate."
+    },
+    {
+      "id": "package.decision",
+      "scope": [
+        "action.decision"
+      ],
+      "read_resources": [
+        "verification/observers/claims.md"
+      ],
+      "write_resources": [
+        "src/observation.rs",
+        "src/model/code_check/mod.rs",
+        "src/model/code_check/assess.rs",
+        "src/model/code_check/blood.rs",
+        "tests/rust_observation.rs"
+      ],
+      "workspace": "worktrees/observer-decision",
+      "deliverables": [
+        "A current witness fails a ban, verified absence passes and unresolved evidence stays unknown."
+      ],
+      "integration_plan": "Run check.decision on the frozen candidate."
+    },
+    {
+      "id": "package.tools",
+      "scope": [
+        "action.tools"
+      ],
+      "read_resources": [
+        "verification/observers/claims.md"
+      ],
+      "write_resources": [
+        "tests/observer_tools.rs",
+        "verification/observers/tools.md"
+      ],
+      "workspace": "worktrees/observer-tools",
+      "deliverables": [
+        "Distinguish component reach, continuous package paths and direct static calls using actual tool outputs."
+      ],
+      "integration_plan": "Run check.tools on the frozen candidate."
+    },
+    {
+      "id": "package.discovery",
+      "scope": [
+        "action.discovery"
+      ],
+      "read_resources": [
+        "verification/observers/claims.md"
+      ],
+      "write_resources": [
+        "src/cli/check_code.rs",
+        "tests/rust_init.rs",
+        "skills/gdd/SKILL.md",
+        "skills/gdd/scripts/src/sync.rs",
+        "README.md",
+        "VALIDATOR.md",
+        "docs/python-imports.md",
+        "verification/architecture/layers/README.md",
+        "verification/blood/README.md",
+        "Cargo.toml",
+        "verification/README.md",
+        "skills/gdd/references/catalog.md",
+        "skills/gdd/references/source-index.json",
+        "skills/gdd/references/gdd/VALIDATOR.md",
+        "skills/gdd/references/gdd/docs/python-imports.md",
+        "skills/gdd/references/gdd/verification/architecture/layers/README.md",
+        "skills/gdd/references/gdd/verification/blood/README.md"
+      ],
+      "workspace": "worktrees/observer-discovery",
+      "deliverables": [
+        "Each advertised profile names its traversal unit, reach and limits without running a producer."
+      ],
+      "integration_plan": "Run check.discovery on the frozen candidate."
+    }
+  ],
+  "serialized": [
+    [
+      "package.contract",
+      "package.inputs"
+    ],
+    [
+      "package.inputs",
+      "package.decision"
+    ],
+    [
+      "package.decision",
+      "package.tools"
+    ],
+    [
+      "package.tools",
+      "package.discovery"
+    ]
+  ],
+  "integration": {
+    "owner": "actor.lead",
+    "checks": [
+      "check.contract",
+      "check.inputs",
+      "check.decision",
+      "check.tools",
+      "check.discovery"
+    ]
+  }
+}

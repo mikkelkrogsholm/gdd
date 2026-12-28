@@ -210,6 +210,10 @@ fn no_extra_authority_and_no_silent_truncation() {
 }
 
 #[cfg(unix)]
+#[path = "blood/fixture.rs"]
+mod blood;
+
+#[cfg(unix)]
 mod local {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
@@ -477,6 +481,34 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":38,"cached_input
         assert_eq!(replay["batch"], json!([]));
         assert_eq!(fs::read_dir(d.join("run/events")).unwrap().count(), 10);
         assert_eq!(calls(d), 3);
+    }
+
+    #[test]
+    fn blood_witness_holds_only_dependent_work() {
+        let tmp = run_dir();
+        let d = tmp.path();
+        arrange(d);
+        let approved = blood::sample(d, json!({"kind":"test","name":blood::NAME}), blood::named());
+        blood::read(d, &approved, 0);
+        let c = blood::sample(d, blood::ban(), blood::calls());
+        let report = blood::read(d, &c, 1);
+        if report["result"] != "PASS" {
+            write(
+                d.join("inspect.discount"),
+                &json!({"attempt":"focus.1","block":"policy"}),
+            );
+        }
+        let r = stopped(execute(d, &policy()));
+        assert_eq!(
+            r["packages"]["package.discount"]["block"]["reason"],
+            "policy"
+        );
+        assert_eq!(r["packages"]["package.tax"]["state"], "integrated");
+        assert_eq!(r["packages"]["package.quote"]["state"], "pending");
+        blood::price(d, 41);
+        blood::read(d, &c, 2);
+        assert_eq!(stopped(execute(d, &policy()))["status"], "waiting");
+        assert_eq!(calls(d), 2);
     }
 
     #[test]

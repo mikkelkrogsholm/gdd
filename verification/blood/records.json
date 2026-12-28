@@ -1,0 +1,107 @@
+{
+  "format": "gdd-records/0.2",
+  "project_id": "project.gdd.blood",
+  "records": {
+    "check.capture": {
+      "kind": "check",
+      "description": "Accept only a pinned, revision-matched Blood capture without executing the producer.",
+      "spec_revision": "sha256:a8e930dcbec5f4908fe10878330f951c794770c0e05151effc2c5daec3f499ca",
+      "scope": [
+        "rule.capture",
+        "scenario.normal.capture",
+        "scenario.boundary.capture"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory"
+      ],
+      "negative_controls": [
+        "stale-source",
+        "changed-compiler",
+        "reader-launches-tool",
+        "ambiguous-binding"
+      ]
+    },
+    "check.calls": {
+      "kind": "check",
+      "description": "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage.",
+      "spec_revision": "sha256:a8e930dcbec5f4908fe10878330f951c794770c0e05151effc2c5daec3f499ca",
+      "scope": [
+        "rule.calls",
+        "scenario.normal.calls",
+        "scenario.boundary.calls"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory"
+      ],
+      "negative_controls": [
+        "reverse-edge",
+        "type-only",
+        "namesake",
+        "empty-deps",
+        "truncated-callers",
+        "disagreeing-traversal",
+        "missing-binding",
+        "skipped-outline"
+      ]
+    },
+    "check.tests": {
+      "kind": "check",
+      "description": "Only a fresh attributable result for every required test on the selected revision can pass.",
+      "spec_revision": "sha256:a8e930dcbec5f4908fe10878330f951c794770c0e05151effc2c5daec3f499ca",
+      "scope": [
+        "rule.tests",
+        "scenario.normal.tests",
+        "scenario.boundary.tests"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory"
+      ],
+      "negative_controls": [
+        "wrong-price",
+        "missing-test",
+        "cache-only",
+        "typecheck-only",
+        "refused-run"
+      ]
+    },
+    "check.accept": {
+      "kind": "check",
+      "description": "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects.",
+      "spec_revision": "sha256:a8e930dcbec5f4908fe10878330f951c794770c0e05151effc2c5daec3f499ca",
+      "scope": [
+        "rule.accept",
+        "scenario.normal.accept",
+        "scenario.boundary.accept"
+      ],
+      "method": "rust-tests",
+      "required_environment": [
+        "rustc",
+        "tests",
+        "blood_version",
+        "blood_digest",
+        "gdd_inventory"
+      ],
+      "negative_controls": [
+        "stale-callee",
+        "blocked-dependent",
+        "repeated-dispatch",
+        "provider-absent"
+      ]
+    }
+  }
+}
