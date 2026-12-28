@@ -4,7 +4,7 @@
     "id": "project.gdd.blood",
     "title": "Blood support",
     "goal": "Check selected Blood calls and test outcomes against explicit requirements.",
-    "scope": "Optional offline Rust reader for host-captured Blood 0.0.25 facts, named checks and existing acceptance gates.",
+    "scope": "Optional offline Rust reader for host-captured Blood 0.0.25 and 0.0.26 facts, named checks and existing acceptance gates.",
     "verification_profile": {
       "format": "gdd-verification/0.1",
       "default": "defensive"
@@ -712,7 +712,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "b259a91c8cf58a9af4872be1191eb3b260b835a48e68dc6d6601e35cd539fed9"
+        "sha256": "c7b68b491d1df44fe709cf5e703c7173108430a9bfb4d8f4a6bb9137c224da40"
       }
     }
   },

@@ -80,7 +80,7 @@ leave the decision UNKNOWN. Partial coverage cannot establish absence.
   normal, unconditional, non-optional workspace path dependencies.
 - [Static Python imports](references/gdd/docs/python-imports.md) use
   `python-imports/0.1` with a Python root and reviewed source bindings.
-- [Blood 0.0.25](references/gdd/verification/blood/README.md) uses `blood/0.1`.
+- [Blood 0.0.25 and 0.0.26](references/gdd/verification/blood/README.md) uses `blood/0.1`.
   Pin one query per rule. Only a trusted isolated host may run
   `gdd capture-blood`. Use `--capture` offline to check the approved result.
   Direct bans cover the static graph. PASS needs two distinct functions in

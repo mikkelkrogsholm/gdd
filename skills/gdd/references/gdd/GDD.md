@@ -10,7 +10,7 @@ follows [the contributor instructions](AGENTS.md).
 1. Identify the requested outcome, project root and permitted actions. Read the
    local instructions. Look for a manifest, records and wiki before creating
    anything. Reuse an existing model even if its filename differs from `gdd.json`.
-2. Run `gdd --version` and `gdd capabilities` if available. The [2.7.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.7.0/INSTALL.md)
+2. Run `gdd --version` and `gdd capabilities` if available. The [2.8.0 install guide](https://github.com/mikkelkrogsholm/gdd/blob/v2.8.0/INSTALL.md)
    includes a CLI-only setup. You can also model from the [format](standard/FORMAT.md)
    without installing the tools. Report which checks you could actually run.
 3. Pick the question you need to answer. Use the same model, action ID and

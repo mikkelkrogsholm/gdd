@@ -90,6 +90,24 @@ fn named_test_needs_fresh_attributable_execution() {
 }
 
 #[test]
+fn only_reviewed_blood_builds_and_stores_are_accepted() {
+    let temp = tempfile::tempdir().unwrap();
+    let d = temp.path();
+    let mut c = sample(d, json!({"kind":"test","name":NAME}), named());
+    read(d, &c, 0);
+    c["version"] = json!("blood 0.0.26 (#be87d287, store vintage #33f2e756)");
+    read(d, &c, 0);
+    for unsupported in [
+        "blood 0.0.26 (#be87d287, store vintage #e480e909)",
+        "blood 0.0.26 (#39b35b9a, store vintage #33f2e756)",
+        "blood 0.0.27 (#be87d287, store vintage #33f2e756)",
+    ] {
+        c["version"] = json!(unsupported);
+        read(d, &c, 2);
+    }
+}
+
+#[test]
 fn offline_revision_and_identity() {
     let temp = tempfile::tempdir().unwrap();
     let d = temp.path();
@@ -115,12 +133,20 @@ fn offline_revision_and_identity() {
 }
 
 #[test]
-#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25"]
+#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25 or 0.0.26"]
 fn real_pricing() {
     let temp = tempfile::tempdir().unwrap();
     let d = temp.path();
     let compiler = std::env::var("BLOOD_BIN").unwrap();
     let digest = gdd::sha256(&fs::read(&compiler).unwrap());
+    let version = String::from_utf8(
+        std::process::Command::new(&compiler)
+            .arg("--version")
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .unwrap();
     let run = |expected| {
         let path = d.join("out.json");
         let out = command(d, "capture-blood")
@@ -129,6 +155,7 @@ fn real_pricing() {
             .unwrap();
         assert!(out.status.success(), "{out:?}");
         let c: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(c["version"], version.trim());
         fs::remove_file(path).unwrap();
         read(d, &c, expected)
     };

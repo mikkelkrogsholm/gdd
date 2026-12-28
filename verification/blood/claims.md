@@ -2,8 +2,10 @@
 
 ## Capture a revision
 
-The trusted host runs Blood separately from the Rust reader. For the first
-adapter, pin Blood 0.0.25 build 39b35b9a, the tool digest, command arguments,
+The trusted host runs Blood separately from the Rust reader. For this
+adapter, select Blood 0.0.25 (39b35b9a, store e480e909) or 0.0.26
+(be87d287, store 33f2e756). Reject mixed or unknown build and store
+identities. Pin the tool digest, command arguments,
 workspace, selected package manifests, dependencies, lock state and source
 inventory. Bind raw output, exit status, query scope and coverage to that
 revision. Reject ambiguous identities. Reading a capture must never invoke

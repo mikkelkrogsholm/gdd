@@ -5,6 +5,18 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.8.0 — December 29, 2026
+
+The CLI, library, viewer, conformance runner and skill move to 2.8.0.
+The draft standard stays at 0.3. Existing 0.2 models remain supported.
+
+### Added
+
+- List exact supported Blood toolchains in `gdd capabilities`.
+- Support [Blood 0.0.26](verification/blood/README.md) alongside 0.0.25.
+  Captures preserve the exact toolchain identity. Upgrades require a new
+  approved compiler digest and fresh evidence.
+
 ## 2.7.0 — December 28, 2026
 
 The CLI, library, viewer, conformance runner and skill move to 2.7.0.

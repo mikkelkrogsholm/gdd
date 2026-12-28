@@ -7,7 +7,7 @@ use gdd::observation::{PYTHON_PROFILE, RUST_PROFILE};
 use gdd::rust_packages;
 
 const BLOOD_INPUTS: &str = "Select one targeted rule with a pinned gdd-blood-policy/0.1 JSON contract (typecheck, test or ban_direct_call) and an approved capture.";
-const BLOOD_LIMITS: &str = "Blood 0.0.25 only. Each ban covers a direct static function edge only. PASS requires distinct functions in one package, an unskipped outline and agreeing direct and full caller reports.";
+const BLOOD_LIMITS: &str = "Blood 0.0.25 and 0.0.26 only. Each ban covers a direct static function edge only. PASS requires distinct functions in one package, an unskipped outline and agreeing direct and full caller reports.";
 const BLOOD_WORKFLOW:&str="On a trusted isolated host only, capture-blood can execute project code. Keep the output outside the frozen package.
 gdd capture-blood MODEL --compiler /absolute/path/to/blood --root PACKAGE --implementation implementation.app --scope rule.price --output capture.json
 gdd check-code MODEL --profile blood/0.1 --root PACKAGE --implementation implementation.app --scope rule.price --capture capture.json";
@@ -217,7 +217,7 @@ pub fn capabilities() -> Value {
         "command":"check-code","profile":blood::PROFILE,"language":"blood","scope":"rule",
         "questions":["typecheck","test","ban_direct_call"],"required_options":["--root","--implementation","--profile","--scope","--capture"],
         "incompatible_options":["--python-runtime","--exclude","--records"],
-        "inputs":BLOOD_INPUTS,"limits":BLOOD_LIMITS,"executes_project_code":false,
+        "toolchains":blood::TOOLCHAINS,"inputs":BLOOD_INPUTS,"limits":BLOOD_LIMITS,"executes_project_code":false,
         "capture_option":"--capture","capture_command":"capture-blood","capture_format":blood::FORMAT,
         "capture_workflow":BLOOD_WORKFLOW
     }]);

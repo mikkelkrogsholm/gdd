@@ -16,7 +16,10 @@ use std::{fs, io, path::Path, process::Command, time::Duration};
 pub use crate::observation::BLOOD_PROFILE as PROFILE;
 use crate::observation::BanCoverage;
 pub const FORMAT: &str = "gdd-blood-capture/0.1";
-const VERSION: &str = "blood 0.0.25 (#39b35b9a, store vintage #e480e909)";
+pub const TOOLCHAINS: &[&str] = &[
+    "blood 0.0.25 (#39b35b9a, store vintage #e480e909)",
+    "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
+];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -242,7 +245,7 @@ pub fn capture(
         })
     };
     let version = run(vec!["--version".into()])?;
-    if version.exit != 0 || version.stdout.trim() != VERSION {
+    if version.exit != 0 || !TOOLCHAINS.contains(&version.stdout.trim()) {
         return Err(invalid("Unsupported Blood toolchain."));
     }
     let check = run(vec!["check".into()])?;
@@ -260,7 +263,7 @@ pub fn capture(
     Ok(json!(Capture {
         coverage,
         format: FORMAT.into(),
-        version: VERSION.into(),
+        version: version.stdout.trim().into(),
         compiler_sha256: p.compiler_sha256,
         spec_revision,
         implementation: implementation.into(),
@@ -284,7 +287,7 @@ pub fn assess(
     let pin = snapshot(&root)?;
     let c: Capture = serde_json::from_value(input::read_ordered_json(bytes)?)?;
     if c.format != FORMAT
-        || c.version != VERSION
+        || !TOOLCHAINS.contains(&c.version.as_str())
         || c.compiler_sha256 != p.compiler_sha256
         || c.spec_revision != spec_revision
         || c.implementation != implementation
