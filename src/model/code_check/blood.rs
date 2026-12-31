@@ -19,6 +19,8 @@ pub const FORMAT: &str = "gdd-blood-capture/0.1";
 pub const TOOLCHAINS: &[&str] = &[
     "blood 0.0.25 (#39b35b9a, store vintage #e480e909)",
     "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
+    "blood 0.0.27 (#ec1d035d, store vintage #b6a0044a)",
+    "blood 0.0.28 (#cfa97bf2, store vintage #b6a0044a)",
 ];
 
 #[derive(Deserialize)]

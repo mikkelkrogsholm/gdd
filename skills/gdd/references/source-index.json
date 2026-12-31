@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "f77882689463eb2731284cee0a66b9426347a1b059bbe92af0b6d318bec0b93b",
+      "sha256": "f58d97232d6311d042ecb68f3e008125edb4eb08fbb29c7213ee9ffbb5bc324e",
       "bytes": 9184
     },
     {
@@ -675,14 +675,14 @@
     {
       "path": "references/gdd/verification/blood/README.md",
       "source": "verification/blood/README.md",
-      "sha256": "9b2019d940b83019636be311dc4dca6b0efa5b5bc7cf1e43155bffb9e848f7ee",
-      "bytes": 7988
+      "sha256": "3c75e8b045e2b14db67ad9e6402f4c5f07637188032bb3ca8d4077689a5f38a6",
+      "bytes": 8366
     },
     {
       "path": "references/gdd/verification/blood/claims.md",
       "source": "verification/blood/claims.md",
-      "sha256": "c7b68b491d1df44fe709cf5e703c7173108430a9bfb4d8f4a6bb9137c224da40",
-      "bytes": 3408
+      "sha256": "98160969f0013eb5746428781e89e4a8d79af141d83fbe5c4959db054476c1ac",
+      "bytes": 3478
     },
     {
       "path": "references/gdd/verification/blood/gdd-graph.md",
@@ -693,14 +693,14 @@
     {
       "path": "references/gdd/verification/blood/gdd.json",
       "source": "verification/blood/gdd.json",
-      "sha256": "3934ebc68ed9d0283d1569ac270c222159fdfa14b023f2091048f1692bb6e223",
-      "bytes": 21402
+      "sha256": "1c1f3a9012b5cce8e768d4c0cff1250ae4a32eb240943427a29247d42572c1b7",
+      "bytes": 21406
     },
     {
       "path": "references/gdd/verification/blood/records.json",
       "source": "verification/blood/records.json",
-      "sha256": "50e1dad84c5a8e086214f52dd5d1f31040583a93576f54b4a0f860566b431085",
-      "bytes": 3102
+      "sha256": "b298089b27351283d9299b078793e6878f892f7b876f4ba3019699f196acd01f",
+      "bytes": 3136
     },
     {
       "path": "references/gdd/verification/blood/request.json",

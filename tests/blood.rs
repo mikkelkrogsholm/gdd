@@ -95,12 +95,21 @@ fn only_reviewed_blood_builds_and_stores_are_accepted() {
     let d = temp.path();
     let mut c = sample(d, json!({"kind":"test","name":NAME}), named());
     read(d, &c, 0);
-    c["version"] = json!("blood 0.0.26 (#be87d287, store vintage #33f2e756)");
-    read(d, &c, 0);
+    for supported in [
+        "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
+        "blood 0.0.27 (#ec1d035d, store vintage #b6a0044a)",
+        "blood 0.0.28 (#cfa97bf2, store vintage #b6a0044a)",
+    ] {
+        c["version"] = json!(supported);
+        read(d, &c, 0);
+    }
     for unsupported in [
         "blood 0.0.26 (#be87d287, store vintage #e480e909)",
         "blood 0.0.26 (#39b35b9a, store vintage #33f2e756)",
         "blood 0.0.27 (#be87d287, store vintage #33f2e756)",
+        "blood 0.0.28 (#ec1d035d, store vintage #b6a0044a)",
+        "blood 0.0.28 (#cfa97bf2, store vintage #33f2e756)",
+        "blood 0.0.29 (#cfa97bf2, store vintage #b6a0044a)",
     ] {
         c["version"] = json!(unsupported);
         read(d, &c, 2);
@@ -133,7 +142,7 @@ fn offline_revision_and_identity() {
 }
 
 #[test]
-#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25 or 0.0.26"]
+#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25 through 0.0.28"]
 fn real_pricing() {
     let temp = tempfile::tempdir().unwrap();
     let d = temp.path();

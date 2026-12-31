@@ -3,8 +3,9 @@
 ## Capture a revision
 
 The trusted host runs Blood separately from the Rust reader. For this
-adapter, select Blood 0.0.25 (39b35b9a, store e480e909) or 0.0.26
-(be87d287, store 33f2e756). Reject mixed or unknown build and store
+adapter, select Blood 0.0.25 (39b35b9a, store e480e909), 0.0.26
+(be87d287, store 33f2e756), 0.0.27 (ec1d035d, store b6a0044a) or
+0.0.28 (cfa97bf2, store b6a0044a). Reject mixed or unknown build and store
 identities. Pin the tool digest, command arguments,
 workspace, selected package manifests, dependencies, lock state and source
 inventory. Bind raw output, exit status, query scope and coverage to that

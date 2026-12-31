@@ -1,10 +1,18 @@
 # Blood support
 
 Use `blood/0.1` for one self-contained [Blood](https://github.com/anomalyco/blood)
-package with Blood 0.0.25 (39b35b9a, store e480e909) or
-[0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)
-(be87d287, store 33f2e756). On upgrade, review the new binary, update the
-compiler digest and contract hash, and collect fresh evidence. GDD records
+package. Compare the selected compiler's `--version` output with the Blood
+`toolchains` list in `gdd capabilities`.
+
+| Blood | Build | Store vintage |
+| --- | --- | --- |
+| [0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) | cfa97bf2 | b6a0044a |
+| [0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) | ec1d035d | b6a0044a |
+| [0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) | be87d287 | 33f2e756 |
+| 0.0.25 | 39b35b9a | e480e909 |
+
+Blood 0.0.27 and 0.0.28 share a store vintage. On upgrade, review the new
+binary, update the compiler digest and contract hash, and collect fresh evidence. GDD records
 the actual toolchain in each capture. GDD itself needs no Blood installation
 to read an approved capture. See the [design graph](gdd-graph.md) and
 [check plans](records.json). The roadmap baseline records the original plan.
@@ -64,9 +72,9 @@ the entire direct caller list to depth one of the full traversal. Both
 must agree and omit the forbidden caller. A lone empty list, including
 an older capture, leaves absence UNKNOWN.
 
-[Blood's traversal](https://github.com/anomalyco/blood/blob/v0.0.26/compiler/drive/read/graph_map.blood#L189-L228)
+[Blood's traversal](https://github.com/anomalyco/blood/blob/v0.0.28/compiler/drive/read/graph_map.blood#L189-L228)
 visits the target first, so it cannot corroborate the absence of a self
-edge. The [full graph path](https://github.com/anomalyco/blood/blob/v0.0.26/compiler/drive/read/graph_map.blood#L262-L273)
+edge. The [full graph path](https://github.com/anomalyco/blood/blob/v0.0.28/compiler/drive/read/graph_map.blood#L262-L273)
 and the fast path share a compiler and its limitations. The result covers
 static calls as Blood models them, including conservative candidates.
 GDD checks the reported caller line against the current source bytes.
@@ -112,7 +120,7 @@ as a dependency of the shipped CLI.
 
 ## First experiment to reproduce
 
-With Blood 0.0.26 (be87d287), create a disposable package using
+With Blood 0.0.28 (cfa97bf2), create a disposable package using
 `blood new pricing`. Keep the generated greeting test. Add the following
 function to a new file named `price.blood`.
 
