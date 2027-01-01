@@ -23,10 +23,10 @@ without starting an agent. The project's required checks apply at every level.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.9.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.9.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.10.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.10.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
 **New in 2.7.** Check [Blood](verification/blood/README.md) functions against
-direct call bans and verify named tests with Blood 0.0.25 through 0.0.28. For Rust,
+direct call bans and verify named tests with Blood 0.0.25 through 0.0.30. For Rust,
 [collect Cargo metadata](verification/architecture/layers/README.md)
 and check the workspace inventory in one command. Run `gdd capabilities`
 to see which relationships each observer can check.
@@ -44,7 +44,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.9.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.10.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -53,7 +53,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.9.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.10.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -86,7 +86,7 @@ Check `code_observers` in `gdd capabilities` before choosing a built-in
 check. `gdd check-code` can compare [static Python imports](docs/python-imports.md)
 or [Rust workspace package declarations](verification/architecture/layers/README.md)
 with a reviewed boundary. The Rust check reads a trusted Cargo capture.
-For [Blood 0.0.25 through 0.0.28](verification/blood/README.md), use a trusted capture to
+For [Blood 0.0.25 through 0.0.30](verification/blood/README.md), use a trusted capture to
 check a named test, a type check or a ban on a direct static call.
 Read `traversal_unit` and `reach` before comparing results. Python follows
 components, Rust follows continuous package paths and Blood checks one
@@ -191,7 +191,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.9.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.10.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"

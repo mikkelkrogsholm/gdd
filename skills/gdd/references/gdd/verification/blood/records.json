@@ -5,7 +5,7 @@
     "check.capture": {
       "kind": "check",
       "description": "Accept only a pinned, revision-matched Blood capture without executing the producer.",
-      "spec_revision": "sha256:13c1737961f4557890d474cb9690b704b0c9cf293e9f49fe53a9901c4eab2615",
+      "spec_revision": "sha256:56c076965b660b32a24b5fa3045b5674a6e511e293ca1a1e8b648c8c600a28d1",
       "scope": [
         "rule.capture",
         "scenario.normal.capture",
@@ -24,6 +24,7 @@
         "changed-compiler",
         "mixed-build-and-store",
         "wrong-build-same-store",
+        "ambient-toolchain-switch",
         "unknown-version",
         "reader-launches-tool",
         "ambiguous-binding"
@@ -32,7 +33,7 @@
     "check.calls": {
       "kind": "check",
       "description": "A forbidden direct call fails with a directed witness. Absence requires complete applicable coverage.",
-      "spec_revision": "sha256:13c1737961f4557890d474cb9690b704b0c9cf293e9f49fe53a9901c4eab2615",
+      "spec_revision": "sha256:56c076965b660b32a24b5fa3045b5674a6e511e293ca1a1e8b648c8c600a28d1",
       "scope": [
         "rule.calls",
         "scenario.normal.calls",
@@ -60,7 +61,7 @@
     "check.tests": {
       "kind": "check",
       "description": "Only a fresh attributable result for every required test on the selected revision can pass.",
-      "spec_revision": "sha256:13c1737961f4557890d474cb9690b704b0c9cf293e9f49fe53a9901c4eab2615",
+      "spec_revision": "sha256:56c076965b660b32a24b5fa3045b5674a6e511e293ca1a1e8b648c8c600a28d1",
       "scope": [
         "rule.tests",
         "scenario.normal.tests",
@@ -85,7 +86,7 @@
     "check.accept": {
       "kind": "check",
       "description": "Release dependent work only on current approved evidence and stop at acceptance. Preserve unrelated projects.",
-      "spec_revision": "sha256:13c1737961f4557890d474cb9690b704b0c9cf293e9f49fe53a9901c4eab2615",
+      "spec_revision": "sha256:56c076965b660b32a24b5fa3045b5674a6e511e293ca1a1e8b648c8c600a28d1",
       "scope": [
         "rule.accept",
         "scenario.normal.accept",

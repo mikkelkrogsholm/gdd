@@ -4,9 +4,11 @@
 
 The trusted host runs Blood separately from the Rust reader. For this
 adapter, select Blood 0.0.25 (39b35b9a, store e480e909), 0.0.26
-(be87d287, store 33f2e756), 0.0.27 (ec1d035d, store b6a0044a) or
-0.0.28 (cfa97bf2, store b6a0044a). Reject mixed or unknown build and store
-identities. Pin the tool digest, command arguments,
+(be87d287, store 33f2e756), 0.0.27 (ec1d035d, store b6a0044a),
+0.0.28 (cfa97bf2, store b6a0044a), 0.0.29 (3a183ba2, store 0a10e4f8) or
+0.0.30 (a0f93d20, store 0a10e4f8). Reject mixed or unknown build and store
+identities. Use the explicitly selected local compiler even when a checkout
+requests another toolchain. Pin the tool digest, command arguments,
 workspace, selected package manifests, dependencies, lock state and source
 inventory. Bind raw output, exit status, query scope and coverage to that
 revision. Reject ambiguous identities. Reading a capture must never invoke

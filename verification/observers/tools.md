@@ -19,7 +19,7 @@ Named test results and type checks are separate from absence.
 | --- | --- | --- | --- |
 | Python | A direct or transitive path between components | CPython 3.12 AST on conditional and function-local imports, plus a clean control | Runtime execution and dynamic loaders |
 | Rust | A continuous package path, direct or transitive | Offline Cargo tree on an unconditional aliased path dependency, absent, present and absent again | Optional dependencies, function calls and trait dispatch |
-| Blood | One direct static edge between functions | Known source edits and a second caller traversal on Blood 0.0.25 through 0.0.28 | Runtime reachability and absence of self calls |
+| Blood | One direct static edge between functions | Known source edits and a second caller traversal on Blood 0.0.25 through 0.0.30 | Runtime reachability and absence of self calls |
 
 The Python fixture can join two files in one intermediate component.
 The Rust fixture cannot join disconnected packages in the same component.

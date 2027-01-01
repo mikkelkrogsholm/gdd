@@ -99,6 +99,8 @@ fn only_reviewed_blood_builds_and_stores_are_accepted() {
         "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
         "blood 0.0.27 (#ec1d035d, store vintage #b6a0044a)",
         "blood 0.0.28 (#cfa97bf2, store vintage #b6a0044a)",
+        "blood 0.0.29 (#3a183ba2, store vintage #0a10e4f8)",
+        "blood 0.0.30 (#a0f93d20, store vintage #0a10e4f8)",
     ] {
         c["version"] = json!(supported);
         read(d, &c, 0);
@@ -110,6 +112,9 @@ fn only_reviewed_blood_builds_and_stores_are_accepted() {
         "blood 0.0.28 (#ec1d035d, store vintage #b6a0044a)",
         "blood 0.0.28 (#cfa97bf2, store vintage #33f2e756)",
         "blood 0.0.29 (#cfa97bf2, store vintage #b6a0044a)",
+        "blood 0.0.30 (#3a183ba2, store vintage #0a10e4f8)",
+        "blood 0.0.30 (#a0f93d20, store vintage #b6a0044a)",
+        "blood 0.0.31 (#a0f93d20, store vintage #0a10e4f8)",
     ] {
         c["version"] = json!(unsupported);
         read(d, &c, 2);
@@ -142,7 +147,7 @@ fn offline_revision_and_identity() {
 }
 
 #[test]
-#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25 through 0.0.28"]
+#[ignore = "Requires an explicitly reviewed BLOOD_BIN 0.0.25 through 0.0.30"]
 fn real_pricing() {
     let temp = tempfile::tempdir().unwrap();
     let d = temp.path();
@@ -159,6 +164,7 @@ fn real_pricing() {
     let run = |expected| {
         let path = d.join("out.json");
         let out = command(d, "capture-blood")
+            .env("BLOOD_TOOLCHAIN", "invalid-toolchain")
             .args(["--compiler", &compiler, "--output", "out.json"])
             .output()
             .unwrap();

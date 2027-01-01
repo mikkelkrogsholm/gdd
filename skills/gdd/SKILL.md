@@ -80,8 +80,9 @@ leave the decision UNKNOWN. Partial coverage cannot establish absence.
   normal, unconditional, non-optional workspace path dependencies.
 - [Static Python imports](references/gdd/docs/python-imports.md) use
   `python-imports/0.1` with a Python root and reviewed source bindings.
-- [Blood 0.0.25 through 0.0.28](references/gdd/verification/blood/README.md) uses `blood/0.1`.
-  Match the full compiler version against `gdd capabilities` and refresh the
+- [Blood 0.0.25 through 0.0.30](references/gdd/verification/blood/README.md) uses `blood/0.1`.
+  Pass the reviewed binary directly with `--compiler`. Capture uses
+  `BLOOD_TOOLCHAIN=local`. Match the full compiler version against `gdd capabilities` and refresh the
   approved binary digest and evidence on upgrade. Pin one query per rule.
   Only a trusted isolated host may run
   `gdd capture-blood`. Use `--capture` offline to check the approved result.

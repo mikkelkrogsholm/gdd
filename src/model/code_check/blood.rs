@@ -21,6 +21,8 @@ pub const TOOLCHAINS: &[&str] = &[
     "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
     "blood 0.0.27 (#ec1d035d, store vintage #b6a0044a)",
     "blood 0.0.28 (#cfa97bf2, store vintage #b6a0044a)",
+    "blood 0.0.29 (#3a183ba2, store vintage #0a10e4f8)",
+    "blood 0.0.30 (#a0f93d20, store vintage #0a10e4f8)",
 ];
 
 #[derive(Deserialize)]
@@ -229,7 +231,9 @@ pub fn capture(
     let store = tempfile::tempdir()?;
     let run = |args: Vec<String>| -> io::Result<Run> {
         let mut cmd = Command::new(&compiler);
-        cmd.current_dir(&root).env("BLOOD_NO_VERDICT_CACHE", "1");
+        cmd.current_dir(&root)
+            .env("BLOOD_TOOLCHAIN", "local")
+            .env("BLOOD_NO_VERDICT_CACHE", "1");
         if args != ["--version"] {
             cmd.arg("--db")
                 .arg(store.path())

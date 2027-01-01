@@ -5,6 +5,17 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.10.0 — January 1, 2027
+
+The CLI, library, viewer, conformance runner and skill move to 2.10.0.
+The draft standard stays at 0.3. Existing 0.2 models remain supported.
+
+### Added
+
+- Support [Blood 0.0.30 and 0.0.29](verification/blood/README.md) alongside
+  0.0.25 through 0.0.28. Capture sets `BLOOD_TOOLCHAIN=local` so checkout
+  pins and ambient toolchain selection cannot redirect the approved compiler.
+
 ## 2.9.0 — December 31, 2026
 
 The CLI, library, viewer, conformance runner and skill move to 2.9.0.
