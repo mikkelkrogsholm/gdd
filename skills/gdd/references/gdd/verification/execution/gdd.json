@@ -323,7 +323,7 @@
       "kind": "action",
       "description": "Project the minimum mandatory context within a byte limit.",
       "maturity": "specified",
-      "behavior": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Exclude unrelated bodies and reject a limit too small to retain mandatory fields.",
+      "behavior": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Keep shared plans distinct from assignments, preserve every gate and reject a limit too small to retain mandatory fields.",
       "contract": {
         "input": {
           "packet": {
@@ -340,7 +340,7 @@
         ],
         "postconditions": [
           "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet.",
-          "Exclude unrelated bodies and reject a limit too small to retain mandatory fields."
+          "Keep shared plans distinct from assignments, preserve every gate and reject a limit too small to retain mandatory fields."
         ],
         "external_effects": [],
         "effects_complete": true,
@@ -394,7 +394,7 @@
       "rule": {
         "category": "invariant",
         "scope": "targeted",
-        "statement": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Exclude unrelated bodies and reject a limit too small to retain mandatory fields.",
+        "statement": "The brief preserves target contracts, scope, revision, verification requirements, deliverables and a reference to the full packet. Keep shared plans distinct from assignments, preserve every gate and reject a limit too small to retain mandatory fields.",
         "blocking": true,
         "verification": [
           "rust-tests"
@@ -1929,7 +1929,7 @@
       "format": "text/markdown",
       "normative": true,
       "revision": {
-        "sha256": "105a48abdbd6620596227c1cc9cd35c7705d4768d9667ad6cfb74f7ec3157cc5"
+        "sha256": "fc377bd66e1265e9fc3a70b4f57677814bf6be5db7bc8326ef5254b773db0e7d"
       }
     }
   },

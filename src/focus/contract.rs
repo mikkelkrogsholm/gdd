@@ -385,7 +385,7 @@ pub(super) fn payload(plan: &Json, packet: &Json, base: &str, id: &str) -> io::R
         "omitted_nodes":omitted,
         "targets":targets,"rules":rules,"check_plans":checks,"knowledge_links":links,
         "sources":packet["model_slice"]["sources"],
-        "instructions":"Only change declared write resources. Report other findings separately. Request missing context from the host using the packet revision. Do not approve your own work."
+        "instructions":"Edit only target work in declared write resources. UNKNOWN grants no new work. Prefer a simpler invariant over special cases. Share tests across claims with distinct assertions. Keep all controls. Report other findings separately. Request context by packet revision. Never self-approve."
     });
     for field in [
         "scope",

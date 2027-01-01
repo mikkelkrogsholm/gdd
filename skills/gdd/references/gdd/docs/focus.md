@@ -16,6 +16,22 @@ Use `serialized` in the workflow request to declare required ordering. Read
 the [ideal graph and independent checks](../verification/execution/README.md)
 for the reasoning behind these choices.
 
+## Keep one change together
+
+Before dispatch, run `gdd pdd MODEL --scope ACTION --format focus`.
+Repeat `--scope` for related actions with the same owner, revision and
+rollback boundary. Plan one package when they form one reviewable change.
+Keep separate dependencies, approval boundaries and independent checks.
+A combined read grants no extra write access. Focus still sends mandatory
+controls to workers and enforces the full workplan.
+
+For a restore, ask whether one deletion policy at the activation boundary
+can replace special cases in each reader. Would you keep the design without
+the test? Check retained records and erased records separately in the same
+integration run. A second required method still needs its own evidence.
+Do not collapse commands merely because they share arguments. If a
+control exposes a real defect, fix the invariant before adding exceptions.
+
 ## Read the work state
 
 The lead can follow a run from its ordinary project session on the host.

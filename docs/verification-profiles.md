@@ -8,6 +8,15 @@ record a block even on a legacy project without a verification profile.
 
 ## Choose a level
 
+Before freezing the plan, name a concrete failure, its impact and how hard
+it would be to reverse. Choose the lowest adequate level per action.
+Use `standard` for reversible presentation changes, `defensive` when a
+specific bad input could slip through, `adversarial` when one method could
+miss serious harm such as reviving deleted data, and `high-assurance`
+when an independent review is also needed. These are examples. Respect
+existing requirements and escalate disagreements before changing a profile.
+A review alone cannot satisfy even `standard`.
+
 Run `gdd capabilities` and look for `verification_profiles`. Older binaries
 without this field need an upgrade. For a new GDD 0.3 project, run
 

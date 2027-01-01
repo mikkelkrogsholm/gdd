@@ -21,6 +21,15 @@ fn profile(default: &str) -> Json {
 }
 
 fn fixture(root: &Path, settings: Json, methods: &[(&str, &str, &str)]) -> Json {
+    fixture_with(root, settings, methods, |_| {})
+}
+
+fn fixture_with(
+    root: &Path,
+    settings: Json,
+    methods: &[(&str, &str, &str)],
+    edit: impl FnOnce(&mut Json),
+) -> Json {
     let mut model: Json =
         serde_json::from_slice(include_bytes!("../examples/pdd/model.gdd.json")).unwrap();
     model["project"]["verification_profile"] = settings;
@@ -32,6 +41,7 @@ fn fixture(root: &Path, settings: Json, methods: &[(&str, &str, &str)]) -> Json 
             "kind":kind,"claims":{(ACTION):[0]},"assumptions":[],"outside":[]
         });
     }
+    edit(&mut model);
     write(&root.join(MODEL), &model);
     let mut ledger =
         json!({"format":"gdd-records/0.2","project_id":"project.variant","records":{}});
@@ -81,6 +91,16 @@ fn check(root: &Path, host: &Json, expected: gdd::report::CheckResult) -> pdd::P
     assert_eq!(plan.model, Pass, "{}", plan.text());
     assert_eq!(plan.readiness, Pass, "{}", plan.text());
     assert_eq!(plan.evidence_gate, expected, "{}", plan.text());
+    assert!(
+        plan.focused_text()
+            .contains(&format!("Evidence gate {expected}"))
+    );
+    for obligation in &plan.obligations {
+        assert!(
+            plan.focused_text()
+                .contains(&format!("{} / {}", obligation.rule, obligation.method))
+        );
+    }
     let report = validation::validate_with_options(
         &bundle,
         validation::ValidationOptions {
@@ -402,4 +422,131 @@ fn init_and_discovery_expose_the_same_levels_and_reject_typos() {
             .success()
     );
     assert!(!dir.path().join("oops").exists());
+}
+
+#[test]
+fn one_read_for_two_targets_keeps_the_union_of_required_methods() {
+    let path = Path::new("examples/agent-native/model.gdd.json");
+    let bundle = bundle::load_model_only(path);
+    let scope = ["action.discount".to_owned(), "action.tax".to_owned()];
+    let methods = |plan: &pdd::Plan| {
+        plan.obligations
+            .iter()
+            .map(|o| {
+                (
+                    o.rule.clone(),
+                    o.method.clone(),
+                    o.plan_id.clone(),
+                    o.check_revision.clone(),
+                )
+            })
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let separate = scope
+        .each_ref()
+        .map(|id| pdd::plan(&bundle, std::slice::from_ref(id), None).unwrap());
+    let plan = &separate[0];
+    let view = plan.focused_text();
+    assert!(view.len() < plan.text().len());
+    assert_eq!(view.matches("Plan check.demo.all").count(), 1);
+    assert!(view.contains("Shared check.demo.all"));
+    assert!(view.contains("Context gate rule.tax_floor"));
+    assert!(!view.contains("action.tax (context)"));
+    let revision = plan
+        .obligations
+        .iter()
+        .find(|o| o.rule == "rule.tax_floor")
+        .unwrap()
+        .check_revision
+        .as_deref()
+        .unwrap();
+    assert!(view.lines().any(|line| line.starts_with("Context gate rule.tax_floor") && line.ends_with(revision)));
+    for o in &plan.obligations {
+        assert!(view.contains(&format!(
+            "{} / {}  {}",
+            o.rule, o.method, o.assessment.result
+        )));
+    }
+    let combined = pdd::plan(&bundle, &scope, None).unwrap();
+    assert_eq!(
+        methods(&combined),
+        &methods(&separate[0]) | &methods(&separate[1])
+    );
+    let view = combined.focused_text();
+    assert_eq!(view.matches("Plan check.demo.all").count(), 1);
+    assert_eq!(view.matches("(target)").count(), 2);
+    assert!(view.len() < separate.iter().map(|p| p.text().len()).sum::<usize>());
+    assert_eq!(combined.exit_code(true), 2);
+    // Simulate an assessed failure to challenge the projection in isolation.
+    let [mut failed, _] = separate;
+    let tax = failed
+        .obligations
+        .iter_mut()
+        .find(|o| o.rule == "rule.tax_floor")
+        .unwrap();
+    tax.assessment.result = Fail;
+    let statement = tax.statement.clone();
+    assert!(failed.focused_text().contains(&statement));
+}
+
+#[test]
+fn one_restore_check_covers_two_claims_only_while_current() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mut host = fixture_with(
+        root,
+        profile("defensive"),
+        &[("restore", "test", "revival")],
+        |m| {
+            m["nodes"][ACTION]["contract"]["postconditions"] =
+                json!(["Keep the retained record.", "Exclude the erased record."]);
+            m["nodes"]["rule.variant"]["annotations"]["gdd.pdd"]["restore"]["claims"][ACTION] =
+                json!([0, 1]);
+        },
+    );
+    host["negative_controls"] = json!(["revival"]);
+    let run = |host: &Json, code| {
+        write(&root.join("host.json"), host);
+        let output = Command::new(env!("CARGO_BIN_EXE_gdd"))
+            .current_dir(root)
+            .args([
+                "pdd",
+                MODEL,
+                "--scope",
+                ACTION,
+                "--format",
+                "focus",
+                "--require-evidence",
+                "--host-context",
+                "host.json",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("Keep the retained") && text.contains("Exclude the erased"));
+        assert_eq!(text.matches("Plan check.restore").count(), 1);
+        assert!(text.contains("[0, 1]") && text.contains("revival"));
+        text
+    };
+    let path = root.join("records.json");
+    let mut records: Json = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    for restored in [vec![], vec!["retained", "erased"], vec!["retained"]] {
+        let passed = restored.contains(&"retained") && !restored.contains(&"erased");
+        records["records"]["evidence.restore"]["result"] =
+            json!(if passed { "PASS" } else { "FAIL" });
+        write(&path, &records);
+        let expected = if restored == ["retained"] { 0 } else { 1 };
+        assert!(run(&host, expected).contains(if expected == 0 {
+            "Evidence gate PASS"
+        } else {
+            "Evidence gate FAIL"
+        }));
+    }
+    host["code_revision"] = json!("changed");
+    assert!(run(&host, 2).contains("Evidence gate UNKNOWN"));
+    host["code_revision"] = json!("current");
+    host["trusted_evidence"] = json!([]);
+    assert!(run(&host, 2).contains("UNKNOWN is not an assignment"));
+    assert!(!root.join("run").exists());
 }

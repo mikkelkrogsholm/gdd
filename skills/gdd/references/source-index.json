@@ -15,7 +15,7 @@
     {
       "path": "references/gdd/GDD.md",
       "source": "GDD.md",
-      "sha256": "f30c5a28cf70b5885de7acf9e98938a48bf2676041e091e66831c1306b4eb28a",
+      "sha256": "36b750bd45a727e71e932bff24be3050db980780c7a1631059ae91873a49505d",
       "bytes": 9186
     },
     {
@@ -87,8 +87,8 @@
     {
       "path": "references/gdd/docs/focus.md",
       "source": "docs/focus.md",
-      "sha256": "91f57b2c022dba5245296358599e3f114e40647a0c5e3422346074c3694a959c",
-      "bytes": 37521
+      "sha256": "df7ff62252ca1ea1796dc7eda7f14fa8807659904ae324cf9e802dd55b054e7d",
+      "bytes": 38402
     },
     {
       "path": "references/gdd/docs/gaps.md",
@@ -129,8 +129,8 @@
     {
       "path": "references/gdd/docs/pdd.md",
       "source": "docs/pdd.md",
-      "sha256": "71774f8d6356faa04148054df565488ff58cd4d47c6043722694c44e3bcd8237",
-      "bytes": 14266
+      "sha256": "04a80d7bfcb7051c8a7000f51c4d54514c8023e8ae0765cef8263ed02a377831",
+      "bytes": 15547
     },
     {
       "path": "references/gdd/docs/python-imports.md",
@@ -141,8 +141,8 @@
     {
       "path": "references/gdd/docs/verification-profiles.md",
       "source": "docs/verification-profiles.md",
-      "sha256": "91e9711c6bdb0674fd3e91ec31e3ef38330725e84c2b05de03d8aae4070de415",
-      "bytes": 7989
+      "sha256": "d59e56148ffa2ed2ccaa04bf1b2aab61ca79faee3848bfd23f33bd42c38a773e",
+      "bytes": 8544
     },
     {
       "path": "references/gdd/docs/work-overview.md",
@@ -717,8 +717,8 @@
     {
       "path": "references/gdd/verification/cli/claims.md",
       "source": "verification/cli/claims.md",
-      "sha256": "63fcb1cf7af8000de8a7a9707b6958abe4cafd647e9079946647defd8c35ac81",
-      "bytes": 473
+      "sha256": "e3b36ff0a969dbc7334a9c6a967072601bd3a7ca56867b7a8347cb35516a6356",
+      "bytes": 777
     },
     {
       "path": "references/gdd/verification/cli/gdd-graph.md",
@@ -729,13 +729,13 @@
     {
       "path": "references/gdd/verification/cli/gdd.json",
       "source": "verification/cli/gdd.json",
-      "sha256": "b029beb0539e575423af895d535ab4f5e2a9c6c3248a7db22f8b5542cb5f2ee3",
+      "sha256": "77ca9a1302825e57be85839e1cb55f8cd5d3f9c3aeed6d478e2518a7198e00a9",
       "bytes": 6139
     },
     {
       "path": "references/gdd/verification/cli/records.json",
       "source": "verification/cli/records.json",
-      "sha256": "98ac2938c2bc90c135e92a4dd441d9d0714071318d2486f050b377fe05dab903",
+      "sha256": "8906bf3fe5b44c6d73740f6250c879c223167f1febf6013da119803a6b40c51b",
       "bytes": 639
     },
     {
@@ -747,8 +747,8 @@
     {
       "path": "references/gdd/verification/execution/claims.md",
       "source": "verification/execution/claims.md",
-      "sha256": "105a48abdbd6620596227c1cc9cd35c7705d4768d9667ad6cfb74f7ec3157cc5",
-      "bytes": 21763
+      "sha256": "fc377bd66e1265e9fc3a70b4f57677814bf6be5db7bc8326ef5254b773db0e7d",
+      "bytes": 22992
     },
     {
       "path": "references/gdd/verification/execution/codex-budget.md",
@@ -777,8 +777,8 @@
     {
       "path": "references/gdd/verification/execution/gdd.json",
       "source": "verification/execution/gdd.json",
-      "sha256": "20d1b9fa2e6c20ec8e670650c38462fa01f5f027b621af76deadc09695337ad4",
-      "bytes": 77568
+      "sha256": "9da43d261d63312d1b95150fb5d1c5041e041be2d98b4660dad0ad9f51ba07e2",
+      "bytes": 77688
     },
     {
       "path": "references/gdd/verification/execution/harness-pilot.md",
@@ -789,14 +789,14 @@
     {
       "path": "references/gdd/verification/execution/progress.md",
       "source": "verification/execution/progress.md",
-      "sha256": "705b29e049562e496a41c3bec9f91a6b268cd32da2a7c7935e907f56f5491fee",
-      "bytes": 6630
+      "sha256": "f30bb051d9727072f1b20fab36fc04d9649849a511c94d94d835bb838b109085",
+      "bytes": 9849
     },
     {
       "path": "references/gdd/verification/execution/records.json",
       "source": "verification/execution/records.json",
-      "sha256": "190804b7e907dd28315a16347ef371f0541658e91fd501702c8368da4643d980",
-      "bytes": 8644
+      "sha256": "631295371eb6c957ce80fda11279b693aa3fb5ec571a601e9dc2b0eb4155e2a1",
+      "bytes": 8772
     },
     {
       "path": "references/gdd/verification/gdd-graph.md",
@@ -855,8 +855,8 @@
     {
       "path": "references/gdd/verification/workspace.json",
       "source": "verification/workspace.json",
-      "sha256": "123d977d0d8e24e8a9da5beb5aa342342da965a8fa302d6377fd06fc6ef9e2ac",
-      "bytes": 36158
+      "sha256": "744b0fd989f8ca175659480cc1657ab1ecb39868817bb79edb62eb76b56bbe53",
+      "bytes": 36180
     },
     {
       "path": "references/gdd/verification/workspaces/claims.md",

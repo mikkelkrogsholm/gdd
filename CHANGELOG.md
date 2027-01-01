@@ -5,6 +5,17 @@ view formats and renderers have independent versions.
 
 ## Unreleased
 
+## 2.11.0 — January 1, 2027
+
+The CLI, library, viewer, conformance runner and skill move to 2.11.0.
+The draft standard stays at 0.3. Existing 0.2 models remain supported.
+
+### Added
+
+- Use `gdd pdd --format focus` to read related targets together. Shared
+  plans appear once in detail while required checks retain their verdicts.
+  Focus and the skill distinguish evidence gaps from permission to edit.
+
 ## 2.10.0 — January 1, 2027
 
 The CLI, library, viewer, conformance runner and skill move to 2.10.0.

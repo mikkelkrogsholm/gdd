@@ -511,6 +511,25 @@ fn discovery_does_not_launch_tools_or_workers() {
 }
 
 #[test]
+fn skill_and_cli_offer_the_same_focused_read() {
+    let output = Command::new(env!("CARGO_BIN_EXE_gdd"))
+        .arg("capabilities")
+        .output()
+        .unwrap();
+    let info: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        info["pdd"]["formats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f == "focus")
+    );
+    let skill = include_str!("../skills/gdd/SKILL.md");
+    assert!(skill.contains("gdd pdd MODEL --scope ID --format focus"));
+    assert!(skill.contains("UNKNOWN") && skill.contains("simpler"));
+}
+
+#[test]
 fn observer_discovery_and_skill_match_the_three_traversals() {
     let output = Command::new(env!("CARGO_BIN_EXE_gdd"))
         .arg("capabilities")

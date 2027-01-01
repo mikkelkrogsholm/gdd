@@ -143,6 +143,9 @@ fn preview_keeps_target_and_controls_but_does_not_dispatch() {
     assert!(brief["targets"]["action.discount"].is_object());
     assert!(brief["targets"]["action.tax"].is_null());
     assert!(brief["check_plans"]["check.demo.all"]["negative_controls"].is_array());
+    let instructions = brief["instructions"].as_str().unwrap();
+    assert!(instructions.contains("UNKNOWN"));
+    assert!(instructions.contains("simpler"));
     assert_eq!(brief["omitted_nodes"], 15);
     assert!(brief["rules"]["rule.discount_floor"]["rule"]["statement"].is_string());
     assert_eq!(plan["batch"][1]["brief"]["package"], "package.tax");

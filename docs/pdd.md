@@ -9,6 +9,27 @@ The [contract](../verification/wiki/decisions.md) says when an earlier result
 can still count. A Verus proof checks the decision given the facts. Independent
 Rust tests check how GDD obtains those facts from records and current inputs.
 
+## Read only the current change
+
+`gdd pdd MODEL --scope action.restore --scope action.retention --format focus`
+shows the target contracts, global rules, failures and gaps. Related gates
+remain visible by rule, method, result, plan ID and revision. Read `--format text`
+for their full controls or JSON for machine use. All formats use the same
+assessment. A strict check still needs `--require-evidence` and trusted inputs.
+
+| Observation | Next decision |
+| --- | --- |
+| Current PASS | Reuse only for the covered claims, input revision, environment and trust decision. |
+| FAIL | Inspect the failing assertion and its consequence. Consider a simpler invariant before editing. |
+| Required UNKNOWN | Inspect missing evidence, stale inputs, mapping or authority. Keep acceptance closed and continue independent work. |
+| Future idea outside the approved plan | Record for prioritization. Never infer permission to dispatch from a gap. |
+
+A shared plan appears once in expanded detail. Map each postcondition to
+an assertion. One approved host execution may supply all those observations
+when the plan and revision match. Verify coverage and controls before using
+the receipt. Preserve per-rule outcomes. The CLI starts no checks and
+never converts a repeated plan ID into a pass.
+
 ## Work through a decision
 
 Use an optional [coverage profile](coverage.md) to check which requirements

@@ -23,7 +23,7 @@ without starting an agent. The project's required checks apply at every level.
 
 [Start with an agent](#use-gdd-with-an-agent) · [Try the CLI](#try-the-rust-cli) · [Tutorial](docs/tutorial.md) · [Examples](examples/README.md) · [Reference](#read-contribute-and-extend)
 
-**[Released tools 2.10.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.10.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
+**[Released tools 2.11.0](https://github.com/mikkelkrogsholm/gdd/tree/v2.11.0)** · [Changelog](CHANGELOG.md) · [Upgrade from 1.x](INSTALL.md#upgrade-from-1x) · [Draft standard 0.3](SPEC.md) · [0.2 compatibility](RELEASING.md) · [MIT](LICENSE)
 
 **New in 2.7.** Check [Blood](verification/blood/README.md) functions against
 direct call bans and verify named tests with Blood 0.0.25 through 0.0.30. For Rust,
@@ -44,7 +44,7 @@ these prompts. Replace the task with your own.
 **Understand an existing system**
 
 ```text
-Use https://github.com/mikkelkrogsholm/gdd/tree/v2.10.0 as your guide.
+Use https://github.com/mikkelkrogsholm/gdd/tree/v2.11.0 as your guide.
 Read GDD.md. Work in my project. Map how reservations work today,
 where the rules come from and which callers a change would affect.
 Show me the graph and open questions. Leave the code unchanged.
@@ -53,7 +53,7 @@ Show me the graph and open questions. Leave the code unchanged.
 **Build something new**
 
 ```text
-Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.10.0/GDD.md.
+Follow https://github.com/mikkelkrogsholm/gdd/blob/v2.11.0/GDD.md.
 Build a local reservation service where each person can hold two seats.
 Plan the checks first. Implement it, test the limit and cancellation,
 and leave the model and results in this repository for the next agent.
@@ -191,7 +191,7 @@ Use Rust 1.95+ and Cargo. From a POSIX shell, clone the release and install the
 CLI in a dedicated directory. [Other installation options](INSTALL.md)
 
 ```sh
-git clone --branch v2.10.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
+git clone --branch v2.11.0 --depth 1 https://github.com/mikkelkrogsholm/gdd.git
 cd gdd
 cargo install --locked --path . --root "$HOME/.local/gdd-native"
 export PATH="$HOME/.local/gdd-native/bin:$PATH"
@@ -270,6 +270,9 @@ become passing tests just because a plan exists.
 
 ### Proof-Driven Development (PDD)
 
+For one change, use [the focused view](docs/pdd.md#read-only-the-current-change).
+Repeat `--scope` for related targets. Every required check still counts.
+
 Keep worker access small. The host can [verify a larger set of files](HOST.md#verification-inventory)
 and reopen a decision when any selected source, test or contract changes.
 [See how GDD checks its own architecture](verification/architecture/README.md).
@@ -281,7 +284,7 @@ The answer must be true exactly when the two variant codes match. Inspect
 the claim, its assumptions and a known defect the check must catch.
 
 ```sh
-gdd pdd examples/pdd/model.gdd.json --scope action.match --format text
+gdd pdd examples/pdd/model.gdd.json --scope action.match --format focus
 ```
 
 The model and readiness checks pass. Required checks are `UNKNOWN` because

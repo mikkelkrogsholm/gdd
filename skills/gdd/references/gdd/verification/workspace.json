@@ -308,8 +308,8 @@
     {"id":"link.isolation","from":"execution::action.next","relation":"depends_on","to":"decisions::action.conflict","basis":"declared","source":"verification/execution/claims.md, Selection excludes conflicting writers"},
     {"id":"link.progress","from":"execution::action.advance","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"verification/execution/claims.md, Progress requires current PDD evidence"},
     {"id":"link.observed-evidence","from":"execution::action.observe","relation":"depends_on","to":"decisions::action.evidence","basis":"declared","source":"src/work_overview.rs, assess_work_checks projects required implementation checks"},
-    {"id":"link.print","from":"cli::action.pdd","relation":"calls","to":"reports::action.render","basis":"declared","source":"src/cli/pdd.rs, DisplayFormat::Text calls plan.text()"},
-    {"id":"link.verdict","from":"reports::action.render","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"src/model/pdd.rs, Plan::text displays the strict gate result"},
+    {"id":"link.print","from":"cli::action.pdd","relation":"calls","to":"reports::action.render","basis":"declared","source":"src/cli/pdd.rs, Format::Text and Format::Focus use the same plan renderer"},
+    {"id":"link.verdict","from":"reports::action.render","relation":"depends_on","to":"decisions::action.gate","basis":"declared","source":"src/model/pdd.rs, Plan::render displays the strict gate result"},
     {"id":"link.consumers","from":"workspace::action.impact","relation":"depends_on","to":"decisions::action.impact","basis":"declared","source":"src/model/impact.rs, dependency orientations shared by both projections"}
   ],
   "products": {

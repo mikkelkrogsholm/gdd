@@ -37,9 +37,11 @@ when the task calls for starting a worker. [Read the work state](gdd/docs/focus.
 
 1. **Agree on the mandate.** Pin the relevant graph and wiki decisions,
    implementation base, ordered packages, exact read and write files and
-   limits. Run scoped readiness and `gdd pdd MODEL --scope TARGET` to
+   limits. Run scoped readiness and `gdd pdd MODEL --scope TARGET --format focus` to
    identify the claims, required verification level and counterexamples
-   before coding. Use `gdd workflow plan` and `gdd workflow verify`.
+   before coding. Bundle changes with one owner, review and rollback boundary.
+   Leave independently releasable work separate. Keep all required assertions
+   and controls when sharing a host run. Use `gdd workflow plan` and `gdd workflow verify`.
    Set explicit prerequisites and allow parallel writes only in isolated
    workspaces with disjoint ownership. [Plan the work](gdd/WORKFLOW.md)
 2. **Choose the runner for an approved dispatch.** Start with

@@ -335,6 +335,7 @@ fn capabilities() -> io::Result<()> {
             "verification_profiles": <verification::Level as clap::ValueEnum>::value_variants(),
             "pdd": {
                 "language_independent": true,
+                "formats": ["json", "text", "focus"],
                 "check_execution": "host",
                 "rust_test_example": "cargo test"
             },

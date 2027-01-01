@@ -1,11 +1,20 @@
-use crate::{DisplayFormat, tool_input, write_output, write_text};
+use crate::{tool_input, write_output, write_text};
 use gdd::{bundle, host, input::Value, pdd};
 use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+#[derive(Clone, clap::ValueEnum)]
+enum Format {
+    Json,
+    Text,
+    /// Expand targets and failures, keeping related checks in the gate.
+    Focus,
+}
+
 #[derive(clap::Args)]
 #[command(after_help = "\
+Use --format focus for one reviewable change. Repeat --scope for related targets.
 PDD contracts are language-independent. The host chooses and runs project checks
 such as cargo test for Rust, then verifies their results for the current revision.
 Supply the trusted host context with --host-context FILE. A missing required check
@@ -20,7 +29,7 @@ pub struct Args {
     #[arg(long)]
     require_evidence: bool,
     #[arg(long, value_enum, default_value = "json")]
-    format: DisplayFormat,
+    format: Format,
     #[arg(long)]
     output: Option<PathBuf>,
 }
@@ -67,8 +76,9 @@ pub fn show(args: Args) -> io::Result<ExitCode> {
     let bundle = bundle::load_for_readiness(&args.path, &args.scope);
     let plan = pdd::plan(&bundle, &args.scope, host.as_ref())?;
     match args.format {
-        DisplayFormat::Text => write_text(args.output.as_deref(), &plan.text())?,
-        DisplayFormat::Json => write_output(args.output.as_deref(), &plan)?,
+        Format::Focus => write_text(args.output.as_deref(), &plan.focused_text())?,
+        Format::Text => write_text(args.output.as_deref(), &plan.text())?,
+        Format::Json => write_output(args.output.as_deref(), &plan)?,
     }
     Ok(ExitCode::from(plan.exit_code(args.require_evidence)))
 }

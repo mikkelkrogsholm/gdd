@@ -16,6 +16,12 @@ another attempt. The following are acceptance criteria for future checks.
 
 ## Mandate
 
+Choose the least demanding existing profile justified by consequences,
+reversibility and independent review needs before approving work. A lower
+default cannot waive a blocking method. Give each new control a concrete
+fault to detect. Before adding a special case, try removing state or moving
+the invariant to a single boundary. Keep fixes to the approved targets.
+
 [Pin the job](gdd-graph.md#gdd-node-action.mandate) to one verified plan,
 one run, an ordered list of approved packages, their implementation, a
 reviewed worker definition and finite allowances. The user and lead can
@@ -130,7 +136,20 @@ granting new writes. Include neither earlier conversations nor unrelated
 node bodies by default. If required information cannot fit, report the
 shortfall before starting a worker. Byte size and billed tokens are distinct.
 
-**Independent check.** Insert a unique sentinel in an unrelated node and a
+The lead can request a focused PDD projection. Keep every obligation,
+method, status and gap visible. Expand the target claims and their controls.
+List each selected plan once for the same revision, including shared plans.
+Preserve separate assessments for every rule. A current pass needs no
+repeat within its trust context. An unknown result calls for checking
+evidence and scope before scheduling work. Neither related obligations nor
+future proposals grant permission to edit. Workers must preserve the same
+boundary. A shared run needs distinct assertions for each claim.
+
+**Independent check.** Compare full and focused gates with missing, current
+and stale evidence. A context-only failure still blocks. Map two claims to a
+single restore check and inject both loss of a retained record and revival of
+an erased record separately. Neither may pass. Keep every mandatory method.
+Insert a unique sentinel in an unrelated node and a
 different sentinel in a mandatory control. The first must be absent and the
 second present. Measure serialized bytes independently. Reduce the limit by
 one and check that no worker starts.

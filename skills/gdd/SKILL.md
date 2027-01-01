@@ -43,10 +43,16 @@ dependencies and open decisions.
 
 ### Verify
 
+Before approval, name the consequence of a defect and choose the least
+demanding existing level that covers it. Keep agreed minimums. Tie new
+controls to plausible faults. Before adding a special case, try a simpler
+data model or one shared invariant. Keep test scaffolding out of product code.
+
 **How do we know it works?** Use Proof-Driven Development (PDD). Before
 coding, state what must hold and a counterexample the check should catch. Run
 `gdd validate MODEL --profile readiness --scope ID` and
-`gdd pdd MODEL --scope ID --format text`. Preserve the effective
+`gdd pdd MODEL --scope ID --format focus`. Repeat `--scope` for one coherent
+change. Expand with `--format text` when needed. Preserve the effective
 [verification level](references/gdd/docs/verification-profiles.md), including
 action overrides and every blocking method. Inspect [PDD](references/gdd/docs/pdd.md)
 for mappings and gaps. Only the trusted [host](references/gdd/HOST.md)
@@ -101,7 +107,11 @@ grants no approval.
 
 Use `gdd pdd MODEL --scope ID --require-evidence` with the reviewed host
 context for a strict assessment. Missing or stale evidence stays UNKNOWN.
-Report authorization, implementation, review and acceptance separately.
+Missing evidence alone does not authorize implementation. Check the cause
+and revision. Required UNKNOWN blocks acceptance. Leave future proposals
+outside the queue. Reuse trusted current results only within their verified
+scope. One test can cover several claims with distinct assertions. Keep
+independent methods separate. Report integration and acceptance separately.
 
 ### Coordinate
 

@@ -89,6 +89,15 @@ impl Plan {
     }
 
     pub fn text(&self) -> String {
+        self.render(false)
+    }
+
+    /// Compact lead view. Scope and evidence decisions are already frozen.
+    pub fn focused_text(&self) -> String {
+        self.render(true)
+    }
+
+    fn render(&self, focused: bool) -> String {
         let mut s = format!(
             "Proof-Driven Development · {}\nModel {}  Readiness {}  Required checks {}  Evidence gate {}\n",
             self.spec_revision.as_deref().unwrap_or("unresolved"),
@@ -97,7 +106,20 @@ impl Plan {
             self.implementation,
             self.evidence_gate
         );
+        if focused {
+            s.push_str("UNKNOWN is not an assignment. Check evidence first. Keep every gate. See --format text for full context.\n");
+        }
+        let targets: BTreeSet<_> = self
+            .actions
+            .iter()
+            .filter(|a| a.target)
+            .map(|a| &a.id)
+            .chain(&self.scope)
+            .collect();
         for a in &self.actions {
+            if focused && !a.target {
+                continue;
+            }
             let area = if a.target { "target" } else { "context" };
             writeln!(s, "\n{} ({area})", a.id).unwrap();
             if let Some(level) = a.verification_level {
@@ -123,7 +145,29 @@ impl Plan {
                 }
             }
         }
+        let mut shown = BTreeSet::new();
         for o in &self.obligations {
+            let plan_id = o.plan_id.as_deref().unwrap_or("unresolved");
+            let revision = o.check_revision.as_deref().unwrap_or("unresolved");
+            if focused
+                && o.assessment.result != CheckResult::Fail
+                && o.rule_scope == "targeted"
+                && !o.targets.is_empty()
+                && !targets.contains(&o.rule)
+                && !o
+                    .targets
+                    .iter()
+                    .chain(&o.scenarios)
+                    .any(|id| targets.contains(id))
+            {
+                writeln!(
+                    s,
+                    "Context gate {} / {}  {}  {plan_id} {revision}",
+                    o.rule, o.method, o.assessment.result
+                )
+                .unwrap();
+                continue;
+            }
             writeln!(
                 s,
                 "\n{} / {}  {}\n  {}",
@@ -139,21 +183,20 @@ impl Plan {
                     writeln!(s, "  Outside {a}").unwrap();
                 }
             }
-            writeln!(
-                s,
-                "  Scenarios {}\n  Plan {}\n  Check revision {}",
-                o.scenarios.join(", "),
-                o.plan_id.as_deref().unwrap_or("unresolved"),
-                o.check_revision.as_deref().unwrap_or("unresolved")
-            )
-            .unwrap();
-            if let Some(plan) = &o.plan {
-                writeln!(
-                    s,
-                    "  Environment {} · Negative controls {}",
-                    plan["required_environment"], plan["negative_controls"]
-                )
-                .unwrap();
+            writeln!(s, "  Scenarios {}", o.scenarios.join(", ")).unwrap();
+            let selected = o.plan_id.as_ref().zip(o.check_revision.as_ref());
+            if let Some((id, _)) = selected.filter(|key| focused && !shown.insert(*key)) {
+                writeln!(s, "  Shared {id}").unwrap();
+            } else {
+                writeln!(s, "  Plan {plan_id}\n  Check revision {revision}").unwrap();
+                if let Some(plan) = &o.plan {
+                    writeln!(
+                        s,
+                        "  Environment {} · Negative controls {}",
+                        plan["required_environment"], plan["negative_controls"]
+                    )
+                    .unwrap();
+                }
             }
             if let Some(crate::report::CheckDetails::Implementation { evidence_refs, .. }) =
                 &o.assessment.details

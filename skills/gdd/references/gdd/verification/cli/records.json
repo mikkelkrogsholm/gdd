@@ -5,7 +5,7 @@
     "check.pdd": {
       "kind": "check",
       "description": "The text route exposes the check revision and the JSON route and strict gate retain their behavior.",
-      "spec_revision": "sha256:d93111f3e58774901624ab5a7ebcd7d39599bafc704c44f55b8dc73cb803c4ae",
+      "spec_revision": "sha256:5a69f242b1a446c0664621a923b3229fc362dbc52a395d48dfa238f72c8cd567",
       "scope": [
         "rule.pdd",
         "scenario.normal.pdd",
